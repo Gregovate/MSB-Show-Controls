@@ -100,6 +100,20 @@ class TestHAContract(unittest.TestCase):
    self.assertFalse(any(m['lines'][0]=='GATES OPEN IN' for m in self.items(stamp)[0]))
   self.state['input_boolean.msb_show_force_close']='on'
   self.assertEqual(self.items('2026-11-28T16:45:00')[0],[])
+ def test_second_show_day_advertising_before_radio(self):
+  self.state.update({'input_datetime.msb_signs_evening_start':'15:00:00',
+                     'input_datetime.production_radio_on':'16:30:00'})
+  for clock,status,lines in [
+      ('14:59:59','Outside sign schedule',None),
+      ('15:00:00','Advertising',['OPEN TONIGHT','5 PM']),
+      ('16:25:00','Advertising',['OPEN TONIGHT','5 PM']),
+      ('16:30:00','Pre-show countdown',['GATES OPEN IN','30 MINUTES']),
+      ('17:00:00','Public show',None)]:
+   for sign in ('HWY 42','Front Entrance'):
+    messages,ctx=self.items('2026-11-28T'+clock,sign)
+    self.assertEqual(ctx['schedule_status'],status)
+    self.assertEqual(next((m['lines'] for m in messages if m['id']==9),None),lines)
+
  def test_public_boundaries(self):
   for t,opened in [('16:59:59',False),('17:00:00',True),('20:59:59',True),('21:00:00',False)]:
    self.assertEqual(payload(self.state,'2026-11-27T'+t)['ha']['gates_open'],opened)

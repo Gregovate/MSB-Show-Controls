@@ -46,7 +46,9 @@
    and radio_on not in ['unknown','unavailable',''] and today_at(radio_on) <= stamp < ns.start
    and not (closed or clearing or weather or force_close) %}
 {% set minutes_left = ((ns.start - stamp).total_seconds() / 60) | round(0,'ceil') | int %}
-{% set preshow = valid and (warmup or day <= opening) and not gates and not clearing and not closed and not weather %}
+{# Before public opening on each operating day, use the configured advertising windows. #}
+{% set show_day_ads = ns.advertising and (season or special) and operating_day == day and stamp < ns.start %}
+{% set preshow = valid and (warmup or day <= opening or show_day_ads) and not gates and not clearing and not closed and not weather %}
 {% set traffic = states('sensor.msb_traffic_status') %}
 {% set counters_online = is_state('binary_sensor.msb_car_counter_online','on') and is_state('binary_sensor.msb_gate_counter_online','on') %}
 {% set car_online = is_state('binary_sensor.msb_car_counter_online','on') %}
@@ -64,7 +66,7 @@
 {% set opening_time = ns.start.strftime('%I:%M %p').lstrip('0').replace(':00','') if valid else 'Unavailable' %}
 {% set next_lines = ['THANK YOU','SEE YOU NEXT YEAR'] if next_day.isoformat() > season_end else
   ['OPEN TOMORROW' if next_day == stamp.date() + timedelta(days=1) else 'OPEN TODAY' if next_day == stamp.date() else 'OPEN ' ~ next_day.strftime('%b %d').upper(), opening_time] %}
-{% set announce = ['GATES OPEN IN', minutes_left|string ~ (' MINUTE' if minutes_left == 1 else ' MINUTES')] if warmup else ['OPEN TOMORROW', opening_time] if tomorrow else ['OPEN TONIGHT',''] if opening_day else ['OPENS', as_datetime(opening).strftime('%b %d').upper()] if valid else ['',''] %}
+{% set announce = ['GATES OPEN IN', minutes_left|string ~ (' MINUTE' if minutes_left == 1 else ' MINUTES')] if warmup else ['OPEN TOMORROW', opening_time] if tomorrow else ['OPEN TONIGHT',''] if opening_day else ['OPEN TONIGHT', opening_time] if show_day_ads else ['OPENS', as_datetime(opening).strftime('%b %d').upper()] if valid else ['',''] %}
 {% set ha = {
   'allowed': enabled and (weather or (not force_close and valid and (post_close or warmup or ns.advertising or gates or clearing or closed))),
   'weather_closed': weather, 'admissions_closed': closed or (post_close and elapsed < 1800),
