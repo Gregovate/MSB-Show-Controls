@@ -233,14 +233,14 @@ template:
     unique_id: msb_traffic_status
     availability: "{{ is_state('binary_sensor.msb_show_open', 'off') or states('sensor.msb_in_park_cars_canonical') | float(-1) >= 0 }}"
     icon: mdi:traffic-light
-    state: "{% set open      = is_state('binary_sensor.msb_show_open', 'on') %} {% set pressure  = states('sensor.msb_traffic_pressure')\
-      \ %} {% set tt_band   = states('sensor.msb_travel_time_band') %} {% set load_band = states('sensor.msb_in_park_cars_band')\
-      \ %} {% set delta     = states('sensor.msb_flow_delta_cars_min') | float(0) %}\n{% if not open %}\n  closed\n\
-      \n{# If we're clearly draining, don't over-alarm #} {% elif delta < -0.5 and load_band in ['low','medium']\
-      \ %}\n  light\n\n{# Pressure dominates when building #} {% elif pressure == 'high' %}\n  very_busy\n{% elif\
-      \ pressure == 'medium' %}\n  busy\n\n{# Fallback to load/travel bands #} {% elif tt_band in ['very_busy']\
-      \ or load_band == 'very_high' %}\n  very_busy\n{% elif tt_band in ['busy'] or load_band == 'high' %}\n  busy\n\
-      {% elif tt_band == 'moderate' %}\n  moderate\n{% else %}\n  light\n{% endif %}\n"
+    state: >-
+      {% set cars = states('sensor.msb_in_park_cars_canonical') | int(-1) %}
+      {% if is_state('binary_sensor.msb_show_open', 'off') %}closed
+      {% elif cars < 0 %}unavailable
+      {% elif cars <= 100 %}light
+      {% elif cars <= 145 %}moderate
+      {% else %}busy
+      {% endif %}
     attributes:
       travel_time_band: '{{ states(''sensor.msb_travel_time_band'') }}'
       in_park_band: '{{ states(''sensor.msb_in_park_cars_band'') }}'
