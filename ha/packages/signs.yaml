@@ -2218,8 +2218,12 @@ automation:
         \ windows. #}\n{% set show_day_ads = ns.advertising and (season or special) and operating_day == day and\
         \ stamp < ns.start %}\n{% set preshow = valid and (warmup or day <= opening or show_day_ads) and not gates\
         \ and not clearing and not closed and not weather %}\n{% set traffic = states('sensor.msb_traffic_status')\
-        \ %}\n{% set counters_online = is_state('binary_sensor.msb_car_counter_online','on') and is_state('binary_sensor.msb_gate_counter_online','on')\
-        \ %}\n{% set car_online = is_state('binary_sensor.msb_car_counter_online','on') %}\n{% set tonight = states('sensor.msb_car_counter_enter_cars')\
+        \ %}\n{# Use the same MQTT availability entities as the live counter audit. Fall back\n   to the original\
+        \ binary sensors only for installations without the audit entities. #}\n{% set car_status = states('sensor.msb_car_counter_msb_car_counter_status_2')\
+        \ %}\n{% set gate_status = states('sensor.msb_gate_counter_msb_gate_counter_status_2') %}\n{% set car_online\
+        \ = car_status == 'online' or (car_status == 'unknown' and is_state('binary_sensor.msb_car_counter_online','on'))\
+        \ %}\n{% set gate_online = gate_status == 'online' or (gate_status == 'unknown' and is_state('binary_sensor.msb_gate_counter_online','on'))\
+        \ %}\n{% set counters_online = car_online and gate_online %}\n{% set tonight = states('sensor.msb_car_counter_enter_cars')\
         \ %}\n{% set season_count = states('sensor.msb_car_counter_show_total_cars') %}\n{% set food_entity = states('input_text.msb_signs_food_entity')\
         \ %}\n{% set food = states(food_entity) if food_entity.startswith('sensor.') else 'unknown' %}\n{# A queue-wait\
         \ entity must measure Sign 2 -> entry. Never substitute the\n   existing msb_travel_time_estimate_min (time\

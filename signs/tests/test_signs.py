@@ -70,6 +70,23 @@ class TestHAContract(unittest.TestCase):
  def setUp(self):self.state=state_fixture()
  def items(self,when='2026-11-27T18:00:00',sign='HWY 42'):
   cfg=payload(self.state,when);return engine.playlist(cfg,sign,datetime.now(ZONE))
+ def test_audit_mqtt_status_and_live_counts(self):
+  self.state.update({'sensor.msb_car_counter_msb_car_counter_status_2':'online',
+                     'sensor.msb_gate_counter_msb_gate_counter_status_2':'online',
+                     'binary_sensor.msb_car_counter_online':'off',
+                     'binary_sensor.msb_gate_counter_online':'off',
+                     'sensor.msb_car_counter_enter_cars':'67',
+                     'sensor.msb_car_counter_show_total_cars':'1090'})
+  for sign in ('HWY 42','Front Entrance'):
+   items,ctx=self.items(sign=sign)
+   self.assertTrue(ctx['traffic_valid'])
+   self.assertEqual((ctx['tonight'],ctx['season_total']),('67','1090'))
+  self.state['sensor.msb_car_counter_msb_car_counter_status_2']='offline'
+  self.state['binary_sensor.msb_car_counter_online']='on'
+  _,ctx=self.items()
+  self.assertFalse(ctx['traffic_valid'])
+  self.assertIsNone(ctx['tonight'])
+
  def test_real_count_entities(self):
   items,_=self.items();by={m['id']:m for m in items}
   self.assertEqual(by[12]['lines'],['TRAFFIC TONIGHT','123 CARS'])

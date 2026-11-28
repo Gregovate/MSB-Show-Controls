@@ -50,8 +50,13 @@
 {% set show_day_ads = ns.advertising and (season or special) and operating_day == day and stamp < ns.start %}
 {% set preshow = valid and (warmup or day <= opening or show_day_ads) and not gates and not clearing and not closed and not weather %}
 {% set traffic = states('sensor.msb_traffic_status') %}
-{% set counters_online = is_state('binary_sensor.msb_car_counter_online','on') and is_state('binary_sensor.msb_gate_counter_online','on') %}
-{% set car_online = is_state('binary_sensor.msb_car_counter_online','on') %}
+{# Use the same MQTT availability entities as the live counter audit. Fall back
+   to the original binary sensors only for installations without the audit entities. #}
+{% set car_status = states('sensor.msb_car_counter_msb_car_counter_status_2') %}
+{% set gate_status = states('sensor.msb_gate_counter_msb_gate_counter_status_2') %}
+{% set car_online = car_status == 'online' or (car_status == 'unknown' and is_state('binary_sensor.msb_car_counter_online','on')) %}
+{% set gate_online = gate_status == 'online' or (gate_status == 'unknown' and is_state('binary_sensor.msb_gate_counter_online','on')) %}
+{% set counters_online = car_online and gate_online %}
 {% set tonight = states('sensor.msb_car_counter_enter_cars') %}
 {% set season_count = states('sensor.msb_car_counter_show_total_cars') %}
 {% set food_entity = states('input_text.msb_signs_food_entity') %}
