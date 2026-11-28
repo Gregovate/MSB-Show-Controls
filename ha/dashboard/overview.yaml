@@ -445,7 +445,28 @@ views:
     title: Car Count Audit
     path: car-count-audit
     icon: mdi:counter
-    max_columns: 2
+    max_columns: 3
+    badges:
+      - type: entity
+        entity: binary_sensor.msb_show_open
+        name: Show
+        show_name: true
+      - type: entity
+        entity: sensor.msb_enter_total_display
+        name: Kiosk entries
+        show_name: true
+      - type: entity
+        entity: sensor.msb_car_counter_enter_cars
+        name: Live entries
+        show_name: true
+      - type: entity
+        entity: sensor.msb_gate_counter_exit_cars
+        name: Exits
+        show_name: true
+      - type: entity
+        entity: sensor.msb_show_total_display
+        name: Season total
+        show_name: true
     sections:
     - type: grid
       background:
@@ -459,8 +480,8 @@ views:
         entity: camera.food_collection_media_profile2
         grid_options:
           columns: full
-      - type: entities
-        show_header_toggle: false
+      - type: glance
+        columns: 3
         state_color: true
         entities:
         - entity: sensor.msb_car_counter_enter_cars
@@ -469,9 +490,22 @@ views:
           name: Beam A
         - entity: binary_sensor.msb_car_counter_beam_2_state
           name: Beam B
-        - entity: switch.car_passage_debug
-          name: Passage debug
-          type: toggle
+      - type: glance
+        columns: 3
+        show_icon: false
+        entities:
+          - entity: sensor.msb_car_counter_msb_car_counter_status_2
+            name: MQTT
+          - entity: sensor.msb_car_counter_msb_car_counter_alarm
+            name: Beam alarm
+          - entity: sensor.msb_car_counter_car_ttp
+            name: Last accepted pass
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: switch.car_passage_debug
+            name: Passage debug
+            type: toggle
       - type: conditional
         conditions:
           - condition: state
@@ -504,16 +538,6 @@ views:
 
             {% if kind == 'BLOCKED' %}Still waiting for this passage to clear.{% endif %}
             {% endif %}
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: switch.car_passage_debug
-            state: 'on'
-        card:
-          type: entities
-          entities:
-            - entity: sensor.msb_car_counter_car_ttp
-              name: Last accepted car · total time to pass
     - type: grid
       background:
         color: blue
@@ -526,8 +550,8 @@ views:
         entity: camera.front_gate_media_profile2
         grid_options:
           columns: full
-      - type: entities
-        show_header_toggle: false
+      - type: glance
+        columns: 3
         state_color: true
         entities:
         - entity: sensor.msb_gate_counter_exit_cars
@@ -536,3 +560,53 @@ views:
           name: Beam A
         - entity: binary_sensor.msb_gate_counter_gate_exit_beam_b
           name: Beam B
+      - type: glance
+        columns: 3
+        show_icon: false
+        entities:
+          - entity: sensor.msb_gate_counter_msb_gate_counter_status_2
+            name: MQTT
+          - entity: sensor.msb_gate_counter_msb_gate_counter_alarm
+            name: Beam alarm
+          - entity: sensor.msb_gate_counter_exit_ttp
+            name: Last accepted pass
+    - type: grid
+      cards:
+      - type: heading
+        heading: Park traffic
+        heading_style: title
+      - type: markdown
+        content: |-
+          {% set raw = states('sensor.msb_gate_occupancy_raw') %}
+          {% set stamp = strptime(states('sensor.msb_gate_occupancy_sample_time'), '%Y-%m-%d %H:%M:%S', none) %}
+          {% set clock = now() %}
+          {% set age = clock.timestamp() - stamp.replace(tzinfo=clock.tzinfo).timestamp() if stamp else none %}
+          {% set fresh = age is not none and -5 <= age <= 120 and raw | regex_match('^-?[0-9]+$') %}
+          {% set entered = states('sensor.msb_enter_total_display') | int(none) %}
+          {% set exited = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+          {% set net = entered - exited if entered is not none and exited is not none else none %}
+          ## {% if fresh %}{{ '⚠ ' if raw | int < 0 else '' }}{{ raw }} cars in park{% else %}Gate balance unavailable{% endif %}
+
+          Gate sample **{{ stamp.strftime('%I:%M:%S %p') if stamp else 'unknown' }}**{% if stamp and not fresh %} · check freshness{% endif %}
+
+          Kiosk entries − exits: **{{ net if net is not none else 'unavailable' }}**{% if fresh and net is not none and net != raw | int %} · **differs from Gate**{% endif %}
+      - type: glance
+        columns: 3
+        show_icon: false
+        entities:
+          - entity: sensor.msb_enter_rate_cars_min
+            name: In / min
+          - entity: sensor.msb_exit_rate_cars_min
+            name: Out / min
+          - entity: sensor.msb_travel_time_estimate_min
+            name: Est. park trip
+      - type: entities
+        show_header_toggle: false
+        entities:
+          - entity: sensor.msb_traffic_status
+            name: Traffic
+          - entity: input_boolean.lane_2_open
+            type: simple-entity
+            name: Lane 2
+          - entity: sensor.msb_kiosk_counter_alert
+            name: Counter alert
