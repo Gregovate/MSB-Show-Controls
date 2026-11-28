@@ -480,6 +480,20 @@ views:
         entity: camera.food_collection_media_profile2
         grid_options:
           columns: full
+      - type: markdown
+        content: |-
+          {% set ab = states('sensor.msb_car_counter_beam_ab_ms') %}
+          {% set total = states('sensor.msb_car_counter_car_ttp') %}
+          {% set e = 'sensor.msb_audit_last_entrance_overlap' %}
+          {% set count = states('sensor.msb_car_counter_enter_cars') | int(none) %}
+          {% set matches = count is not none and state_attr(e, 'count') | int(none) == count and (state_attr(e, 'end_local') | string)[:10] == now().strftime('%Y-%m-%d') and state_attr(e, 'total_ms') | int(none) == total | int(none) %}
+          {% set overlap = states(e) if matches else none %}
+
+          | A → B | Both broken | Total pass |
+          |:---:|:---:|:---:|
+          | **{{ ab ~ ' ms' if is_number(ab) else '—' }}** | **{{ overlap ~ ' ms' if is_number(overlap) else '—' }}** | **{{ total ~ ' ms' if is_number(total) else '—' }}** |
+
+          {% if not is_number(overlap) %}{{ 'Waiting for a counted passage with debug on.' if is_state('switch.car_passage_debug','on') else 'Enable passage debug to capture overlap.' }}{% endif %}
       - type: glance
         columns: 3
         state_color: true
@@ -491,15 +505,13 @@ views:
         - entity: binary_sensor.msb_car_counter_beam_2_state
           name: Beam B
       - type: glance
-        columns: 3
+        columns: 2
         show_icon: false
         entities:
           - entity: sensor.msb_car_counter_msb_car_counter_status_2
             name: MQTT
           - entity: sensor.msb_car_counter_msb_car_counter_alarm
             name: Beam alarm
-          - entity: sensor.msb_car_counter_car_ttp
-            name: Last accepted pass
       - type: entities
         show_header_toggle: false
         entities:
@@ -550,6 +562,16 @@ views:
         entity: camera.front_gate_media_profile2
         grid_options:
           columns: full
+      - type: markdown
+        content: |-
+          {% set ab = states('sensor.msb_gate_counter_exit_a_b_follow_ms') %}
+          {% set total = states('sensor.msb_gate_counter_exit_ttp') %}
+
+          | A → B¹ | Both broken | Total pass |
+          |:---:|:---:|:---:|
+          | **{{ ab ~ ' ms' if is_number(ab) else '—' }}** | **Unavailable** | **{{ total ~ ' ms' if is_number(total) else '—' }}** |
+
+          ¹ Latest Gate follow measurement. Total pass updates on acceptance.
       - type: glance
         columns: 3
         state_color: true
@@ -561,15 +583,13 @@ views:
         - entity: binary_sensor.msb_gate_counter_gate_exit_beam_b
           name: Beam B
       - type: glance
-        columns: 3
+        columns: 2
         show_icon: false
         entities:
           - entity: sensor.msb_gate_counter_msb_gate_counter_status_2
             name: MQTT
           - entity: sensor.msb_gate_counter_msb_gate_counter_alarm
             name: Beam alarm
-          - entity: sensor.msb_gate_counter_exit_ttp
-            name: Last accepted pass
     - type: grid
       cards:
       - type: heading

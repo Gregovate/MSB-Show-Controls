@@ -1,0 +1,25 @@
+template:
+  # Preserve the last counted entrance when a walk, alarm or new debug session follows.
+  # Each debounced passage ends at the first qualified B clear. Its occupied
+  # interval is the union of A and B, so total ms = A ms + B ms - overlap ms.
+  - triggers:
+      - trigger: mqtt
+        topic: msb/traffic/CarCounter/Sensors/passageEvent
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set p = trigger.payload | from_json({}) %}
+          {{ p is mapping and p.get('kind') == 'COMPLETE' and p.get('decision') == 'ACCEPT'
+             and p.get('after') is number and p.get('before') is number
+             and p.after == p.before + 1 and p.get('overlapMs') is number
+             and p.get('aMs') is number and p.get('bMs') is number and p.get('endLocal') is string }}
+    sensor:
+      - name: MSB Audit Last Entrance Overlap
+        unique_id: msb_audit_last_entrance_overlap
+        default_entity_id: sensor.msb_audit_last_entrance_overlap
+        unit_of_measurement: ms
+        state: "{{ trigger.payload_json.overlapMs }}"
+        attributes:
+          count: "{{ trigger.payload_json.after }}"
+          end_local: "{{ trigger.payload_json.endLocal }}"
+          total_ms: "{{ trigger.payload_json.aMs + trigger.payload_json.bMs - trigger.payload_json.overlapMs }}"
