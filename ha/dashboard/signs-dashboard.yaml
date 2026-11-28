@@ -7,25 +7,32 @@ views:
   - type: vertical-stack
     cards:
     - type: markdown
-      content: >-
-        {% set ext = states('input_number.show_end_extension_min') | int(0) %}
-        ## {{ '🟠' if ext else '🕒' }} Tonight’s extension · +{{ ext }} min
+      content: '{% set ext = states(''input_number.show_end_extension_min'') | int(0)
+        %} ## {{ ''🟠'' if ext else ''🕒'' }} Tonight’s extension · +{{ ext }} min
 
-        **Entry closes {{ as_timestamp(states('sensor.msb_effective_entry_closing_time'), 0) | timestamp_custom('%-I:%M %p') if has_value('sensor.msb_effective_entry_closing_time') else '—' }} Central.** Adjust LOR separately.
+        **Entry closes {{ as_timestamp(states(''sensor.msb_effective_entry_closing_time''),
+        0) | timestamp_custom(''%-I:%M %p'') if has_value(''sensor.msb_effective_entry_closing_time'')
+        else ''—'' }} Central.** Adjust LOR separately.'
+      card_mod:
+        style: 'ha-card { background: #112339; border-left: 5px solid #4598ed; color:
+          #f1f5f9; }'
     - type: entities
       show_header_toggle: false
       entities:
       - entity: input_number.show_end_extension_min
         name: Extend tonight by (minutes)
+      card_mod:
+        style: 'ha-card { background: #112339; border-left: 5px solid #4598ed; color:
+          #f1f5f9; }'
   - type: markdown
-    content: '# Sign schedule
+    content: '## Sign schedule
 
-      All times Central. The sign opening date does not reset counter totals. Public end time and extensions use
-      the existing HA controls.
-
-
-      Thursday: OPEN TOMORROW / opening time. Friday before opening: OPEN TONIGHT, then GATES OPEN / opening time.
-      At public opening: operational messages. Automatic shows ENTRY CLOSED for 30 minutes after effective cutoff, then the next opening for 30 minutes.'
+      Automatic uses the effective closing time, including tonight’s extension. Both
+      signs show **ENTRY CLOSED** for 30 minutes, then the **next opening** for 30
+      minutes. All times are Central.'
+    card_mod:
+      style: 'ha-card { background: #112339; border-left: 5px solid #4598ed; color:
+        #f1f5f9; }'
   - type: entities
     title: Admissions and emergency closure
     show_header_toggle: false
@@ -33,10 +40,18 @@ views:
     - input_select.msb_signs_admission_state
     - input_boolean.msb_signs_weather_closed
     - input_boolean.msb_sign2_wait_estimator_enabled
+    card_mod:
+      style: 'ha-card { background: #301d22; border-left: 5px solid #ee7474; color:
+        #f1f5f9; }'
   - type: markdown
-    content: '**Automatic:** public sign hours. **Clearing queue:** entries still accepted after cutoff; shows ALREADY
-      IN LINE / YOU MAY ENTER. **Closed:** explicitly ends admission. **Weather:** exclusive red CLOSED / WEATHER,
-      even if Show Force Close is on; master overlays must still be enabled. It remains until you turn Weather off.'
+    content: '**Automatic:** public sign hours. **Clearing queue:** entries still
+      accepted after cutoff; shows ALREADY IN LINE / YOU MAY ENTER. **Closed:** explicitly
+      ends admission. **Weather:** exclusive red CLOSED / WEATHER, even if Show Force
+      Close is on; master overlays must still be enabled. It remains until you turn
+      Weather off.'
+    card_mod:
+      style: 'ha-card { background: #301d22; border-left: 5px solid #ee7474; color:
+        #f1f5f9; }'
   - type: entities
     title: What the bridge is doing
     entities:
@@ -49,6 +64,9 @@ views:
     - sensor.msb_signs_error
     - sensor.msb_signs_wait_status
     show_header_toggle: false
+    card_mod:
+      style: 'ha-card { background: #112a2c; border-left: 5px solid #4db8af; color:
+        #f1f5f9; }'
   - type: entities
     title: Sign controls
     entities:
@@ -56,6 +74,9 @@ views:
     - input_boolean.msb_signs_gate_message_enabled
     - input_boolean.msb_show_force_close
     show_header_toggle: false
+    card_mod:
+      style: 'ha-card { background: #301d22; border-left: 5px solid #ee7474; color:
+        #f1f5f9; }'
   - type: entities
     title: Advertising times
     entities:
@@ -64,6 +85,9 @@ views:
     - input_datetime.msb_signs_evening_start
     - input_datetime.msb_signs_evening_end
     show_header_toggle: false
+    card_mod:
+      style: 'ha-card { background: #112339; border-left: 5px solid #4598ed; color:
+        #f1f5f9; }'
   - type: entities
     title: Sign opening date and shared HA hours
     entities:
@@ -75,12 +99,18 @@ views:
     - input_datetime.msb_show_start_time
     - input_datetime.msb_show_end_time
     show_header_toggle: false
+    card_mod:
+      style: 'ha-card { background: #112339; border-left: 5px solid #4598ed; color:
+        #f1f5f9; }'
   - type: entities
     title: HA sources — no manual wait estimate
     entities:
     - sensor.msb_sign2_queue_wait_minutes
     - sensor.msb_effective_entry_closing_time
     - input_text.msb_signs_food_entity
+    card_mod:
+      style: 'ha-card { background: #251f31; border-left: 5px solid #aa91d4; color:
+        #f1f5f9; }'
   - type: conditional
     conditions:
     - entity: input_boolean.msb_signs_operations_configured
@@ -92,12 +122,18 @@ views:
       tap_action:
         action: perform-action
         perform_action: script.msb_signs_load_operations
+      card_mod:
+        style: 'ha-card { background: #251f31; border-left: 5px solid #aa91d4; color:
+          #f1f5f9; }'
   - type: entities
     title: Experimental Sign 2 model — field calibration
     show_header_toggle: false
     entities:
     - input_number.msb_sign2_vehicle_pitch_ft
     - input_number.msb_sign2_free_flow_mph
+    card_mod:
+      style: 'ha-card { background: #251f31; border-left: 5px solid #aa91d4; color:
+        #f1f5f9; }'
 - title: Live previews
   path: live-previews
   icon: mdi:sign-caution
