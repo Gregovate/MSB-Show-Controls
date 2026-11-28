@@ -517,7 +517,6 @@ views:
         entities:
           - entity: switch.car_passage_debug
             name: Passage debug
-            type: toggle
       - type: conditional
         conditions:
           - condition: state
