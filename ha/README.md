@@ -66,3 +66,9 @@ Check the HA configuration, then restart HA to load the MQTT entities. For an in
 The park traffic column uses [traffic_analytics.yaml](packages/traffic_analytics.yaml). The optional Sign 2 estimate uses [sign2_queue_wait.yaml](packages/sign2_queue_wait.yaml). Compare any live hotfixes before updating those separate packages.
 
 Verify the switch appears beneath the entrance camera controls and stays on after the counter acknowledges it. On the next counted entrance, check the live entry increment and all three timings under the camera. A configuration check or Git pull alone does not verify a physical passage.
+
+### Sensor and switch identities
+
+Assign a stable `unique_id` to each packaged MQTT, template or platform sensor, binary sensor and switch. Preserve that value across edits and moves. Verify existing device entities and live entity IDs before adding a second definition for the same signal. Dashboard references must follow the installed entity registry, including the confirmed Car and Gate status IDs ending in `_2`.
+
+Run `python -m unittest discover -s signs/tests -p test_ha_entity_ids.py` from the repository root to check the package definitions for missing or repeated IDs.
