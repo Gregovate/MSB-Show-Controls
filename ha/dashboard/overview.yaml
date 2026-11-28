@@ -469,6 +469,51 @@ views:
           name: Beam A
         - entity: binary_sensor.msb_car_counter_beam_2_state
           name: Beam B
+        - entity: switch.car_passage_debug
+          name: Passage debug
+          type: toggle
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: switch.car_passage_debug
+            state: 'on'
+        card:
+          type: markdown
+          title: Entrance passage diagnostics
+          content: |-
+            {% set e = 'sensor.car_last_passage' %}
+            {% set kind = state_attr(e, 'kind') %}
+            {% if states(e) in ['unknown', 'unavailable'] or kind in [none, 'SESSION'] %}
+            Waiting for a passage.
+            {% else %}
+            **{{ state_attr(e, 'decision') }} · {{ state_attr(e, 'reason') }}**
+            · Event {{ state_attr(e, 'event') }} ({{ kind }})
+
+            Count **{{ state_attr(e, 'before') }} → {{ state_attr(e, 'after') }}** · {{ state_attr(e, 'order') }}
+
+            {{ state_attr(e, 'startLocal') }} → {{ state_attr(e, 'endLocal') }}
+
+            | Beam timing | ms |
+            |---|---:|
+            | A blocked | {{ state_attr(e, 'aMs') }} |
+            | B blocked | {{ state_attr(e, 'bMs') }} |
+            | Both blocked, total | {{ state_attr(e, 'overlapMs') }} |
+            | Both blocked, longest stretch | {{ state_attr(e, 'maxOverlapMs') }} |
+            | Minimum activation from A | {{ state_attr(e, 'beamMinMs') }} |
+            | Car detect delay from A | {{ state_attr(e, 'detectMs') }} |
+
+            {% if kind == 'BLOCKED' %}Still waiting for this passage to clear.{% endif %}
+            {% endif %}
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: switch.car_passage_debug
+            state: 'on'
+        card:
+          type: entities
+          entities:
+            - entity: sensor.msb_car_counter_car_ttp
+              name: Last accepted car · total time to pass
     - type: grid
       background:
         color: blue
