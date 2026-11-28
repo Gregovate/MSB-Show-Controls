@@ -618,12 +618,31 @@ views:
           - entity: sensor.msb_exit_rate_cars_min
             name: Out / min
           - entity: sensor.msb_travel_time_estimate_min
-            name: Est. park trip
+            name: Park trip model
+      - type: markdown
+        content: |-
+          {% set cars = states('sensor.msb_in_park_cars_canonical') | int(none) %}
+          {% set rate = states('sensor.msb_exit_rate_cars_min') | float(none) %}
+          {% if is_state('binary_sensor.msb_show_open','off') %}
+          Park trip estimate is off while the show is closed.
+          {% elif cars is none or cars < 0 %}
+          **Park trip unreliable** · Missing or negative Gate balance.
+          {% elif not is_state('binary_sensor.msb_gatecounter_analytics_active','on') or rate is none %}
+          Waiting for Gate analytics and an exit rate.
+          {% elif cars < 80 %}
+          **Low-load assumption** · The model assigns 15 min below 80 cars.
+          {% elif rate < 0.5 %}
+          **Low-flow assumption** · The model assigns 45 min below 0.5 exits/min.
+          {% else %}
+          **{{ cars }} cars ÷ {{ rate }} exits/min = {{ (cars / rate) | round(1) }} min**{% if cars / rate >= 60 %} · displayed at the 60 min ceiling{% elif cars / rate < 15 %} · displayed at the 15 min floor{% endif %}.
+          {% endif %}
       - type: entities
         show_header_toggle: false
         entities:
           - entity: sensor.msb_traffic_status
-            name: Traffic
+            name: Park traffic rating
+          - entity: sensor.msb_sign2_queue_wait_minutes
+            name: Sign 2 → entrance · experimental wait
           - entity: input_boolean.lane_2_open
             type: simple-entity
             name: Lane 2

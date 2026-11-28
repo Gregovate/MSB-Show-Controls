@@ -131,3 +131,12 @@ class OccupancyTests(unittest.TestCase):
                 value = self.render_sensor(uid)
                 self.assertEqual(value, fresh_value if delay == 0 else 'unavailable', uid)
                 self.state['sensor.' + uid] = value
+
+    def test_negative_opening_night_balance_is_visible_but_cannot_rate_traffic(self):
+        self.state['sensor.msb_gate_occupancy_raw'] = '-60'
+        self.state['sensor.msb_in_park_cars_canonical'] = self.reading()
+        self.assertEqual(self.state['sensor.msb_in_park_cars_canonical'], '-60')
+        for uid in ('msb_travel_time_estimate_min', 'msb_traffic_status',
+                    'msb_travel_time_band', 'msb_in_park_cars_band',
+                    'msb_traffic_status_snapshot', 'msb_traffic_status_json'):
+            self.assertEqual(self.render_sensor(uid), 'unavailable', uid)
