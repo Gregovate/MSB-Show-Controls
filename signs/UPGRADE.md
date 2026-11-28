@@ -1,4 +1,15 @@
-# Upgrade installed 0.2.2 to HA-owned signs 0.3.1
+# Sign Bridge 0.3.3 automatic closing update
+
+For an installed 0.3.2 system, back up the active signs and traffic analytics packages
+and local bridge folder. Copy the reviewed packages and bridge source to their existing
+locations. Check the HA configuration, reload the affected templates and automations
+(or restart HA), then rescan the local app store and update/rebuild the bridge.
+Keep existing app options, credentials, dashboard and message slots. Verify version
+0.3.3, Connected, Controls Fresh, overlays enabled, and Automatic admission mode.
+At cutoff verify both physical signs, then check again at +30 and +60 minutes.
+For rollback, restore the backed-up packages and bridge and repeat reload/rebuild.
+
+## Historical upgrade from installed 0.2.2 to HA-owned signs 0.3.1
 
 Do not install the superseded chat 0.3.0 manual-wait package. This release is maintained
 in Show Controls signs/. It is source-tested, not live park acceptance.
@@ -57,9 +68,14 @@ with msb_traffic_extension_date. The sign deadline changes on the next HA snapsh
 Confirm the date is today's show date if a saved extension does not apply. Last night's
 extension expires. Coordinate LOR separately using the existing operational procedure.
 
-Automatic never announces Closed simply because the time passes. Select Clearing queue
-while accepting the remaining line; it displays ALREADY IN LINE? / YOU MAY ENTER.
-Choose Closed only when admissions actually stop. Show Force Close suppresses regular
+Automatic on both signs shows ENTRY CLOSED / THANK YOU for the first 30 minutes
+from HA's effective admission cutoff (including the operating day's extension).
+For the next 30 minutes it shows the next scheduled opening, skipping the down date,
+or a season farewell after the final show. Both phases run continuously without LOR
+gaps. At +60 minutes normal sign scheduling resumes. Clearing queue keeps its
+admission wording until the operator changes it. Returning to Automatic resumes
+the phase for the current time. Explicit Closed and weather closure retain priority.
+Show Force Close suppresses regular
 signs/advertising; Weather closure still overrides with red while master overlays are on.
 
 ## Validation / rollback

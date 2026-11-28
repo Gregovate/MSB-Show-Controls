@@ -132,7 +132,42 @@ class TestHAContract(unittest.TestCase):
  def test_master_disable_releases_weather(self):
   self.state.update({'input_boolean.msb_signs_weather_closed':'on','input_boolean.msb_signs_enabled':'off'})
   self.assertEqual(self.items()[0],[])
- def test_no_automatic_closed_at_cutoff(self):self.assertEqual(self.items('2026-11-27T21:00:00')[0],[])
+ def assert_both_signs(self, when, expected):
+  cfg = payload(self.state, when)
+  for sign in ('HWY 42', 'Front Entrance'):
+   with self.subTest(when=when, sign=sign):
+    messages, _ = engine.playlist(cfg, sign, datetime.now(ZONE))
+    self.assertEqual([m['lines'] for m in messages], expected)
+
+ def test_automatic_close_boundaries(self):
+  for clock in ('21:00:00', '21:29:59'):
+   self.assert_both_signs('2026-11-28T'+clock, [['ENTRY CLOSED','THANK YOU']])
+  for clock in ('21:30:00', '21:59:59'):
+   self.assert_both_signs('2026-11-28T'+clock, [['OPEN TOMORROW','5 PM']])
+  self.assert_both_signs('2026-11-28T22:00:00', [])
+
+ def test_midnight_extension_and_queue_override(self):
+  self.state.update({'input_datetime.msb_show_end_time':'23:50:00',
+                     'input_number.show_end_extension_min':'25',
+                     'input_text.msb_traffic_extension_date':'20261127'})
+  self.assert_both_signs('2026-11-28T00:15:00', [['ENTRY CLOSED','THANK YOU']])
+  self.assert_both_signs('2026-11-28T00:45:00', [['OPEN TODAY','5 PM']])
+  self.state['input_select.msb_signs_admission_state']='Clearing queue'
+  for sign in ('HWY 42','Front Entrance'):
+   items,ctx=self.items('2026-11-28T00:48:00',sign)
+   self.assertTrue(ctx['admitting'])
+   self.assertIn(['ALREADY IN LINE?','YOU MAY ENTER'], [m['lines'] for m in items])
+  self.state['input_select.msb_signs_admission_state']='Automatic'
+  self.assert_both_signs('2026-11-28T01:14:59', [['OPEN TODAY','5 PM']])
+  self.assert_both_signs('2026-11-28T01:15:00', [])
+
+ def test_scheduled_closure_and_season_end(self):
+  self.assert_both_signs('2026-12-23T21:30:00', [['OPEN DEC 25','5 PM']])
+  self.assert_both_signs('2026-12-24T21:00:00', [])
+  self.assert_both_signs('2026-12-31T21:30:00', [['THANK YOU','SEE YOU NEXT YEAR']])
+  self.state['input_boolean.msb_signs_weather_closed']='on'
+  self.assert_both_signs('2026-12-31T21:30:00', [['CLOSED','WEATHER']])
+
  def test_queue_clearing_does_not_say_closed(self):
   self.state['input_select.msb_signs_admission_state']='Clearing queue'
   items,ctx=self.items('2026-11-27T21:20:00')
@@ -237,6 +272,24 @@ class FakeSender:
  def stop(self):self.stopped=True
 
 class TestOutput(unittest.TestCase):
+ def test_both_senders_hold_closing_frames_until_release(self):
+  schedule = [('21:00:00', 0, 901), ('21:00:08', 8, 901),
+              ('21:29:59', 1799, 901), ('21:30:00', 1800, 902),
+              ('21:59:59', 3599, 902), ('22:00:00', 3600, None)]
+  state = state_fixture()
+  with patch.object(bridge.sacn, 'sACNsender', FakeSender), patch.object(
+      bridge, 'FONT', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
+   signs = [bridge.Sign(name, '127.0.0.1') for name in ('HWY 42', 'Front Entrance')]
+   for sign in signs:
+    sign.phase = 'lor'
+   for clock, tick, expected in schedule:
+    cfg = payload(state, '2026-11-28T'+clock)
+    for sign in signs:
+     sign.apply_snapshot(cfg, datetime.now(ZONE), tick)
+     self.assertEqual(sign.current, expected)
+     self.assertEqual(sign.sender is not None, expected is not None)
+     self.assertEqual(sign.preview is not None, expected is not None)
+
  def test_emergency_interrupts_lor(self):
   with patch.object(bridge,'render',return_value=('preview', [(0,)*510]*16)),patch.object(bridge.sacn,'sACNsender',FakeSender):
    s=bridge.Sign('HWY 42','10.10.5.4');s.phase='lor';s.started=100

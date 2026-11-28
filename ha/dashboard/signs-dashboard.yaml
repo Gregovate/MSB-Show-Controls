@@ -25,7 +25,7 @@ views:
 
 
       Thursday: OPEN TOMORROW / opening time. Friday before opening: OPEN TONIGHT, then GATES OPEN / opening time.
-      At public opening: operational messages. No automatic CLOSED message at cutoff.'
+      At public opening: operational messages. Automatic shows ENTRY CLOSED for 30 minutes after effective cutoff, then the next opening for 30 minutes.'
   - type: entities
     title: Admissions and emergency closure
     show_header_toggle: false

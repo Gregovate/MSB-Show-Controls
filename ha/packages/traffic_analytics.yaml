@@ -381,7 +381,7 @@ template:
       \ %}\n {% set ext = states('input_number.show_end_extension_min') | int(0) %}\n {% set ext_day = states('input_text.msb_traffic_extension_date')\
       \ %}\n {% if ext_day == prev_start.strftime('%Y%m%d') %}{% set prev_end = prev_end + timedelta(minutes=ext)\
       \ %}{% endif %}\n {% set tail = states('input_number.msb_carcounter_analytics_cushion_minutes') | int(15)\
-      \ %}\n {% if prev_start <= now() < prev_end + timedelta(minutes=tail) %}\n  {% set ns.start = prev_start %}{%\
+      \ %}\n {% if prev_start <= now() < prev_end + timedelta(minutes=[60, tail] | max) %}\n  {% set ns.start = prev_start %}{%\
       \ set ns.end = prev_end %}\n {% elif ext_day == ns.start.strftime('%Y%m%d') %}{% set ns.end = ns.end + timedelta(minutes=ext)\
       \ %}{% endif %}\n{% endif %}\n{{ ns.end.isoformat() if valid else none }}"
     attributes:
@@ -393,6 +393,6 @@ template:
         \ %}\n {% set ext = states('input_number.show_end_extension_min') | int(0) %}\n {% set ext_day = states('input_text.msb_traffic_extension_date')\
         \ %}\n {% if ext_day == prev_start.strftime('%Y%m%d') %}{% set prev_end = prev_end + timedelta(minutes=ext)\
         \ %}{% endif %}\n {% set tail = states('input_number.msb_carcounter_analytics_cushion_minutes') | int(15)\
-        \ %}\n {% if prev_start <= now() < prev_end + timedelta(minutes=tail) %}\n  {% set ns.start = prev_start\
+        \ %}\n {% if prev_start <= now() < prev_end + timedelta(minutes=[60, tail] | max) %}\n  {% set ns.start = prev_start\
         \ %}{% set ns.end = prev_end %}\n {% elif ext_day == ns.start.strftime('%Y%m%d') %}{% set ns.end = ns.end\
         \ + timedelta(minutes=ext) %}{% endif %}\n{% endif %}\n{{ ns.start.isoformat() if valid else none }}"

@@ -1,4 +1,4 @@
-"""MSB Sign Bridge 0.3.2. HA owns messages, colors, timing and show settings."""
+"""MSB Sign Bridge 0.3.3. HA owns messages, colors, timing and show settings."""
 
 import base64
 import io
@@ -108,6 +108,13 @@ class Sign:
         self.preview = preview
         self.last_frame = message
         self.status = " / ".join(message["lines"])
+
+    def apply_snapshot(self, config, now, tick):
+        messages, ctx = playlist(config, self.name, now)
+        urgent = ctx["weather_closed"] or ctx["admissions_closed"] or bool(ctx.get("post_close_next"))
+        self.step(messages, config["lor_seconds"][self.name], tick,
+                  continuous=urgent or ctx["preshow"] or ctx["clearing_queue"], urgent=urgent)
+        return ctx
 
     def step(self, messages, lor_seconds, tick, continuous=False, urgent=False):
         if not messages:
@@ -226,8 +233,7 @@ def main():
                     if not healthy or blocked:
                         sign.release("Released to LOR: " + ("manual release" if blocked else "waiting for fresh HA settings"))
                     else:
-                        messages, ctx = playlist(config, name, now)
-                        sign.step(messages, config["lor_seconds"][name], tick, continuous=ctx["preshow"] or ctx["weather_closed"] or ctx["admissions_closed"] or ctx["clearing_queue"], urgent=ctx["weather_closed"] or ctx["admissions_closed"])
+                        ctx = sign.apply_snapshot(config, now, tick)
                 except Exception as exc:
                     new_error = f"{name}: {exc}"
                     if error != new_error:
@@ -243,7 +249,7 @@ def main():
                 "gates_open": ctx["gates_open"] if ctx else False,
                 "closing_time": ctx["closing_time"] if ctx else "Unavailable",
                 "error": error,
-                "version": "0.3.2",
+                "version": "0.3.3",
                 "wait_status": ctx.get("wait_status", "Waiting for HA") if ctx else "Waiting for HA",
                 "schedule_status": ctx["schedule_status"] if ctx else "Waiting for settings",
             }

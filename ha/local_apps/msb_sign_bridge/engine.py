@@ -26,6 +26,9 @@ def playlist(config, sign, now):
     if ctx["admissions_closed"]:
         return [{"id": 901, "lines": ["ENTRY CLOSED", "THANK YOU"], "background": (12, 0, 0),
                  "text_color": (100, 100, 100), "seconds": 7}], ctx
+    if ctx.get("post_close_next"):
+        return [{"id": 902, "lines": ctx["post_close_next"], "background": (0, 0, 12),
+                 "text_color": (100, 100, 100), "seconds": 7}], ctx
     conditions = {
         "Always": True,
         "Pre-show": ctx["preshow"],

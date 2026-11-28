@@ -150,9 +150,13 @@ Overlay priority remains 150. MQTT base is msb/signs/bridge. Preserve local cred
 | 16 | ENTRY CLOSES / effective end | Public operation; hidden when Clearing queue |
 | 17 | FOOD COLLECTED / x LBS | Optional valid HA source; disabled by default |
 
-Automatic follows sign opening date and HA operating hours. Reaching cutoff NEVER
-creates a CLOSED announcement. Clearing queue continues acceptance wording while
-remaining guests enter; Closed is an explicit captain choice for ENTRY CLOSED / THANK YOU.
+Automatic on both signs shows ENTRY CLOSED / THANK YOU for the first 30 minutes
+from HA's effective admission cutoff (including the operating day's extension).
+For the next 30 minutes it shows the next scheduled opening, skipping the down date,
+or a season farewell after the final show. Both phases run continuously without LOR
+gaps. At +60 minutes normal sign scheduling resumes. Clearing queue keeps its
+admission wording until the operator changes it. Returning to Automatic resumes
+the phase for the current time. Explicit Closed and weather closure retain priority.
 No physical gate-position inference or commands are introduced. Admission state returns
 to Automatic on HA restart; weather closure persists and must be deliberately cleared.
 
