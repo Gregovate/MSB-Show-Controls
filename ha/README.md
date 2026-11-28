@@ -6,6 +6,8 @@ Pull the main branch on each computer before copying files. Run `git branch --sh
 | --- | --- |
 | `automations.yaml` | `/config/automations.yaml` (complete park automation list) |
 | `packages/signs.yaml` | `/config/packages/signs.yaml` |
+| [`packages/audit_timing.yaml`](packages/audit_timing.yaml) | `/config/packages/audit_timing.yaml` (debug switch, passage event and accepted overlap) |
+| [`dashboard/overview.yaml`](dashboard/overview.yaml) | Existing Overview dashboard raw configuration, including Car Count Audit |
 | `packages/traffic_analytics.yaml` | `/config/packages/traffic_analytics.yaml` |
 | `packages/sign2_queue_wait.yaml` | `/config/packages/sign2_queue_wait.yaml` |
 | `dashboard/park-captain-kiosk.yaml` | Park Captain kiosk dashboard raw configuration (Cars in park includes Gate diagnostic) |
@@ -46,3 +48,21 @@ On tablet-05, verify all three views, then check the left edge and Back navigati
 ### Park Captain Tablet (tablet-03)
 
 Use a dedicated non-admin HA account with display name **Park Captain Tablet**. Apply `dashboard/park-captain-kiosk.yaml` to the existing **Park Captain Dashboard** through its raw configuration editor. On tablet-03, use the live URL copied from the captain dashboard’s show-control view as Fully’s Start URL. Reload and confirm the captain views and controls are accessible, the HA sidebar is hidden, and Back and a restart keep the tablet on the captain dashboard. The Kiosk Mode frontend resource used by tablet-05 serves both dashboards.
+
+### Car Count Audit
+
+Make dashboard and MQTT configuration changes in Show Controls. Include any new entities, their dashboard consumers, and installation steps in the same change. Identify existing live dependencies explicitly. Record a change as installed only after the operator verifies it on park HA. Firmware behavior and MQTT contracts belong in the respective Car and Gate repositories.
+
+From an up-to-date Show Controls main checkout, install the tracked audit package with PowerShell:
+
+```powershell
+Copy-Item -LiteralPath .\ha\packages\audit_timing.yaml -Destination '\\192.168.3.20\config\packages\audit_timing.yaml' -Force -ErrorAction Stop
+```
+
+This package owns the MQTT definitions for `switch.car_passage_debug` and `sensor.car_last_passage`. The older Car firmware examples describe the same definitions. If either example was manually installed, reconcile its unique ID with this package so HA loads each definition once. The existing MQTT switch include directory requires no rename.
+
+Check the HA configuration, then restart HA to load the MQTT entities. For an initial dashboard install, apply [overview.yaml](dashboard/overview.yaml) through Overview → Edit dashboard → Raw configuration editor. This file contains the full Overview. A package-only fix such as commit `5dcfc33` requires no dashboard edit if the audit view is already current.
+
+The park traffic column uses [traffic_analytics.yaml](packages/traffic_analytics.yaml). The optional Sign 2 estimate uses [sign2_queue_wait.yaml](packages/sign2_queue_wait.yaml). Compare any live hotfixes before updating those separate packages.
+
+Verify the switch appears beneath the entrance camera controls and stays on after the counter acknowledges it. On the next counted entrance, check the live entry increment and all three timings under the camera. A configuration check or Git pull alone does not verify a physical passage.
