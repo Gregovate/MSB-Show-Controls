@@ -38,18 +38,16 @@
   mode: single
 - id: '1732222198432'
   alias: Reset Enter Show Total
-  description: Update Car Counter Show Total (manual override)
-  triggers:
-  - trigger: state
-    entity_id: input_number.update_enter_show_total
+  description: Apply the staged entrance season total from the admin dashboard
+  triggers: []
   conditions:
   - condition: state
     entity_id: input_boolean.enable_calendar_resets
     state: 'on'
   - condition: template
-    value_template: '{{ trigger.from_state is not none and trigger.to_state is not
-      none and is_number(trigger.from_state.state) and is_number(trigger.to_state.state)
-      }}'
+    value_template: >-
+      {% set value = states('input_number.update_enter_show_total') | float(none) %}
+      {{ value is not none and 0 <= value <= 2147483647 and value == value | int }}
   actions:
   - action: mqtt.publish
     data:

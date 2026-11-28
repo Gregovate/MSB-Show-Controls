@@ -125,6 +125,9 @@ views:
       - user: person.greg
     sections:
       - type: grid
+        background:
+          color: blue
+          opacity: 20
         cards:
           - type: heading
             icon: mdi:clock-time-five-outline
@@ -325,6 +328,9 @@ views:
             columns: 1
             column_span: 1
       - type: grid
+        background:
+          color: red
+          opacity: 20
         cards:
           - type: heading
             heading: Admin / Danger Zone
@@ -355,7 +361,27 @@ views:
               - entity: input_number.update_days_running
                 name: Reset Days Running
               - entity: input_number.update_enter_show_total
-                name: Reset Enter Show Total
+                name: New entrance season total
+              - entity: sensor.msb_car_counter_show_total_cars
+                name: Reported entrance season total
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: input_boolean.enable_calendar_resets
+                state: 'on'
+            card:
+              type: button
+              name: Apply entrance season total
+              icon: mdi:counter
+              tap_action:
+                action: perform-action
+                perform_action: automation.trigger
+                target:
+                  entity_id: automation.reset_enter_show_total
+                data:
+                  skip_condition: false
+                confirmation:
+                  text: Apply the displayed new entrance season total to the Car Counter?
       - type: grid
         column_span: 2
         cards:

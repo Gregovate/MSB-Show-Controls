@@ -72,3 +72,18 @@ Verify the switch appears beneath the entrance camera controls and stays on afte
 Assign a stable `unique_id` to each packaged MQTT, template or platform sensor, binary sensor and switch. Preserve that value across edits and moves. Verify existing device entities and live entity IDs before adding a second definition for the same signal. Dashboard references must follow the installed entity registry, including the confirmed Car and Gate status IDs ending in `_2`.
 
 Run `python -m unittest discover -s signs/tests -p test_ha_entity_ids.py` from the repository root to check the package definitions for missing or repeated IDs.
+
+### Apply an entrance season total
+
+In Show Administration or the Overview Counts view, Show Time Setup is blue and Admin / Danger Zone is red. The number field stages an absolute entrance season total. Enable Allow Calendar Reset to reveal **Apply entrance season total**, check the staged and reported numbers, then confirm Apply. The existing automation validates the enable switch and the whole-number range, and sends the current local timestamp with a non-retained Car Counter correction. Check the reported entrance season total after a real correction. Disable Allow Calendar Reset when finished. The other calendar overrides keep their existing behavior.
+
+From the Show Controls repository on the operator PC, install the updated rule by its existing HA automation ID. The installer backs up the live file and replaces only that rule.
+
+```powershell
+git pull --ff-only origin main
+if ($LASTEXITCODE -eq 0) {
+    python .\tools\install_enter_show_total.py '\\192.168.3.20\config\automations.yaml'
+}
+```
+
+Check configuration and reload Automations before updating the dashboards. For Overview, copy `ha/dashboard/overview.yaml` to the Overview raw editor. For the separate Show Administration dashboard, use `ha/dashboard/show-administration.yaml`. The button targets the existing entity `automation.reset_enter_show_total`. Verify the reported value without applying a correction when the season total is already correct.
