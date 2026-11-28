@@ -500,10 +500,10 @@ views:
         opacity: 15
       cards:
       - type: heading
-        heading: Entrance · Food Collection
+        heading: Entrance · Car Counter
         heading_style: title
       - type: custom:webrtc-camera
-        entity: camera.food_collection_media_profile2
+        entity: camera.fc_carcounter_media_profile2
         grid_options:
           columns: full
       - type: markdown
