@@ -22,7 +22,9 @@ def update_view(kiosk, captain):
         raise ValueError("Kiosk tab 2 did not match the Live Traffic Cameras view.")
     result = copy.deepcopy(captain)
     views = result["views"]
-    if not views or any(v.get("path") == "cameras" for i, v in enumerate(views) if i != 1):
+    if len(views) < 2 or views[1].get("path") not in ("signs", "cameras"):
+        raise ValueError("Expected Signs or Cameras on Park Captain tab 2.")
+    if any(v.get("path") == "cameras" for i, v in enumerate(views) if i != 1):
         raise ValueError("Park Captain has no first tab or another tab already uses /cameras.")
     views[1:2] = [copy.deepcopy(source)]
     return result, len(cameras)
@@ -31,7 +33,7 @@ def update_view(kiosk, captain):
 def main():
     import websocket  # pip install websocket-client
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", default="http://192.168.3.174:8123")
+    parser.add_argument("--url", default="http://192.168.3.20:8123")
     args = parser.parse_args()
     url = urlsplit(args.url)
     if url.scheme not in ("https", "http") or not url.netloc:
@@ -57,7 +59,7 @@ def main():
         if json.loads(ws.recv()).get("type") != "auth_ok":
             raise RuntimeError("Home Assistant rejected the token.")
         dashboards = call("lovelace/dashboards/list")
-        targets = [d for d in dashboards if d.get("title") == "Park Captain Dashboard"]
+        targets = [d for d in dashboards if d.get("url_path") == "park-captain-dashboard"]
         if len(targets) != 1 or targets[0].get("mode") != "storage":
             raise ValueError("Expected one storage-mode dashboard titled Park Captain Dashboard.")
         target = targets[0]["url_path"]
