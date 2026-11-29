@@ -1,0 +1,1025 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+<LookAt>
+<longitude>-87.74439769</longitude>
+<latitude>43.77883825</latitude>
+<range>1069</range>
+</LookAt>
+<Style id="Filled_Label_00">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.0</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_01">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.3</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_02">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.4</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_03">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_04">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.6</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_05">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.7</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_06">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.8</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_07">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.9</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_08">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>1.0</scale>
+</LabelStyle>
+</Style>
+<Style id="Filled_Label_09">
+<IconStyle>
+<scale>0.0</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/blank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>1.1</scale>
+</LabelStyle>
+</Style>
+<Style id="Point_Forest_291_03">
+<IconStyle>
+<scale>0.50</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/Garmin/Movie_Theater.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Symbol</td><td>$[Symbol]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Comment</td><td>$[Comment]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Easting</td><td>$[Easting]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Northing</td><td>$[Northing]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Elevation</td><td>$[Elevation]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Distance to Active Point</td><td>$[Distance to Active Point]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Bearing</td><td>$[Bearing]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Point_Forest_235_03">
+<IconStyle>
+<scale>0.50</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/Garmin/Danger_Area.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Symbol</td><td>$[Symbol]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Comment</td><td>$[Comment]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Easting</td><td>$[Easting]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Northing</td><td>$[Northing]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Elevation</td><td>$[Elevation]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Distance to Active Point</td><td>$[Distance to Active Point]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Bearing</td><td>$[Bearing]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Point_Forest_272_03">
+<IconStyle>
+<scale>0.50</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/Garmin/Deli_Food.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Symbol</td><td>$[Symbol]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Comment</td><td>$[Comment]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Easting</td><td>$[Easting]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Northing</td><td>$[Northing]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Elevation</td><td>$[Elevation]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Distance to Active Point</td><td>$[Distance to Active Point]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Bearing</td><td>$[Bearing]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Point_Forest_283_03">
+<IconStyle>
+<scale>0.50</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/Garmin/Bank.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Symbol</td><td>$[Symbol]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Comment</td><td>$[Comment]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Easting</td><td>$[Easting]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Northing</td><td>$[Northing]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Elevation</td><td>$[Elevation]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Distance to Active Point</td><td>$[Distance to Active Point]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Bearing</td><td>$[Bearing]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Point_Forest_177_03">
+<IconStyle>
+<scale>0.50</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/Garmin/Car.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Symbol</td><td>$[Symbol]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Comment</td><td>$[Comment]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Easting</td><td>$[Easting]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Northing</td><td>$[Northing]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Elevation</td><td>$[Elevation]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Distance to Active Point</td><td>$[Distance to Active Point]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Bearing</td><td>$[Bearing]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Point_Forest_160_03">
+<IconStyle>
+<scale>0.50</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/Garmin/Alert.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Symbol</td><td>$[Symbol]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Comment</td><td>$[Comment]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Easting</td><td>$[Easting]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Northing</td><td>$[Northing]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Elevation</td><td>$[Elevation]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Distance to Active Point</td><td>$[Distance to Active Point]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Bearing</td><td>$[Bearing]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Point_Forest_159_03">
+<IconStyle>
+<scale>0.50</scale>
+<Icon>
+<href>https://www.topografix.com/symbols/Garmin/Circle_with_X.png</href>
+</Icon>
+</IconStyle>
+<LabelStyle>
+<scale>0.5</scale>
+</LabelStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Symbol</td><td>$[Symbol]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Comment</td><td>$[Comment]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Easting</td><td>$[Easting]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Northing</td><td>$[Northing]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Elevation</td><td>$[Elevation]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Distance to Active Point</td><td>$[Distance to Active Point]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Bearing</td><td>$[Bearing]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Line_Road_000000_03">
+<LineStyle>
+<color>ff000000</color>
+<width>2.4</width>
+</LineStyle>
+<PolyStyle>
+<fill>0</fill>
+</PolyStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Total Distance</td><td>$[Total Distance]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Number of Trackpoints</td><td>$[Number of Trackpoints]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Line_Track_ffea00_03">
+<LineStyle>
+<color>ff00eaff</color>
+<width>2.4</width>
+</LineStyle>
+<PolyStyle>
+<fill>0</fill>
+</PolyStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Total Distance</td><td>$[Total Distance]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Number of Trackpoints</td><td>$[Number of Trackpoints]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Line_Highway_cb0017_03">
+<LineStyle>
+<color>ff1700cb</color>
+<width>2.4</width>
+</LineStyle>
+<PolyStyle>
+<fill>0</fill>
+</PolyStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Total Distance</td><td>$[Total Distance]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Number of Trackpoints</td><td>$[Number of Trackpoints]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Style id="Line_Road_83f52c_03">
+<LineStyle>
+<color>ff2cf583</color>
+<width>2.4</width>
+</LineStyle>
+<PolyStyle>
+<fill>0</fill>
+</PolyStyle>
+<BalloonStyle>
+<text>
+<![CDATA[<style>td{font-size:1.5em; } table{border-collapse:collapse; border:1px;}</style><b><font color="#eb6b0b" size="+5">$[name]</font></b><br /><br /><font size="+3">$[description]</font><br /><br /><table width="1000px" border="1px"><tr style="background-color:FFFFFF"><td width="20%">Type</td><td>$[Type]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Name on GPS</td><td>$[Name on GPS]</td></tr><tr style="background-color:FFFFFF"><td width="20%">Total Distance</td><td>$[Total Distance]</td></tr><tr style="background-color:D8E6E6"><td width="20%">Number of Trackpoints</td><td>$[Number of Trackpoints]</td></tr></table></body>]]></text>
+</BalloonStyle>
+</Style>
+<Folder>
+<name>Waypoints</name>
+<Folder>
+<name>Forest</name>
+<Placemark>
+<name>Cam Car Counter</name>
+<LookAt>
+<longitude>-87.74287478</longitude>
+<latitude>43.77786843</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_291_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Movie Theater</value>
+</Data>
+<Data name="Name on GPS">
+<value>Cam Car Counter</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 057.70E</value>
+</Data>
+<Data name="Northing">
+<value>186 398.95N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74287478,43.77786843</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Car Counter</name>
+<LookAt>
+<longitude>-87.74279834</longitude>
+<latitude>43.77774446</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_235_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Danger Area</value>
+</Data>
+<Data name="Name on GPS">
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 077.78E</value>
+</Data>
+<Data name="Northing">
+<value>186 353.71N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74279834,43.77774446</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Gate Counter</name>
+<LookAt>
+<longitude>-87.74162069</longitude>
+<latitude>43.77724041</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_235_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Danger Area</value>
+</Data>
+<Data name="Name on GPS">
+<value>Gate Counter</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 388.41E</value>
+</Data>
+<Data name="Northing">
+<value>186 169.25N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74162069,43.77724041</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Cam Gate</name>
+<LookAt>
+<longitude>-87.74153760</longitude>
+<latitude>43.77724147</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_291_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Movie Theater</value>
+</Data>
+<Data name="Name on GPS">
+<value>Cam Gate</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 410.36E</value>
+</Data>
+<Data name="Northing">
+<value>186 169.58N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74153760,43.77724147</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Cam Church</name>
+<LookAt>
+<longitude>-87.74923792</longitude>
+<latitude>43.77774676</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_291_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Movie Theater</value>
+</Data>
+<Data name="Name on GPS">
+<value>Cam Church</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>209 376.90E</value>
+</Data>
+<Data name="Northing">
+<value>186 358.58N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74923792,43.77774676</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Cam Northern Lights</name>
+<LookAt>
+<longitude>-87.74925151</longitude>
+<latitude>43.77773132</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_291_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Movie Theater</value>
+</Data>
+<Data name="Name on GPS">
+<value>Cam Northern Lights</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>209 373.30E</value>
+</Data>
+<Data name="Northing">
+<value>186 352.96N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74925151,43.77773132</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Cam Candyland</name>
+<LookAt>
+<longitude>-87.74623927</longitude>
+<latitude>43.77694521</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_291_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Movie Theater</value>
+</Data>
+<Data name="Name on GPS">
+<value>Cam Candyland</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>210 168.24E</value>
+</Data>
+<Data name="Northing">
+<value>186 064.49N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74623927,43.77694521</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Food Drop Point</name>
+<LookAt>
+<longitude>-87.74387630</longitude>
+<latitude>43.77771844</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_272_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Deli Food</value>
+</Data>
+<Data name="Name on GPS">
+<value>Food Drop Point</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>210 793.04E</value>
+</Data>
+<Data name="Northing">
+<value>186 344.89N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74387630,43.77771844</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Igloo Donations</name>
+<LookAt>
+<longitude>-87.74167893</longitude>
+<latitude>43.77715993</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_283_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Bank</value>
+</Data>
+<Data name="Name on GPS">
+<value>Igloo Donations</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 372.96E</value>
+</Data>
+<Data name="Northing">
+<value>186 139.94N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74167893,43.77715993</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Park Enter</name>
+<LookAt>
+<longitude>-87.74125896</longitude>
+<latitude>43.77760059</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_177_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Car</value>
+</Data>
+<Data name="Name on GPS">
+<value>Park Entrance</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 484.26E</value>
+</Data>
+<Data name="Northing">
+<value>186 300.32N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74125896,43.77760059</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Park Exit</name>
+<LookAt>
+<longitude>-87.74117090</longitude>
+<latitude>43.77752838</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_177_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Car</value>
+</Data>
+<Data name="Name on GPS">
+<value>Park Exit</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 507.46E</value>
+</Data>
+<Data name="Northing">
+<value>186 273.95N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74117090,43.77752838</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Gate Queue</name>
+<LookAt>
+<longitude>-87.74157877</longitude>
+<latitude>43.77735484</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_177_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Car</value>
+</Data>
+<Data name="Name on GPS">
+<value>Gate Queue</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 399.58E</value>
+</Data>
+<Data name="Northing">
+<value>186 210.93N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74157877,43.77735484</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>15 Min Est Wait</name>
+<LookAt>
+<longitude>-87.74482179</longitude>
+<latitude>43.77981420</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_160_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Alert</value>
+</Data>
+<Data name="Name on GPS">
+<value>15 Min Est Wait</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>210 545.11E</value>
+</Data>
+<Data name="Northing">
+<value>187 109.46N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74482179,43.77981420</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>5 Min Est Wait</name>
+<LookAt>
+<longitude>-87.74231442</longitude>
+<latitude>43.77829498</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_160_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Alert</value>
+</Data>
+<Data name="Name on GPS">
+<value>5 min Est Wait</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 206.07E</value>
+</Data>
+<Data name="Northing">
+<value>186 554.10N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74231442,43.77829498</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>2 Lane merge</name>
+<LookAt>
+<longitude>-87.74366343</longitude>
+<latitude>43.77779741</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_159_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Circle with X</value>
+</Data>
+<Data name="Name on GPS">
+<value>2 Lane Merge</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>210 849.33E</value>
+</Data>
+<Data name="Northing">
+<value>186 373.55N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74366343,43.77779741</coordinates>
+</Point>
+</Placemark>
+<Placemark>
+<name>Optional 2 Lane Split</name>
+<LookAt>
+<longitude>-87.74286308</longitude>
+<latitude>43.77780011</latitude>
+<range>200</range>
+</LookAt>
+<styleUrl>#Point_Forest_159_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Forest</value>
+</Data>
+<Data name="Symbol">
+<value>Circle with X</value>
+</Data>
+<Data name="Name on GPS">
+<value>Optional 2 Lane Split</value>
+</Data>
+<Data name="Comment">
+</Data>
+<Data name="Easting">
+<value>211 060.73E</value>
+</Data>
+<Data name="Northing">
+<value>186 374.04N</value>
+</Data>
+<Data name="Elevation">
+</Data>
+<Data name="Distance to Active Point">
+<value>N/A</value>
+</Data>
+<Data name="Bearing">
+<value>N/A</value>
+</Data>
+</ExtendedData>
+<Point>
+<coordinates>-87.74286308,43.77780011</coordinates>
+</Point>
+</Placemark>
+</Folder>
+</Folder>
+<Folder>
+<name>Tracks</name>
+<Folder>
+<name>Highway</name>
+<Placemark>
+<name>Highway Queue</name>
+<description>Highway Queue Lane</description>
+<LookAt>
+<longitude>-87.74498470</longitude>
+<latitude>43.77978692</latitude>
+<range>778</range>
+</LookAt>
+<styleUrl>#Line_Highway_cb0017_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Highway</value>
+</Data>
+<Data name="Name on GPS">
+<value>Highway Queue</value>
+</Data>
+<Data name="Total Distance">
+<value>0.49 mi</value>
+</Data>
+<Data name="Number of Trackpoints">
+<value>12</value>
+</Data>
+</ExtendedData>
+<LineString>
+<coordinates>-87.74123059,43.77759164 -87.74122273,43.77762718 -87.74122273,43.77762718 -87.74124135,43.77765915 -87.74124135,43.77765915 -87.74180216,43.77804332 -87.74216086,43.77829087 -87.74400847,43.77944003 -87.74557592,43.78032803 -87.74736765,43.78126464 -87.74839889,43.78179954 -87.74874667,43.78198219 </coordinates>
+</LineString>
+</Placemark>
+</Folder>
+<Folder>
+<name>Road</name>
+<Placemark>
+<name>Park Traffic</name>
+<description>Main Traffic Path</description>
+<LookAt>
+<longitude>-87.74530606</longitude>
+<latitude>43.77799284</latitude>
+<range>837</range>
+</LookAt>
+<styleUrl>#Line_Road_000000_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Road</value>
+</Data>
+<Data name="Name on GPS">
+<value>Road 2016-08-25 16:18:52 001</value>
+</Data>
+<Data name="Total Distance">
+<value>1.25 mi</value>
+</Data>
+<Data name="Number of Trackpoints">
+<value>142</value>
+</Data>
+</ExtendedData>
+<LineString>
+<coordinates>-87.74123494,43.77758505 -87.74155468,43.77733601 -87.74163128,43.77730666 -87.74175745,43.77727948 -87.74194194,43.77725978 -87.74212550,43.77726481 -87.74226188,43.77728233 -87.74243043,43.77734270 -87.74253579,43.77740261 -87.74287002,43.77778426 -87.74298720,43.77778963 -87.74360578,43.77765189 -87.74370008,43.77765654 -87.74375261,43.77768099 -87.74377859,43.77770548 -87.74378664,43.77772565 -87.74376313,43.77777299 -87.74372991,43.77779165 -87.74372991,43.77779165 -87.74312397,43.77793222 -87.74312397,43.77793222 -87.74308619,43.77795249 -87.74308102,43.77799676 -87.74310985,43.77803084 -87.74373190,43.77855194 -87.74441116,43.77907329 -87.74469564,43.77927610 -87.74480600,43.77932661 -87.74491383,43.77935803 -87.74502060,43.77936947 -87.74514652,43.77937502 -87.74528264,43.77937041 -87.74545748,43.77935905 -87.74558439,43.77935104 -87.74572222,43.77935354 -87.74588856,43.77937102 -87.74604209,43.77941097 -87.74614278,43.77945385 -87.74623624,43.77950907 -87.74632109,43.77957050 -87.74632109,43.77957050 -87.74638058,43.77965357 -87.74645185,43.77977097 -87.74645185,43.77977097 -87.74650525,43.77995014 -87.74653644,43.78001287 -87.74653644,43.78001287 -87.74660697,43.78012892 -87.74667453,43.78017984 -87.74675909,43.78023507 -87.74675909,43.78023507 -87.74688541,43.78027079 -87.74701592,43.78029138 -87.74713553,43.78028884 -87.74725524,43.78026952 -87.74737600,43.78025480 -87.74745989,43.78022016 -87.74760013,43.78012109 -87.74772068,43.78000466 -87.74783350,43.77989782 -87.74794828,43.77973937 -87.74806511,43.77937747 -87.74811639,43.77924797 -87.74822784,43.77909130 -87.74833421,43.77896202 -87.74841846,43.77885953 -87.74849837,43.77875917 -87.74859079,43.77862285 -87.74867040,43.77849788 -87.74870970,43.77838703 -87.74877810,43.77820478 -87.74880199,43.77812620 -87.74883816,43.77804879 -87.74892831,43.77796383 -87.74905001,43.77789345 -87.74911150,43.77785808 -87.74931055,43.77774317 -87.74936931,43.77768190 -87.74940504,43.77758547 -87.74941622,43.77751977 -87.74942177,43.77745694 -87.74939387,43.77737004 -87.74933984,43.77727604 -87.74927207,43.77722552 -87.74913879,43.77716660 -87.74902968,43.77713994 -87.74884614,43.77711704 -87.74868297,43.77711556 -87.74850525,43.77711812 -87.74832633,43.77715184 -87.74811344,43.77716973 -87.74798162,43.77716590 -87.74780954,43.77715944 -87.74770015,43.77714683 -87.74755361,43.77710662 -87.74745470,43.77708376 -87.74731494,43.77702130 -87.74722325,43.77697889 -87.74709404,43.77690900 -87.74688441,43.77681621 -87.74679527,43.77678302 -87.74670315,43.77677793 -87.74657920,43.77679552 -87.74646565,43.77684765 -87.74639219,43.77687984 -87.74639219,43.77687984 -87.74632663,43.77689077 -87.74626118,43.77688052 -87.74609592,43.77683324 -87.74595445,43.77679414 -87.74546896,43.77661320 -87.74536523,43.77657174 -87.74522832,43.77651019 -87.74511017,43.77644553 -87.74499369,43.77634320 -87.74494234,43.77629667 -87.74485756,43.77617992 -87.74475030,43.77599726 -87.74471543,43.77594542 -87.74463153,43.77586596 -87.74449750,43.77579764 -87.74441200,43.77576915 -87.74422215,43.77572137 -87.74411445,43.77570611 -87.74395151,43.77569431 -87.74374204,43.77570226 -87.74342503,43.77571701 -87.74324658,43.77574115 -87.74302807,43.77579203 -87.74289139,43.77584706 -87.74279559,43.77589679 -87.74279559,43.77589679 -87.74265640,43.77597841 -87.74252620,43.77606132 -87.74230939,43.77627795 -87.74192062,43.77677758 -87.74192062,43.77677758 -87.74157363,43.77724104 -87.74154790,43.77729389 -87.74153271,43.77731548 -87.74153271,43.77731548 -87.74119035,43.77755409 </coordinates>
+</LineString>
+</Placemark>
+<Placemark>
+<name>Exit Lane</name>
+<description>Exit Right Turn Only Exit Lane</description>
+<LookAt>
+<longitude>-87.74027320</longitude>
+<latitude>43.77697054</latitude>
+<range>197</range>
+</LookAt>
+<styleUrl>#Line_Road_83f52c_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Road</value>
+</Data>
+<Data name="Name on GPS">
+<value>Exit Lane</value>
+</Data>
+<Data name="Total Distance">
+<value>650 ft</value>
+</Data>
+<Data name="Number of Trackpoints">
+<value>6</value>
+</Data>
+</ExtendedData>
+<LineString>
+<coordinates>-87.74117280,43.77756264 -87.74113292,43.77757179 -87.74107694,43.77754049 -87.74082891,43.77735748 -87.73995676,43.77678560 -87.73937361,43.77636929 </coordinates>
+</LineString>
+</Placemark>
+</Folder>
+<Folder>
+<name>Track</name>
+<Placemark>
+<name>Lane 2</name>
+<description>Optional Lane 2</description>
+<LookAt>
+<longitude>-87.74329733</longitude>
+<latitude>43.77776414</latitude>
+<range>69</range>
+</LookAt>
+<styleUrl>#Line_Track_ffea00_03</styleUrl>
+<ExtendedData>
+<Data name="Type">
+<value>Track</value>
+</Data>
+<Data name="Name on GPS">
+</Data>
+<Data name="Total Distance">
+<value>263 ft</value>
+</Data>
+<Data name="Number of Trackpoints">
+<value>11</value>
+</Data>
+</ExtendedData>
+<LineString>
+<coordinates>-87.74287775,43.77779519 -87.74295995,43.77782769 -87.74295995,43.77782769 -87.74302661,43.77782482 -87.74359591,43.77770214 -87.74366031,43.77770058 -87.74369022,43.77770967 -87.74371593,43.77772349 -87.74371692,43.77775245 -87.74369775,43.77777990 -87.74368047,43.77779796 </coordinates>
+</LineString>
+</Placemark>
+</Folder>
+</Folder>
+</Document>
+</kml>

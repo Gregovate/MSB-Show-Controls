@@ -1,8 +1,7 @@
-# Keep the captain view tabs available while removing HA navigation for tablet-03.
 kiosk_mode:
   user_settings:
     - users:
-        - "Park Captain Tablet"
+        - Park Captain Tablet
       hide_sidebar: true
       hide_menubutton: true
       hide_search: true
@@ -19,12 +18,14 @@ views:
           - type: conditional
             conditions:
               - entity: sensor.msb_kiosk_counter_alert
-                state_not: 'OK'
+                state_not: OK
             card:
               type: custom:mushroom-template-card
               entity: sensor.msb_kiosk_counter_alert
               primary: Counter alert
-              secondary: "{{ states(entity) if has_value(entity) else 'Counter monitoring unavailable' }}"
+              secondary: >-
+                {{ states(entity) if has_value(entity) else 'Counter monitoring
+                unavailable' }}
               multiline_secondary: true
               icon: mdi:alert
               color: red
@@ -57,19 +58,24 @@ views:
             columns: 2
             cards:
               - type: custom:mushroom-template-card
-                entity: sensor.msb_gate_occupancy_raw
+                entity: sensor.msb_in_park_cars_canonical
                 primary: Cars in park
                 icon: mdi:car-multiple
                 secondary: >-
-                  {% set raw = states(entity) %}
-                  {% set stamp = strptime(states('sensor.msb_gate_occupancy_sample_time'), '%Y-%m-%d %H:%M:%S', none) %}
-                  {% set clock = now() %}
-                  {% set age = clock.timestamp() - stamp.replace(tzinfo=clock.tzinfo).timestamp() if stamp is not none else none %}
-                  {% if age is not none and -5 <= age <= 120 and raw | regex_match('^-?[0-9]+$') %}
-                    {{ raw }} cars
+                  {% set gate = states('sensor.msb_gate_occupancy_diagnostic')
+                  %} {% set traffic =
+                  states('sensor.msb_traffic_status_snapshot') %} {% if
+                  has_value(entity) %}
+                    {{ states(entity, with_unit=true) }}{{ ' · ' ~ traffic.replace('_',' ').capitalize() if traffic in ['busy','very_busy'] else '' }}
+                  {% elif is_number(gate) %}
+                    Gate check: {{ gate }} cars · Show unavailable
                   {% else %}
                     Unavailable · No fresh Gate balance
                   {% endif %}
+                color: >-
+                  {% set traffic = states('sensor.msb_traffic_status_snapshot')
+                  %}{{ 'grey' if not has_value(entity) else 'amber' if traffic
+                  in ['busy','very_busy'] else 'teal' }}
                 tap_action:
                   action: more-info
               - type: custom:mushroom-template-card
@@ -255,10 +261,14 @@ views:
                 entity: cover.traffic_ghost_controls_ghost_controls
                 primary: Entrance gate
                 secondary: >-
-                  {{ states(entity) | capitalize if has_value(entity) else 'Unavailable' }}
-                icon: "{{ 'mdi:gate-open' if is_state(entity, 'open') else 'mdi:gate' }}"
+                  {{ states(entity) | capitalize if has_value(entity) else
+                  'Unavailable' }}
+                icon: >-
+                  {{ 'mdi:gate-open' if is_state(entity, 'open') else 'mdi:gate'
+                  }}
                 color: >-
-                  {{ {'open':'green', 'closed':'red', 'opening':'amber', 'closing':'amber'}.get(states(entity), 'grey') }}
+                  {{ {'open':'green', 'closed':'red', 'opening':'amber',
+                  'closing':'amber'}.get(states(entity), 'grey') }}
                 tap_action:
                   action: none
                 hold_action:
@@ -329,18 +339,28 @@ views:
                     entity: sensor.msb_car_counter_car_counter_heartbeat
                     primary: Car heartbeat
                     secondary: >-
-                      {% set stamp = as_timestamp(states(entity), none) %} {% set fresh = stamp is not none and 0 <= as_timestamp(now()) - stamp < 300 %} {{ 'Receiving' if fresh else ('Last ' ~ states(entity) if stamp is not none else 'Unavailable') }}
+                      {% set stamp = as_timestamp(states(entity), none) %} {%
+                      set fresh = stamp is not none and 0 <= as_timestamp(now())
+                      - stamp < 300 %} {{ 'Receiving' if fresh else ('Last ' ~
+                      states(entity) if stamp is not none else 'Unavailable') }}
                     icon: mdi:heart-pulse
                     color: >-
-                      {% set stamp = as_timestamp(states(entity), none) %} {% set fresh = stamp is not none and 0 <= as_timestamp(now()) - stamp < 300 %} {{ 'green' if fresh else 'red' }}
+                      {% set stamp = as_timestamp(states(entity), none) %} {%
+                      set fresh = stamp is not none and 0 <= as_timestamp(now())
+                      - stamp < 300 %} {{ 'green' if fresh else 'red' }}
                   - type: custom:mushroom-template-card
                     entity: sensor.msb_gate_counter_gate_counter_heartbeat
                     primary: Gate heartbeat
                     secondary: >-
-                      {% set stamp = as_timestamp(states(entity), none) %} {% set fresh = stamp is not none and 0 <= as_timestamp(now()) - stamp < 300 %} {{ 'Receiving' if fresh else ('Last ' ~ states(entity) if stamp is not none else 'Unavailable') }}
+                      {% set stamp = as_timestamp(states(entity), none) %} {%
+                      set fresh = stamp is not none and 0 <= as_timestamp(now())
+                      - stamp < 300 %} {{ 'Receiving' if fresh else ('Last ' ~
+                      states(entity) if stamp is not none else 'Unavailable') }}
                     icon: mdi:heart-pulse
                     color: >-
-                      {% set stamp = as_timestamp(states(entity), none) %} {% set fresh = stamp is not none and 0 <= as_timestamp(now()) - stamp < 300 %} {{ 'green' if fresh else 'red' }}
+                      {% set stamp = as_timestamp(states(entity), none) %} {%
+                      set fresh = stamp is not none and 0 <= as_timestamp(now())
+                      - stamp < 300 %} {{ 'green' if fresh else 'red' }}
                 grid_options:
                   columns: full
   - title: Cameras
@@ -349,83 +369,64 @@ views:
     type: sections
     max_columns: 3
     sections:
-    - type: grid
-      column_span: 3
-      cards:
-      - type: conditional
-        conditions:
-          - entity: sensor.msb_kiosk_counter_alert
-            state_not: 'OK'
-        card:
-          type: custom:mushroom-template-card
-          entity: sensor.msb_kiosk_counter_alert
-          primary: Counter alert
-          secondary: "{{ states(entity) if has_value(entity) else 'Counter monitoring unavailable' }}"
-          multiline_secondary: true
-          icon: mdi:alert
-          color: red
-          tap_action:
-            action: none
-      - type: heading
-        heading: Live Traffic Cameras
-        heading_style: title
       - type: grid
-        columns: 3
-        square: false
-        grid_options:
-          columns: full
+        column_span: 3
         cards:
-        - type: custom:webrtc-camera
-          entity: camera.cam_hwy_42n_profile001_substream
-          name: Highway 42 North
-        - type: custom:webrtc-camera
-          entity: camera.cam_hwy_42s_profile001_substream
-          name: Highway 42 South
-        - type: custom:webrtc-camera
-          entity: camera.front_gate_media_profile2
-          name: Front Gate
-        - type: custom:webrtc-camera
-          entity: camera.fc_carcounter_media_profile2
-          name: Car Counter
-        - type: custom:webrtc-camera
-          entity: camera.food_collection_media_profile2
-          name: Food Collection
-        - type: custom:webrtc-camera
-          entity: camera.stars_profile001_substream
-          name: Traffic Stars
-        - type: custom:webrtc-camera
-          entity: camera.church_media_profile2
-          name: Icicle Tunnel
-        - type: custom:webrtc-camera
-          entity: camera.northern_lights_media_profile2
-          name: Northern Lights
-        - type: custom:webrtc-camera
-          entity: camera.candyland_media_profile2
-          name: Candyland
-        - type: custom:webrtc-camera
-          entity: camera.polarbear_cam_media_profile2
-          name: Polar Bear
-        - type: custom:webrtc-camera
-          entity: camera.igloo_colunteers_media_profile2
-          name: Igloo Volunteers
-    - type: grid
-      column_span: 3
-      cards:
-      - type: heading
-        heading: Volunteer Trailer - Security
-        heading_style: title
-      - type: grid
-        columns: 3
-        square: false
-        grid_options:
-          columns: full
-        cards:
-        - type: custom:webrtc-camera
-          entity: camera.vt_parking_cam_media_profile2
-          name: VT Parking
-        - type: custom:webrtc-camera
-          entity: camera.vt_office_profile100
-          name: VT Office
-        - type: custom:webrtc-camera
-          entity: camera.vt_common_profile100
-          name: VT Common Area
+          - type: conditional
+            conditions:
+              - entity: sensor.msb_kiosk_counter_alert
+                state_not: OK
+            card:
+              type: custom:mushroom-template-card
+              entity: sensor.msb_kiosk_counter_alert
+              primary: Counter alert
+              secondary: >-
+                {{ states(entity) if has_value(entity) else 'Counter monitoring
+                unavailable' }}
+              multiline_secondary: true
+              icon: mdi:alert
+              color: red
+              tap_action:
+                action: none
+          - type: heading
+            heading: Live Traffic Cameras
+            heading_style: title
+          - type: grid
+            columns: 3
+            square: false
+            grid_options:
+              columns: full
+            cards:
+              - type: custom:webrtc-camera
+                entity: camera.cam_hwy_42n_profile001_substream
+                name: Highway 42 North
+              - type: custom:webrtc-camera
+                entity: camera.cam_hwy_42s_profile001_substream
+                name: Highway 42 South
+              - type: custom:webrtc-camera
+                entity: camera.front_gate_media_profile2
+                name: Front Gate
+              - type: custom:webrtc-camera
+                entity: camera.fc_carcounter_media_profile2
+                name: Car Counter
+              - type: custom:webrtc-camera
+                entity: camera.food_collection_media_profile2
+                name: Food Collection
+              - type: custom:webrtc-camera
+                entity: camera.stars_profile001_substream
+                name: Traffic Stars
+              - type: custom:webrtc-camera
+                entity: camera.church_media_profile2
+                name: Icicle Tunnel
+              - type: custom:webrtc-camera
+                entity: camera.northern_lights_media_profile2
+                name: Northern Lights
+              - type: custom:webrtc-camera
+                entity: camera.candyland_media_profile2
+                name: Candyland
+              - type: custom:webrtc-camera
+                entity: camera.polarbear_cam_media_profile2
+                name: Polar Bear
+              - type: custom:webrtc-camera
+                entity: camera.igloo_colunteers_media_profile2
+                name: Igloo Volunteers
