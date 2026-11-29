@@ -343,6 +343,92 @@ views:
                       {% set stamp = as_timestamp(states(entity), none) %} {% set fresh = stamp is not none and 0 <= as_timestamp(now()) - stamp < 300 %} {{ 'green' if fresh else 'red' }}
                 grid_options:
                   columns: full
+  - title: Cameras
+    path: cameras
+    icon: mdi:cctv
+    type: sections
+    max_columns: 3
+    sections:
+    - type: grid
+      column_span: 3
+      cards:
+      - type: conditional
+        conditions:
+          - entity: sensor.msb_kiosk_counter_alert
+            state_not: 'OK'
+        card:
+          type: custom:mushroom-template-card
+          entity: sensor.msb_kiosk_counter_alert
+          primary: Counter alert
+          secondary: "{{ states(entity) if has_value(entity) else 'Counter monitoring unavailable' }}"
+          multiline_secondary: true
+          icon: mdi:alert
+          color: red
+          tap_action:
+            action: none
+      - type: heading
+        heading: Live Traffic Cameras
+        heading_style: title
+      - type: grid
+        columns: 3
+        square: false
+        grid_options:
+          columns: full
+        cards:
+        - type: custom:webrtc-camera
+          entity: camera.cam_hwy_42n_profile001_substream
+          name: Highway 42 North
+        - type: custom:webrtc-camera
+          entity: camera.cam_hwy_42s_profile001_substream
+          name: Highway 42 South
+        - type: custom:webrtc-camera
+          entity: camera.front_gate_media_profile2
+          name: Front Gate
+        - type: custom:webrtc-camera
+          entity: camera.fc_carcounter_media_profile2
+          name: Car Counter
+        - type: custom:webrtc-camera
+          entity: camera.food_collection_media_profile2
+          name: Food Collection
+        - type: custom:webrtc-camera
+          entity: camera.stars_profile001_substream
+          name: Traffic Stars
+        - type: custom:webrtc-camera
+          entity: camera.church_media_profile2
+          name: Icicle Tunnel
+        - type: custom:webrtc-camera
+          entity: camera.northern_lights_media_profile2
+          name: Northern Lights
+        - type: custom:webrtc-camera
+          entity: camera.candyland_media_profile2
+          name: Candyland
+        - type: custom:webrtc-camera
+          entity: camera.polarbear_cam_media_profile2
+          name: Polar Bear
+        - type: custom:webrtc-camera
+          entity: camera.igloo_colunteers_media_profile2
+          name: Igloo Volunteers
+    - type: grid
+      column_span: 3
+      cards:
+      - type: heading
+        heading: Volunteer Trailer - Security
+        heading_style: title
+      - type: grid
+        columns: 3
+        square: false
+        grid_options:
+          columns: full
+        cards:
+        - type: custom:webrtc-camera
+          entity: camera.vt_parking_cam_media_profile2
+          name: VT Parking
+        - type: custom:webrtc-camera
+          entity: camera.vt_office_profile100
+          name: VT Office
+        - type: custom:webrtc-camera
+          entity: camera.vt_common_profile100
+          name: VT Common Area
   - title: Signs
     path: signs
     icon: mdi:sign-text
