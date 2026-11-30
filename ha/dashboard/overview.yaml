@@ -634,7 +634,7 @@ views:
 
           Gate sample **{{ stamp.strftime('%I:%M:%S %p') if stamp else 'unknown' }}**{% if stamp and not fresh %} · check freshness{% endif %}
 
-          Kiosk entries − exits: **{{ net if net is not none else 'unavailable' }}**{% if fresh and net is not none and net != raw | int %} · **differs from Gate**{% endif %}
+          Kiosk entries − exits: **{{ net if net is not none else 'unavailable' }}**
       - type: glance
         columns: 3
         show_icon: false
