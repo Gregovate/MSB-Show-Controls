@@ -51,6 +51,8 @@ Use a dedicated non-admin HA account with display name **Park Captain Tablet**. 
 
 ### Car Count Audit
 
+For the existing Overview audit view, pull `main` and run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-AuditWarningUpdate.ps1` from the repo root to remove the Gate comparison warning. It opens the park HA login in your browser, backs up Overview under your Windows user folder before saving, and verifies the dashboard after the update. Refresh Overview afterward. This dashboard-only update needs no HA restart.
+
 Make dashboard and MQTT configuration changes in Show Controls. Include any new entities, their dashboard consumers, and installation steps in the same change. Identify existing live dependencies explicitly. Record a change as installed only after the operator verifies it on park HA. Firmware behavior and MQTT contracts belong in the respective Car and Gate repositories.
 
 From an up-to-date Show Controls main checkout, install the tracked audit package with PowerShell:
