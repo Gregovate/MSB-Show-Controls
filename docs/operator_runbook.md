@@ -34,3 +34,19 @@ On Sunday, November 29, 2026, the kiosk showed both counters online and receivin
 | Disconnect, stale retained sample, date rollover or delayed Gate reset | Preserve provenance and age. Never present yesterday’s exits, a stale value or an invented zero as live occupancy. |
 
 A count describes tracked vehicles inside the park. A queue to the bridge measures demand outside; a backup from the igloo to Candyland can delay guests even when the final stretch to the gate is clear. Compare trip predictions with timed drives from a named starting point. On November 28 the reported drive from food collection at 6:39 PM to exit took about 30 minutes, with roughly 150–157 cars reported inside. This is one field observation. The first two nights were typical busy nights, and higher-volume operation still needs verification.
+
+### Provisional park traffic ratings
+
+Use the following occupancy buckets as the working baseline while the traffic model is being evaluated. They describe traffic inside the park.
+
+| Cars in park | Baseline rating |
+| ---: | --- |
+| 0–100 | LIGHT |
+| 101–145 | MODERATE |
+| 146 and above | BUSY |
+
+At 129 cars the baseline is MODERATE. Compare the entry and exit rates in cars per minute alongside the balance. When entries exceed exits the park is filling; when exits exceed entries it is draining. The same occupancy can occur in either condition. The rate thresholds and any rule for changing the rating based on those rates remain open. These provisional buckets do not establish which rule is deployed on the signs or kiosk. Missing or negative occupancy has no bucket.
+
+### Original show-night MQTT count flow
+
+In the 2025 show, every accepted entrance caused Car Counter to publish that night's running entrance total to Gate Counter over MQTT. Gate used the received value directly: **cars in park = latest nightly entrance total − Gate's nightly exit total**. Receiving the same entrance total twice therefore did not add a car. A Gate exit reduced the balance even during a lull at the entrance. Gate reported the resulting balance back to the system.
