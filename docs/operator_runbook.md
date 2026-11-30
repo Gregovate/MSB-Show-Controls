@@ -19,3 +19,18 @@
 When verifying an extension, use the device acceptance procedure for each counter. [Car Counter](https://github.com/Gregovate/MSB-Car-Counter-2024/blob/main/docs/Coordinated_Release_9.md) · [Gate Counter](https://github.com/Gregovate/MSB-Gate-Counter-2025/blob/main/docs/Coordinated_Release_9.md).
 
 [Three-repository main baseline and opening-night checks](friday-system-check.md).
+
+## Cars in park during slow and busy shows
+
+On Sunday, November 29, 2026, the kiosk showed both counters online and receiving heartbeats while Cars in park, Park Traffic and In-Park Travel were unavailable. At 7:27:12 PM Central, Car published 573 official and live entries. At 7:27:37 PM, Gate published 545 exits and a null balance. The two samples imply 28 cars, with 25 seconds between readings. The broker snapshot does not establish which entrance sample Gate accepted. Passage debug was off and is unnecessary for this check.
+
+**Required display behavior (fallback pending implementation and verification).** The kiosk and audit screen should share one occupancy value and show its source. Prefer a fresh Gate balance. If it is missing, use fresh official entries minus eligible exits for the same show date and their respective counting windows. Label the result **Calculated** and show both sample times and the Gate warning. During startup or a counter reset, verify the exit baseline before subtracting. If either input expires or belongs to another show, show the last known value with its age, or **Unknown** if none exists. Suspend dependent estimates until inputs recover. Resume the Gate source automatically on a valid fresh sample. Preserve a negative discrepancy for investigation. Keep original totals intact.
+
+| Replay before release | Passing result |
+| --- | --- |
+| Slow Sunday–Thursday with several minutes between cars | Fresh heartbeats keep an unchanged count current. A quiet road alone never makes occupancy expire. Zero departures in the rate window never produces a divide-by-zero trip estimate. |
+| Typical Friday/Saturday and a burst busier than opening weekend | Entries and exits can arrive close together or in either order. Both screens converge to the same balance after updates settle. Show fill and drain rates separately. |
+| November 29 sample, followed by Gate recovery | Both screens show 28 calculated, with source times, then return to Gate without a reset or manual switch. |
+| Disconnect, stale retained sample, date rollover or delayed Gate reset | Preserve provenance and age. Never present yesterday’s exits, a stale value or an invented zero as live occupancy. |
+
+A count describes tracked vehicles inside the park. A queue to the bridge measures demand outside; a backup from the igloo to Candyland can delay guests even when the final stretch to the gate is clear. Compare trip predictions with timed drives from a named starting point. On November 28 the reported drive from food collection at 6:39 PM to exit took about 30 minutes, with roughly 150–157 cars reported inside. This is one field observation. The first two nights were typical busy nights, and higher-volume operation still needs verification.
