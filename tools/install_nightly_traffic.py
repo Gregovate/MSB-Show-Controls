@@ -1,0 +1,84 @@
+"""Apply the reviewed card templates without replacing locally configured cameras."""
+import json
+from contextlib import closing
+from copy import deepcopy
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+import yaml
+from install_audit_warning import HA, install, login, post
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def walk(value):
+    if isinstance(value, dict):
+        yield value
+        for child in value.values():
+            yield from walk(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk(child)
+
+
+def audit_kind(card):
+    body = card.get("content", "")
+    if card.get("type") == "markdown":
+        if "sensor.msb_gate_counter_exit_a_b_follow_ms" in body or "msb_gate_accepted_exit_timing" in body:
+            return "timing"
+        if ("Gate sample" in body and ("Kiosk entries" in body or "msb_occupancy_source" in body)):
+            return "balance"
+    return None
+
+
+def patch_dashboard(config, overview=False):
+    source = yaml.safe_load((ROOT / "ha/dashboard/overview.yaml").read_text(encoding="utf-8"))
+    expected = {audit_kind(c): c["content"] for c in walk(source) if audit_kind(c)}
+    result = deepcopy(config)
+    if overview:
+        view, = [v for v in result["views"] if v.get("path") == "car-count-audit"]
+        for kind in ("timing", "balance"):
+            card, = [c for c in walk(view) if audit_kind(c) == kind]
+            card["content"] = expected[kind]
+    for card in walk(result):
+        if card.get("entity") == "sensor.msb_in_park_cars_canonical" and card.get("primary") == "Cars in park":
+            old = "{{ states(entity, with_unit=true) }}"
+            text = card.get("secondary", "")
+            if old in text and "sensor.msb_occupancy_source" not in text:
+                card["secondary"] = text.replace(old, old + "{{ ' · Calculated' if is_state('sensor.msb_occupancy_source','Calculated') else '' }}")
+    return result
+
+
+def run():
+    import websocket
+    auth = login()
+    try:
+        token = auth["access_token"]
+        request = Request(HA + "/api/config/core/check_config", data=b"{}",
+                          headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        with urlopen(request, timeout=90) as reply:
+            check = json.load(reply)
+        if check.get("result") != "valid":
+            raise RuntimeError(f"Home Assistant config check failed: {check}")
+        # Discover actual storage dashboard URLs so kiosk and captain tablet names can differ.
+        address = HA.replace("http:", "ws:") + "/api/websocket"
+        with closing(websocket.create_connection(address, timeout=30, suppress_origin=True)) as ws:
+            if json.loads(ws.recv()).get("type") != "auth_required":
+                raise RuntimeError("Unexpected websocket greeting")
+            ws.send(json.dumps(dict(type="auth", access_token=token)))
+            if json.loads(ws.recv()).get("type") != "auth_ok":
+                raise RuntimeError("Login failed")
+            ws.send(json.dumps(dict(id=1, type="lovelace/dashboards/list")))
+            reply = json.loads(ws.recv())
+            if not reply.get("success"):
+                raise RuntimeError("Could not list dashboards")
+            paths = [d["url_path"] for d in reply["result"] if d.get("mode") == "storage" and any(word in (d.get("url_path", "") + " " + str(d.get("title", ""))).lower() for word in ("kiosk", "captain", "volunteer")) and d.get("url_path")]
+        for path in dict.fromkeys([None, *paths]):
+            with closing(websocket.create_connection(address, timeout=30, suppress_origin=True)) as ws:
+                install(ws, token, lambda cfg: patch_dashboard(cfg, overview=path is None), path)
+    finally:
+        post("/auth/token", dict(action="revoke", token=auth["refresh_token"]))
+
+
+if __name__ == "__main__":
+    run()

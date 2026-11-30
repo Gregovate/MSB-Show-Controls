@@ -24,7 +24,7 @@ When verifying an extension, use the device acceptance procedure for each counte
 
 On Sunday, November 29, 2026, the kiosk showed both counters online and receiving heartbeats while Cars in park, Park Traffic and In-Park Travel were unavailable. At 7:27:12 PM Central, Car published 573 official and live entries. At 7:27:37 PM, Gate published 545 exits and a null balance. The two samples imply 28 cars, with 25 seconds between readings. The broker snapshot does not establish which entrance sample Gate accepted. Passage debug was off and is unnecessary for this check.
 
-**Required display behavior (fallback pending implementation and verification).** The kiosk and audit screen should share one occupancy value and show its source. Prefer a fresh Gate balance. If it is missing, use fresh official entries minus eligible exits for the same show date and their respective counting windows. Label the result **Calculated** and show both sample times and the Gate warning. During startup or a counter reset, verify the exit baseline before subtracting. If either input expires or belongs to another show, show the last known value with its age, or **Unknown** if none exists. Suspend dependent estimates until inputs recover. Resume the Gate source automatically on a valid fresh sample. Preserve a negative discrepancy for investigation. Keep original totals intact.
+**Occupancy fallback (staged for field verification).** The kiosk and audit screen should share one occupancy value and show its source. Prefer a fresh Gate balance. If it is missing, use fresh official entries minus eligible exits for the same show date and their respective counting windows. Label the result **Calculated** and show both sample times and the Gate warning. During startup or a counter reset, verify the exit baseline before subtracting. If either input expires or belongs to another show, show **Unknown**. Suspend dependent estimates until inputs recover. Resume the Gate source automatically on a valid fresh sample. Preserve a negative discrepancy for investigation. Keep original totals intact.
 
 | Replay before release | Passing result |
 | --- | --- |
@@ -50,3 +50,14 @@ At 129 cars the baseline is MODERATE. Compare the entry and exit rates in cars p
 ### Original show-night MQTT count flow
 
 In the 2025 show, every accepted entrance caused Car Counter to publish that night's running entrance total to Gate Counter over MQTT. Gate used the received value directly: **cars in park = latest nightly entrance total − Gate's nightly exit total**. Receiving the same entrance total twice therefore did not add a car. A Gate exit reduced the balance even during a lull at the entrance. Gate reported the resulting balance back to the system.
+
+
+### November 30 counter release
+
+From Show Controls run `tools/Prepare-NightlyCounters.ps1` on the show laptop to fetch both reviewed firmware branches and compile both ESP32 images. The script stops on a failed build and never uploads. Use your usual PlatformIO upload procedure on each device during the maintenance window. Run `tools/Install-NightlyTraffic.ps1` to back up and copy the analytics package and update the existing audit and kiosk cards. The installer uses your normal HA browser login. Restart Home Assistant after a successful configuration check.
+
+Gate publishes the official exit snapshot after its own scheduled reset. Before that reset a missing Gate balance has no verified exit fallback. The fallback requires both devices' current dated official totals. The three timings under the Gate camera come from one accepted exit. “Both broken” sums the intervals when both debounced beams were blocked. Gate's configured minimum applies to its B-duration acceptance check. The overlap is an observation for tuning, and publishing it changes no acceptance threshold.
+
+The kiosk and audit view retain the existing trip model. Fifteen minutes below 80 cars and 45 minutes at very low exit flow are model assumptions. A calculated occupancy can restore a missing input; it cannot establish the accuracy of a public trip estimate. External queue wait and in-park trip time are separate. No website or public trip-time slot is enabled by this release.
+
+During an open show Home Assistant posts one persistent notification if occupancy stays unavailable for two minutes. It clears the notification on recovery or show closure. A negative number remains visible for reconciliation. The notification diagnoses missing telemetry; the original entrance and exit totals remain available for the end-of-night audit.

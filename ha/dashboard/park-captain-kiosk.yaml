@@ -66,7 +66,7 @@ views:
                   %} {% set traffic =
                   states('sensor.msb_traffic_status_snapshot') %} {% if
                   has_value(entity) %}
-                    {{ states(entity, with_unit=true) }}{{ ' · ' ~ traffic.replace('_',' ').capitalize() if traffic in ['busy','very_busy'] else '' }}
+                    {{ states(entity, with_unit=true) }}{{ ' · Calculated' if is_state('sensor.msb_occupancy_source','Calculated') else '' }}{{ ' · ' ~ traffic.replace('_',' ').capitalize() if traffic in ['busy','very_busy'] else '' }}
                   {% elif is_number(gate) %}
                     Gate check: {{ gate }} cars · Show unavailable
                   {% else %}

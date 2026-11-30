@@ -589,14 +589,12 @@ views:
           columns: full
       - type: markdown
         content: |-
-          {% set ab = states('sensor.msb_gate_counter_exit_a_b_follow_ms') %}
-          {% set total = states('sensor.msb_gate_counter_exit_ttp') %}
-
-          | A → B¹ | Both broken | Total pass |
+          {% set t = states('sensor.msb_gate_accepted_exit_timing').split(',') %}
+          | A → B | Both broken | Total pass |
           |:---:|:---:|:---:|
-          | **{{ ab ~ ' ms' if is_number(ab) else '—' }}** | **Unavailable** | **{{ total ~ ' ms' if is_number(total) else '—' }}** |
+          | {{ t[0] ~ ' ms' if t | length == 3 else '—' }} | {{ t[1] ~ ' ms' if t | length == 3 else '—' }} | {{ t[2] ~ ' ms' if t | length == 3 else '—' }} |
 
-          ¹ Latest Gate follow measurement. Total pass updates on acceptance.
+          Last accepted Gate exit.
       - type: glance
         columns: 3
         state_color: true
@@ -622,19 +620,21 @@ views:
         heading_style: title
       - type: markdown
         content: |-
-          {% set raw = states('sensor.msb_gate_occupancy_raw') %}
-          {% set stamp = strptime(states('sensor.msb_gate_occupancy_sample_time'), '%Y-%m-%d %H:%M:%S', none) %}
-          {% set clock = now() %}
-          {% set age = clock.timestamp() - stamp.replace(tzinfo=clock.tzinfo).timestamp() if stamp else none %}
-          {% set fresh = age is not none and -5 <= age <= 120 and raw | regex_match('^-?[0-9]+$') %}
-          {% set entered = states('sensor.msb_enter_total_display') | int(none) %}
-          {% set exited = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
-          {% set net = entered - exited if entered is not none and exited is not none else none %}
-          ## {% if fresh %}{{ '⚠ ' if raw | int < 0 else '' }}{{ raw }} cars in park{% else %}Gate balance unavailable{% endif %}
+          {% set cars = states('sensor.msb_in_park_cars_canonical') %}
+          {% set source = states('sensor.msb_occupancy_source') %}
+          ## {{ cars ~ ' cars in park' if is_number(cars) else 'Occupancy unavailable' }}
 
-          Gate sample **{{ stamp.strftime('%I:%M:%S %p') if stamp else 'unknown' }}**{% if stamp and not fresh %} · check freshness{% endif %}
-
-          Kiosk entries − exits: **{{ net if net is not none else 'unavailable' }}**
+          {% if source == 'Calculated' %}
+          Calculated from official counts · Gate balance unavailable.
+          {% for label, entity in [('Entered','sensor.msb_audit_official_entries'),('Exited','sensor.msb_audit_official_exits')] %}
+          {% set sample = states(entity).split(',') %}
+          {% if sample | length == 3 %}{{ label }} **{{ sample[1] }}** at {{ (sample[2] | int) | timestamp_custom('%I:%M:%S %p', false) }}{% endif %}
+          {% endfor %}
+          {% elif source == 'Gate' %}
+          Gate sample **{{ states('sensor.msb_gate_occupancy_sample_time') }}**
+          {% else %}
+          Waiting for fresh show counts.
+          {% endif %}
       - type: glance
         columns: 3
         show_icon: false

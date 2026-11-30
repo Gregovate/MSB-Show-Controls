@@ -241,11 +241,14 @@ class TestHAContract(unittest.TestCase):
   sensors={s['unique_id']:s for g in ANALYTICS['template'] for s in g.get('sensor',[])}
   env=Environment()
   for reading in ('0','-2','12','unavailable'):
-   data={'sensor.msb_in_park_cars_canonical':reading,'binary_sensor.msb_show_open':'on'}
+   data={'sensor.msb_in_park_cars_canonical':reading,'binary_sensor.msb_show_open':'on',
+         'binary_sensor.msb_gatecounter_analytics_active':'on','sensor.msb_exit_rate_cars_min':'3.5'}
    env.globals.update(states=lambda k:data.get(k,'unknown'),is_state=lambda k,v:data.get(k)==v,is_number=number)
    render=lambda uid,field:env.from_string(sensors['msb_'+uid][field]).render().strip()
    for uid in ['traffic_status','traffic_status_snapshot','traffic_status_json','travel_time_estimate_min','lane_2_advisory']:
-    self.assertEqual(render(uid,'availability')=='True',number(reading),uid)
+    self.assertEqual(render(uid,'availability')=='True',number(reading) and float(reading)>=0,uid)
+   data['sensor.msb_exit_rate_cars_min']='unknown'
+   self.assertEqual(render('travel_time_estimate_min','availability'),'False')
    data['binary_sensor.msb_show_open']='off'
    self.assertEqual(render('traffic_status','state'),'closed')
    self.assertEqual(render('traffic_status','availability'),'True')

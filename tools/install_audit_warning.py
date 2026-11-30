@@ -12,7 +12,6 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-import websocket
 
 HA = "http://192.168.3.20:8123"
 WARNING = "{% if fresh and net is not none and net != raw | int %} · **differs from Gate**{% endif %}"
@@ -79,7 +78,7 @@ def update(config):
     return result
 
 
-def install(ws, token):
+def install(ws, token, update_dashboard=update, url_path=None):
     if json.loads(ws.recv())["type"] != "auth_required":
         raise RuntimeError("Unexpected Home Assistant greeting.")
     ws.send(json.dumps(dict(type="auth", access_token=token)))
@@ -96,23 +95,25 @@ def install(ws, token):
             raise RuntimeError(f"{command} failed: {reply.get('error')}")
         return reply.get("result")
 
-    before = call("lovelace/config")
-    after = update(before)
+    route = {"url_path": url_path} if url_path else {}
+    before = call("lovelace/config", **route)
+    after = update_dashboard(before)
     if after == before:
         print("Already current.")
         return
-    backup = Path.home() / datetime.now().strftime("Overview-before-audit-update-%Y%m%d-%H%M%S-%f.json")
+    backup = Path.home() / datetime.now().strftime(f"{url_path or 'Overview'}-before-audit-update-%Y%m%d-%H%M%S-%f.json")
     backup.write_text(json.dumps(before, indent=2), encoding="utf-8")
     print(f"Backup: {backup}")
-    if call("lovelace/config") != before:
+    if call("lovelace/config", **route) != before:
         raise RuntimeError("Overview changed during installation. Run again.")
-    call("lovelace/config/save", config=after)
-    if call("lovelace/config") != after:
+    call("lovelace/config/save", config=after, **route)
+    if call("lovelace/config", **route) != after:
         raise RuntimeError("Dashboard readback differs. Review the backup.")
-    print("Verified: audit warning removed. Refresh Overview.")
+    print(f"Verified dashboard: {url_path or 'Overview'}")
 
 
 if __name__ == "__main__":
+    import websocket
     credentials = login()
     try:
         ws = websocket.create_connection(HA.replace("http:", "ws:") + "/api/websocket",

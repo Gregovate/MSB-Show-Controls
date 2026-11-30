@@ -28,11 +28,41 @@ class OccupancyTests(unittest.TestCase):
             'input_datetime.msb_show_down_date': '2026-12-24',
             'input_datetime.msb_show_start_time': '17:00:00',
         }
+        self.fresh_counts()
+        self.state['sensor.msb_gate_entrance_stamp'] = 'legacy'
         self.env = Environment()
         self.env.filters['regex_match'] = lambda s, pattern: re.match(pattern, s) is not None
         self.env.globals.update(is_number=lambda v: re.fullmatch(r'-?[0-9]+', v) is not None, now=lambda: self.clock, strptime=self.parse,
                                 states=lambda e: self.state.get(e, 'unknown'),
                                 is_state=lambda e, v: self.state.get(e) == v)
+
+    def fresh_counts(self, entered=573, exited=None):
+        date = self.clock.strftime('%Y%m%d')
+        wall = int(self.clock.timestamp() + self.clock.utcoffset().total_seconds())
+        self.state['sensor.msb_audit_official_entries'] = f'{date},{entered},{wall}'
+        if exited is not None:
+            self.state['sensor.msb_audit_official_exits'] = f'{date},{exited},{wall}'
+
+    def test_sunday_dropout_and_recovery(self):
+        self.clock = self.clock.replace(day=29, hour=19, minute=27, second=37)
+        self.fresh_counts(exited=545)
+        self.state['sensor.msb_audit_official_entries'] = '20261129,573,1795980432'
+        self.state['sensor.msb_gate_occupancy_raw'] = 'unknown'
+        self.assertEqual(self.reading(), '28')
+        self.assertEqual(self.state['sensor.msb_occupancy_source'], 'Calculated')
+        self.state['sensor.msb_gate_occupancy_raw'] = '28'
+        self.state['sensor.msb_gate_occupancy_sample_time'] = '2026-11-29 19:27:37'
+        self.assertEqual(self.reading(), '28')
+        self.assertEqual(self.state['sensor.msb_occupancy_source'], 'Gate')
+        self.state['sensor.msb_gate_entrance_stamp'] = '1795979000'
+        self.assertEqual(self.reading(), '28')
+        self.assertEqual(self.state['sensor.msb_occupancy_source'], 'Calculated')
+        self.clock += timedelta(minutes=3)
+        self.assertEqual(self.reading(), 'unavailable')
+        self.fresh_counts()
+        self.assertEqual(self.reading(), 'unavailable')
+        self.state['sensor.msb_audit_official_exits'] = '20261128,545,1795980432'
+        self.assertEqual(self.reading(), 'unavailable')
 
     @staticmethod
     def parse(value, fmt, fallback):
@@ -57,7 +87,9 @@ class OccupancyTests(unittest.TestCase):
 
     def render_sensor(self, uid):
         spec = SENSORS[uid]
-        if self.env.from_string(spec['availability']).render().strip() != 'True':
+        if uid == 'msb_in_park_cars_canonical':
+            self.state['sensor.msb_occupancy_source'] = self.render_sensor('msb_occupancy_source')
+        if 'availability' in spec and self.env.from_string(spec['availability']).render().strip() != 'True':
             return 'unavailable'
         return self.env.from_string(spec['state']).render().strip()
 
@@ -83,6 +115,7 @@ class OccupancyTests(unittest.TestCase):
     def test_stale_retained_sample_and_recovery(self):
         self.clock += timedelta(minutes=3)
         self.assertEqual(self.reading(), 'unavailable')
+        self.fresh_counts()
         self.state['sensor.msb_gate_occupancy_sample_time'] = '2026-11-27 17:04:00'
         self.assertEqual(self.reading(), '0')
 
@@ -91,6 +124,7 @@ class OccupancyTests(unittest.TestCase):
                 (25, 17, 0, 'on', 'unavailable'), (27, 16, 59, 'off', 'unavailable'),
                 (27, 21, 10, 'on', '0'), (27, 21, 20, 'off', 'unavailable')]:
             self.clock = self.clock.replace(day=day, hour=hour, minute=minute)
+            self.fresh_counts()
             self.state['binary_sensor.msb_show_open'] = opened
             self.state['sensor.msb_gate_occupancy_sample_time'] = self.clock.strftime('%Y-%m-%d %H:%M:%S')
             self.assertEqual(self.reading(), expected)
@@ -105,6 +139,7 @@ class OccupancyTests(unittest.TestCase):
 
     def test_opening_night_analytics_with_unavailable_diagnostic(self):
         self.clock = self.clock.replace(hour=17, minute=30, second=42)
+        self.fresh_counts()
         self.state.update({
             'sensor.msb_gate_occupancy_diagnostic': 'unavailable',
             'sensor.msb_gate_occupancy_raw': '100',
