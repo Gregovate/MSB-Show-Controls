@@ -8,7 +8,7 @@
   "msb_travel_time_estimate_min": "661c244a0372a817b707c3c2cbcf7653224138d45765b3a98532c8cec9f5b8ee",
   "msb_travel_time_band": "8dddf78ef3e0f3ce37e20451a492d93c512899222d52d922791be55216b072bf",
   "msb_traffic_pressure": "4648bb710d0066467a70ff227cbbcc706a08ebbd5d7f7c84a3d51236c9e20fd6",
-  "msb_in_park_cars_canonical": "a8acfd777c3105f8475bdfdc6eb4d9fd7ab7a04da096a2eaa1ce877ffadb0e71",
+  "msb_in_park_cars_canonical": "96a585bfd40802cb6e7c5b749de97bb746603f75269b6d9c39574729b2dd0a60",
   "msb_traffic_status": "55b693c03a5a862acd4b5bf2f3c338211f82728b048ed3629978f9ce97c5c49d",
   "msb_flow_health": "d60af548204c171c3d5f9b65f8c3188eec5670fe6bac23d972e16d32a5a7bb1b",
   "msb_traffic_status_reason": "8f1aea3cb163ef98f451e142912d479a0000dba45f76fcd89694d39072dbf73d",
@@ -17,5 +17,6 @@
   "msb_lane_2_advisory": "1c2f1f7f9c0b6477d39bd1b1c0432b909396f13cc7a4ba6ed174d739e0ee795e",
   "msb_merger_director_advisory": "ccace3567e9896d492a9b24c93ce14d8fd4744daf4badceae9463348027887b1",
   "msb_lane_2_compliance": "8359878b507d97fc8a0eccc64634afbea9b4b8556639bc2bffd92336ba19b070",
-  "msb_occupancy_source": "3e2ae4b62a23744b6224e8580c294cd4d32d4236685881917068ee3803b01e5c"
+  "msb_occupancy_source": "6c9da41cc9125a516dcb5463e31d2c84059792924b7cda9d65cd7f1c54730f70",
+  "msb_show_exit_baseline": "c8621c1b1ef714d04ba0b3fbe8b01136c6f0999213dcf851468fade7f12c366c"
 }

@@ -25,6 +25,15 @@ mqtt:
     unique_id: msb_audit_official_exits
     state_topic: msb/traffic/GateCounter/Cars/officialExitsDated
     expire_after: 120
+  - name: MSB Gate Live Exit Sample
+    unique_id: msb_gate_live_exit_sample
+    state_topic: msb/traffic/GateCounter/System/heartbeat
+    expire_after: 120
+    value_template: >-
+      {% set stamp = strptime(value_json.now | default(''), '%Y-%m-%d %H:%M:%S', none) %}
+      {{ stamp.strftime('%Y%m%d') ~ ',' ~ value_json.exit ~ ',' ~
+         (stamp.replace(tzinfo=utcnow().tzinfo).timestamp() | int)
+         if stamp and value_json.exit is integer and value_json.exit >= 0 else 'unknown' }}
   - name: MSB Gate Entrance Stamp
     unique_id: msb_gate_entrance_stamp
     state_topic: msb/traffic/GateCounter/System/heartbeat
@@ -50,6 +59,33 @@ sensor:
   round: 4
   time_window: 00:05:00
 template:
+# Gate publishes its heartbeat and dated exit snapshot together every heartbeat.
+# Their difference accounts for any non-show exits between a lead reset and opening.
+- triggers:
+    - trigger: state
+      entity_id:
+        - sensor.msb_audit_official_exits
+        - sensor.msb_gate_live_exit_sample
+  conditions:
+    - condition: template
+      value_template: >-
+        {% set official = states('sensor.msb_audit_official_exits').split(',') %}
+        {% set live = states('sensor.msb_gate_live_exit_sample').split(',') %}
+        {{ is_state('binary_sensor.msb_show_open','on') and official | length == 3
+           and live | length == 3 and official[0] == now().strftime('%Y%m%d')
+           and states('sensor.msb_gate_occupancy_session') in ['READY','READY_FLASH_ONLY_CHECK_SESSION_CARD']
+           and live[0] == official[0] and live[2] == official[2]
+           and live[2] | regex_match('^[0-9]+$')
+           and -5 <= now().timestamp() + now().utcoffset().total_seconds() - live[2] | int <= 120
+           and official[1] | regex_match('^[0-9]+$') and live[1] | regex_match('^[0-9]+$')
+           and live[1] | int >= official[1] | int }}
+  sensor:
+    - name: MSB Show Exit Baseline
+      unique_id: msb_show_exit_baseline
+      state: >-
+        {% set official = states('sensor.msb_audit_official_exits').split(',') %}
+        {% set live = states('sensor.msb_gate_live_exit_sample').split(',') %}
+        {{ official[0] ~ ',' ~ (live[1] | int - official[1] | int) }}
 - binary_sensor:
   - default_entity_id: binary_sensor.msb_show_open
     unique_id: msb_show_open
@@ -243,7 +279,7 @@ template:
       {% set gate_status = states('sensor.msb_gate_counter_msb_gate_counter_status_2') %}
       {% set gate_online = gate_status == 'online' or (gate_status == 'unknown' and online == 'on') %}
       {% set car_status = states('sensor.msb_car_counter_msb_car_counter_status_2') %}
-      {% set operating = is_state('binary_sensor.msb_show_open','on') and gate_online
+      {% set operating = gate_online
           and car_status not in ['offline','unavailable'] and current(car) == 'True'
           and strptime(first, '%Y-%m-%d', none) is not none
           and strptime(last, '%Y-%m-%d', none) is not none
@@ -252,25 +288,40 @@ template:
           and strptime(opening, '%H:%M:%S', none) is not none and clock.strftime('%H:%M:%S') >= opening
           and states('sensor.msb_gate_occupancy_session') in ['READY','READY_FLASH_ONLY_CHECK_SESSION_CARD'] %}
       {% set used = states('sensor.msb_gate_entrance_stamp') %}
-      {% if operating and (used == 'legacy' or (used | regex_match('^[0-9]{1,10}$') and -5 <= wall - used | int <= 120))
+      {% set opened = states('binary_sensor.msb_show_open') %}
+      {% set live = states('sensor.msb_gate_live_exit_sample').split(',') %}
+      {% set base = states('sensor.msb_show_exit_baseline').split(',') %}
+      {% set exits = states('sensor.msb_gate_counter_exit_cars') %}
+      {% if operating and opened == 'off' and current(live) == 'True' and current(gate) == 'True'
+            and base | length == 2 and base[0] == car[0] and base[1] | regex_match('^[0-9]+$')
+            and exits | regex_match('^[0-9]+$') and exits | int >= live[1] | int
+            and exits | int >= base[1] | int %}
+        Clearing
+      {% elif operating and opened == 'on' and (used == 'legacy' or (used | regex_match('^[0-9]{1,10}$') and -5 <= wall - used | int <= 120))
             and stamp is not none and stamp.date() == clock.date()
             and stamp.strftime('%H:%M:%S') >= opening and raw | regex_match('^-?[0-9]+$')
             and -5 <= clock.timestamp() - stamp.replace(tzinfo=clock.tzinfo).timestamp() <= 120 %}
         Gate
-      {% elif operating and current(gate) == 'True' %}
+      {% elif operating and opened == 'on' and current(gate) == 'True' %}
         Calculated
       {% else %}
         Unknown
       {% endif %}
   - name: MSB In Park Cars (Canonical)
     unique_id: msb_in_park_cars_canonical
-    availability: "{{ states('sensor.msb_occupancy_source') in ['Gate', 'Calculated'] }}"
+    availability: "{{ states('sensor.msb_occupancy_source') in ['Gate', 'Calculated', 'Clearing'] }}"
     icon: mdi:car-multiple
     state_class: measurement
     unit_of_measurement: cars
     state: >-
       {% if is_state('sensor.msb_occupancy_source','Gate') %}
         {{ states('sensor.msb_gate_occupancy_raw') | int(none) }}
+      {% elif is_state('sensor.msb_occupancy_source','Clearing') %}
+        {% set car = states('sensor.msb_audit_official_entries').split(',') %}
+        {% set base = states('sensor.msb_show_exit_baseline').split(',') %}
+        {% set exits = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+        {{ car[1] | int - exits + base[1] | int if exits is not none and
+           car | length == 3 and base | length == 2 and base[0] == car[0] else none }}
       {% elif is_state('sensor.msb_occupancy_source','Calculated') %}
         {% set entered = states('sensor.msb_audit_official_entries').split(',') %}
         {% set exited = states('sensor.msb_audit_official_exits').split(',') %}

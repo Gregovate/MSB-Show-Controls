@@ -37,6 +37,14 @@ def patch_dashboard(config, overview=False):
     result = deepcopy(config)
     if overview:
         view, = [v for v in result["views"] if v.get("path") == "car-count-audit"]
+        # Keep the clock beside the balance without replacing the operator's camera cards.
+        source_view, = [v for v in source["views"] if v.get("path") == "car-count-audit"]
+        clock, = [c for c in walk(source_view) if c.get("type") == "clock"]
+        section, = [s for s in view["sections"] if any(audit_kind(c) == "balance" for c in s["cards"])]
+        cards = section["cards"]
+        if clock not in cards:
+            index = next(i for i, c in enumerate(cards) if audit_kind(c) == "balance")
+            cards.insert(index, deepcopy(clock))
         for kind in ("timing", "balance"):
             card, = [c for c in walk(view) if audit_kind(c) == kind]
             card["content"] = expected[kind]

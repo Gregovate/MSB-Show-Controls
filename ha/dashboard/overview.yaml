@@ -618,13 +618,19 @@ views:
       - type: heading
         heading: Park traffic
         heading_style: title
+      - type: clock
+        clock_size: medium
+        show_seconds: true
+        time_zone: America/Chicago
       - type: markdown
         content: |-
           {% set cars = states('sensor.msb_in_park_cars_canonical') %}
           {% set source = states('sensor.msb_occupancy_source') %}
           ## {{ cars ~ ' cars in park' if is_number(cars) else 'Occupancy unavailable' }}
 
-          {% if source == 'Calculated' %}
+          {% if source == 'Clearing' %}
+          Admissions closed · tracking exits.
+          {% elif source == 'Calculated' %}
           Calculated from official counts · Gate balance unavailable.
           {% for label, entity in [('Entered','sensor.msb_audit_official_entries'),('Exited','sensor.msb_audit_official_exits')] %}
           {% set sample = states(entity).split(',') %}

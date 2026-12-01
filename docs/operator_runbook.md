@@ -61,3 +61,12 @@ Gate publishes the official exit snapshot after its own scheduled reset. Before 
 The kiosk and audit view retain the existing trip model. Fifteen minutes below 80 cars and 45 minutes at very low exit flow are model assumptions. A calculated occupancy can restore a missing input; it cannot establish the accuracy of a public trip estimate. External queue wait and in-park trip time are separate. No website or public trip-time slot is enabled by this release.
 
 During an open show Home Assistant posts one persistent notification if occupancy stays unavailable for two minutes. It clears the notification on recovery or show closure. A negative number remains visible for reconciliation. The notification diagnoses missing telemetry; the original entrance and exit totals remain available for the end-of-night audit.
+
+On the Car Count Audit screen the Central Time clock beside occupancy includes seconds.
+At admissions close the display switches to Clearing. It subtracts live Gate exits from
+dated official entrances, allowing for any pre-opening exits since the Gate reset.
+Home Assistant learns this difference from matching Gate heartbeat and official exit
+snapshots while admissions are open and restores the dated baseline across restarts.
+The last accepted exit can reduce one car to zero even after official logging ends.
+A missing baseline or expired input makes occupancy unavailable. Install before opening
+so Home Assistant can observe the current show's baseline.

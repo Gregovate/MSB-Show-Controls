@@ -119,6 +119,32 @@ class OccupancyTests(unittest.TestCase):
         self.state['sensor.msb_gate_occupancy_sample_time'] = '2026-11-27 17:04:00'
         self.assertEqual(self.reading(), '0')
 
+    def test_last_car_leaves_after_admissions_and_official_logging_close(self):
+        self.clock = self.clock.replace(hour=20, minute=59)
+        self.fresh_counts(entered=102, exited=101)
+        dated = self.state['sensor.msb_audit_official_exits']
+        # Three equipment exits preceded the official window after a lead reset.
+        self.state['sensor.msb_gate_live_exit_sample'] = dated.replace(',101,', ',104,')
+        baseline, = [g for g in PACKAGE['template'] if 'msb_show_exit_baseline' in
+                     [s['unique_id'] for s in g.get('sensor', [])]]
+        guard = self.env.from_string(baseline['conditions'][0]['value_template'])
+        self.assertEqual(guard.render().strip(), 'True')
+        self.state['sensor.msb_show_exit_baseline'] = self.env.from_string(
+            baseline['sensor'][0]['state']).render().strip()
+        self.state['binary_sensor.msb_show_open'] = 'off'
+        self.state['sensor.msb_gate_counter_exit_cars'] = '104'
+        self.assertEqual(self.reading(), '1')
+        self.clock += timedelta(hours=1)
+        self.assertEqual(self.reading(), 'unavailable')
+        self.fresh_counts(entered=102, exited=101)
+        dated = self.state['sensor.msb_audit_official_exits']
+        self.state['sensor.msb_gate_live_exit_sample'] = dated.replace(',101,', ',104,')
+        self.assertEqual(self.reading(), '1')
+        self.state['sensor.msb_gate_counter_exit_cars'] = '105'
+        self.assertEqual(self.reading(), '0')
+        self.state['sensor.msb_show_exit_baseline'] = '20261126,3'
+        self.assertEqual(self.reading(), 'unavailable')
+
     def test_closed_reset_preseason_and_extension(self):
         for day, hour, minute, opened, expected in [
                 (25, 17, 0, 'on', 'unavailable'), (27, 16, 59, 'off', 'unavailable'),
