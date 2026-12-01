@@ -42,8 +42,15 @@ def patch_dashboard(config, overview=False):
         clock, = [c for c in walk(source_view) if c.get("type") == "clock"]
         section, = [s for s in view["sections"] if any(audit_kind(c) == "balance" for c in s["cards"])]
         cards = section["cards"]
-        if clock not in cards:
-            index = next(i for i, c in enumerate(cards) if audit_kind(c) == "balance")
+        balance = next(c for c in cards if audit_kind(c) == "balance")
+        source_balance = next(c for c in walk(source_view) if audit_kind(c) == "balance")
+        balance.setdefault("grid_options", {}).update(source_balance["grid_options"])
+        # Resize the previously installed audit clock in place.
+        index = cards.index(balance)
+        previous = cards[index - 1] if index else {}
+        if previous.get("type") == "clock":
+            previous.setdefault("grid_options", {}).update(clock["grid_options"])
+        else:
             cards.insert(index, deepcopy(clock))
         for kind in ("timing", "balance"):
             card, = [c for c in walk(view) if audit_kind(c) == kind]

@@ -19,6 +19,11 @@ class DashboardPatch(unittest.TestCase):
         camera = next(c for c in cards if c.get("type") == "custom:webrtc-camera")
         camera["entity"] = "camera.operator_selection"
         expected = deepcopy(dashboard)
+        clock = next(c for c in cards if c.get("type") == "clock")
+        balance = next(c for c in cards if "Gate sample" in c.get("content", ""))
+        for card in (clock, balance):
+            self.assertEqual(card.pop("grid_options")["columns"], 6)
+        self.assertEqual(patch_dashboard(dashboard, overview=True), expected)
         for section in view["sections"]:
             section["cards"] = [c for c in section["cards"] if c.get("type") != "clock"]
         for c in cards:

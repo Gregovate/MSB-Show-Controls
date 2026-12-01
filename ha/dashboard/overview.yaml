@@ -622,7 +622,11 @@ views:
         clock_size: medium
         show_seconds: true
         time_zone: America/Chicago
+        grid_options:
+          columns: 6
       - type: markdown
+        grid_options:
+          columns: 6
         content: |-
           {% set cars = states('sensor.msb_in_park_cars_canonical') %}
           ## {{ cars ~ ' cars in park' if is_number(cars) else 'Occupancy unavailable' }}
