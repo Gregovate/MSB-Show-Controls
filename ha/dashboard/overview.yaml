@@ -625,22 +625,9 @@ views:
       - type: markdown
         content: |-
           {% set cars = states('sensor.msb_in_park_cars_canonical') %}
-          {% set source = states('sensor.msb_occupancy_source') %}
           ## {{ cars ~ ' cars in park' if is_number(cars) else 'Occupancy unavailable' }}
 
-          {% if source == 'Clearing' %}
-          Admissions closed · tracking exits.
-          {% elif source == 'Calculated' %}
-          Calculated from official counts · Gate balance unavailable.
-          {% for label, entity in [('Entered','sensor.msb_audit_official_entries'),('Exited','sensor.msb_audit_official_exits')] %}
-          {% set sample = states(entity).split(',') %}
-          {% if sample | length == 3 %}{{ label }} **{{ sample[1] }}** at {{ (sample[2] | int) | timestamp_custom('%I:%M:%S %p', false) }}{% endif %}
-          {% endfor %}
-          {% elif source == 'Gate' %}
           Gate sample **{{ states('sensor.msb_gate_occupancy_sample_time') }}**
-          {% else %}
-          Waiting for fresh show counts.
-          {% endif %}
       - type: glance
         columns: 3
         show_icon: false

@@ -24,7 +24,8 @@ When verifying an extension, use the device acceptance procedure for each counte
 
 On Sunday, November 29, 2026, the kiosk showed both counters online and receiving heartbeats while Cars in park, Park Traffic and In-Park Travel were unavailable. At 7:27:12 PM Central, Car published 573 official and live entries. At 7:27:37 PM, Gate published 545 exits and a null balance. The two samples imply 28 cars, with 25 seconds between readings. The broker snapshot does not establish which entrance sample Gate accepted. Passage debug was off and is unnecessary for this check.
 
-**Occupancy fallback (staged for field verification).** The kiosk and audit screen should share one occupancy value and show its source. Prefer a fresh Gate balance. If it is missing, use fresh official entries minus eligible exits for the same show date and their respective counting windows. Label the result **Calculated** and show both sample times and the Gate warning. During startup or a counter reset, verify the exit baseline before subtracting. If either input expires or belongs to another show, show **Unknown**. Suspend dependent estimates until inputs recover. Resume the Gate source automatically on a valid fresh sample. Preserve a negative discrepancy for investigation. Keep original totals intact.
+Gate publishes the live signed entrance-minus-exit balance throughout the day. HA displays that balance while the Gate sample and received entrance total are fresh.
+
 
 | Replay before release | Passing result |
 | --- | --- |
@@ -56,17 +57,11 @@ In the 2025 show, every accepted entrance caused Car Counter to publish that nig
 
 From Show Controls run `tools/Prepare-NightlyCounters.ps1` on the show laptop to fetch both reviewed firmware branches and compile both ESP32 images. The script stops on a failed build and never uploads. Use your usual PlatformIO upload procedure on each device during the maintenance window. Run `tools/Install-NightlyTraffic.ps1` to back up and copy the analytics package and update the existing audit and kiosk cards. The installer uses your normal HA browser login. Restart Home Assistant after a successful configuration check.
 
-Gate publishes the official exit snapshot after its own scheduled reset. Before that reset a missing Gate balance has no verified exit fallback. The fallback requires both devices' current dated official totals. The three timings under the Gate camera come from one accepted exit. “Both broken” sums the intervals when both debounced beams were blocked. Gate's configured minimum applies to its B-duration acceptance check. The overlap is an observation for tuning, and publishing it changes no acceptance threshold.
+The three timings under the Gate camera come from one accepted exit. “Both broken” sums the intervals when both debounced beams were blocked. Gate's configured minimum applies to its B-duration acceptance check. The overlap is an observation for tuning, and publishing it changes no acceptance threshold.
 
-The kiosk and audit view retain the existing trip model. Fifteen minutes below 80 cars and 45 minutes at very low exit flow are model assumptions. A calculated occupancy can restore a missing input; it cannot establish the accuracy of a public trip estimate. External queue wait and in-park trip time are separate. No website or public trip-time slot is enabled by this release.
+The kiosk and audit view retain the existing trip model. Fifteen minutes below 80 cars and 45 minutes at very low exit flow are model assumptions. External queue wait and in-park trip time are separate. No website or public trip-time slot is enabled by this release.
 
 During an open show Home Assistant posts one persistent notification if occupancy stays unavailable for two minutes. It clears the notification on recovery or show closure. A negative number remains visible for reconciliation. The notification diagnoses missing telemetry; the original entrance and exit totals remain available for the end-of-night audit.
 
 On the Car Count Audit screen the Central Time clock beside occupancy includes seconds.
-At admissions close the display switches to Clearing. It subtracts live Gate exits from
-dated official entrances, allowing for any pre-opening exits since the Gate reset.
-Home Assistant learns this difference from matching Gate heartbeat and official exit
-snapshots while admissions are open and restores the dated baseline across restarts.
-The last accepted exit can reduce one car to zero even after official logging ends.
-A missing baseline or expired input makes occupancy unavailable. Install before opening
-so Home Assistant can observe the current show's baseline.
+Admissions closing affects official reports independently of the live balance. The last exit updates occupancy directly.

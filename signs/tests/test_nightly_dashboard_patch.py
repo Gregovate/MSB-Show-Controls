@@ -25,7 +25,7 @@ class DashboardPatch(unittest.TestCase):
             body = c.get("content", "")
             if "msb_gate_accepted_exit_timing" in body:
                 c["content"] = "{{ states('sensor.msb_gate_counter_exit_a_b_follow_ms') }}"
-            if "msb_occupancy_source" in body and "Gate sample" in body:
+            if "msb_in_park_cars_canonical" in body and "Gate sample" in body:
                 c["content"] = "Gate sample · Kiosk entries − exits"
         self.assertEqual(patch_dashboard(dashboard, overview=True), expected)
         self.assertEqual(patch_dashboard(expected, overview=True), expected)

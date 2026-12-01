@@ -26,7 +26,7 @@ def audit_kind(card):
     if card.get("type") == "markdown":
         if "sensor.msb_gate_counter_exit_a_b_follow_ms" in body or "msb_gate_accepted_exit_timing" in body:
             return "timing"
-        if ("Gate sample" in body and ("Kiosk entries" in body or "msb_occupancy_source" in body)):
+        if ("Gate sample" in body and ("Kiosk entries" in body or "msb_in_park_cars_canonical" in body)):
             return "balance"
     return None
 
@@ -50,10 +50,9 @@ def patch_dashboard(config, overview=False):
             card["content"] = expected[kind]
     for card in walk(result):
         if card.get("entity") == "sensor.msb_in_park_cars_canonical" and card.get("primary") == "Cars in park":
-            old = "{{ states(entity, with_unit=true) }}"
-            text = card.get("secondary", "")
-            if old in text and "sensor.msb_occupancy_source" not in text:
-                card["secondary"] = text.replace(old, old + "{{ ' · Calculated' if is_state('sensor.msb_occupancy_source','Calculated') else '' }}")
+            old_label = "{{ ' · Calculated' if is_state('sensor.msb_occupancy_source','Calculated') else '' }}"
+            if old_label in card.get("secondary", ""):
+                card["secondary"] = card["secondary"].replace(old_label, "")
     return result
 
 
