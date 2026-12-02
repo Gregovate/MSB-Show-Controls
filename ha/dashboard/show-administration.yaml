@@ -125,129 +125,8 @@ views:
       - user: person.greg
     sections:
       - type: grid
-        background:
-          color: blue
-          opacity: 20
-        cards:
-          - type: heading
-            icon: mdi:clock-time-five-outline
-            heading: Show Time Setup
-            heading_style: title
-          - type: markdown
-            content: Set Show Start and End Times.
-          - type: entities
-            entities:
-              - entity: input_datetime.msb_show_end_date
-                name: End Date
-              - entity: input_datetime.msb_show_down_date
-                name: Down Date
-              - entity: input_datetime.msb_show_start_time
-              - entity: input_datetime.msb_show_end_time
-              - entity: input_number.show_end_extension_min
-            title: Show Times
-          - type: markdown
-            content: >-
-              Offsets are in minutes from these times and used to reset daily
-              show counts and start recording traffic Enter counts.
-          - type: entities
-            entities:
-              - entity: input_number.carcounter_start_offset_min
-                name: Reset Enter Counts
-              - entity: input_number.carcounter_end_offset_min
-                name: Stop Recording
-            title: Car Counter Time Offsets
-          - type: markdown
-            content: >-
-              Gate reset is measured from show opening. The closing allowance is
-              added to the show end time, including any extension.
-          - type: entities
-            entities:
-              - entity: input_number.gatecounter_start_offset_min
-                name: Reset Gate Counts
-              - entity: input_number.gatecounter_show_end_offset_min
-                name: Closing allowance
-            title: Gate Counter Time Offsets
-      - type: grid
-        cards:
-          - type: heading
-            heading_style: title
-            heading: Show Control
-          - type: markdown
-            content: >-
-              Turns show off in case of Emergency. Will not allow any
-              automations to start
-          - type: grid
-            columns: 1
-            square: false
-            cards:
-              - type: custom:button-card
-                entity: input_boolean.msb_show_force_close
-                name: Show Stop
-                show_icon: false
-                show_state: true
-                tap_action:
-                  action: more-info
-                custom_fields:
-                  sign: STOP
-                styles:
-                  card:
-                    - border: "2px solid #d63b38"
-                    - border-radius: 14px
-                    - padding: 16px
-                  grid:
-                    - grid-template-areas: '"sign" "n" "s"'
-                    - grid-template-columns: 1fr
-                    - grid-template-rows: auto auto auto
-                    - row-gap: 4px
-                  custom_fields:
-                    sign:
-                      - justify-self: center
-                      - display: grid
-                      - place-items: center
-                      - width: 84px
-                      - height: 84px
-                      - margin-bottom: 4px
-                      - clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)
-                      - background: "#b91c1c"
-                      - color: "#ffffff"
-                      - font-size: 22px
-                      - font-weight: 700
-          - type: logbook
-            title: Entrance Gate Activity
-            hours_to_show: 24
-            entities:
-              - cover.traffic_ghost_controls_ghost_controls
-      - type: grid
-        background:
-          color: blue
-          opacity: 20
-        cards:
-          - type: heading
-            heading_style: title
-            icon: mdi:clock-outline
-            heading: Production Elements
-          - type: entities
-            title: Broadcast radio
-            show_header_toggle: false
-            entities:
-              - entity: input_datetime.production_radio_on
-                name: Turn on
-              - entity: input_datetime.production_radio_off
-                name: Turn off
-          - type: entities
-            title: Laser projector
-            show_header_toggle: false
-            entities:
-              - entity: input_datetime.production_projector_on
-                name: Turn on
-              - entity: input_datetime.production_projector_off
-                name: Turn off
-              - entity: input_datetime.production_projector_off_safety
-                name: Safety cutoff
-                icon: mdi:shield-clock-outline
-      - type: grid
         columns: 1
-        column_span: 1
+        column_span: 2
         cards:
           - type: heading
             heading: Car Counter Reset Section
@@ -255,6 +134,8 @@ views:
             icon: mdi:numeric
           - square: false
             type: grid
+            grid_options:
+              columns: full
             columns: 1
             column_span: 1
             cards:
@@ -340,12 +221,18 @@ views:
                     name: Enter Stuck Timeout (s)
                   - entity: input_number.enter_cardetectms
                     name: Car Detect ms
+      - type: grid
+        column_span: 2
+        cards:
           - type: heading
             heading: Gate Counter Reset Section
             heading_style: title
             icon: mdi:numeric
           - square: false
             type: grid
+            grid_options:
+              columns: full
+            columns: 1
             cards:
               - type: custom:webrtc-camera
                 entity: camera.front_gate_media_profile2
@@ -374,6 +261,127 @@ views:
                     name: Gate Car Detect ms
             columns: 1
             column_span: 1
+      - type: grid
+        background:
+          color: blue
+          opacity: 20
+        cards:
+          - type: heading
+            icon: mdi:clock-time-five-outline
+            heading: Show Time Setup
+            heading_style: title
+          - type: markdown
+            content: Set Show Start and End Times.
+          - type: entities
+            entities:
+              - entity: input_datetime.msb_show_end_date
+                name: End Date
+              - entity: input_datetime.msb_show_down_date
+                name: Down Date
+              - entity: input_datetime.msb_show_start_time
+              - entity: input_datetime.msb_show_end_time
+              - entity: input_number.show_end_extension_min
+            title: Show Times
+          - type: markdown
+            content: >-
+              Offsets are in minutes from these times and used to reset daily
+              show counts and start recording traffic Enter counts.
+          - type: entities
+            entities:
+              - entity: input_number.carcounter_start_offset_min
+                name: Reset Enter Counts
+              - entity: input_number.carcounter_end_offset_min
+                name: Stop Recording
+            title: Car Counter Time Offsets
+          - type: markdown
+            content: >-
+              Gate reset is measured from show opening. The closing allowance is
+              added to the show end time, including any extension.
+          - type: entities
+            entities:
+              - entity: input_number.gatecounter_start_offset_min
+                name: Reset Gate Counts
+              - entity: input_number.gatecounter_show_end_offset_min
+                name: Closing allowance
+            title: Gate Counter Time Offsets
+      - type: grid
+        background:
+          color: blue
+          opacity: 20
+        cards:
+          - type: heading
+            heading_style: title
+            icon: mdi:clock-outline
+            heading: Production Elements
+          - type: entities
+            title: Broadcast radio
+            show_header_toggle: false
+            entities:
+              - entity: input_datetime.production_radio_on
+                name: Turn on
+              - entity: input_datetime.production_radio_off
+                name: Turn off
+          - type: entities
+            title: Laser projector
+            show_header_toggle: false
+            entities:
+              - entity: input_datetime.production_projector_on
+                name: Turn on
+              - entity: input_datetime.production_projector_off
+                name: Turn off
+              - entity: input_datetime.production_projector_off_safety
+                name: Safety cutoff
+                icon: mdi:shield-clock-outline
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Show Control
+          - type: markdown
+            content: >-
+              Turns show off in case of Emergency. Will not allow any
+              automations to start
+          - type: grid
+            columns: 1
+            square: false
+            cards:
+              - type: custom:button-card
+                entity: input_boolean.msb_show_force_close
+                name: Show Stop
+                show_icon: false
+                show_state: true
+                tap_action:
+                  action: more-info
+                custom_fields:
+                  sign: STOP
+                styles:
+                  card:
+                    - border: "2px solid #d63b38"
+                    - border-radius: 14px
+                    - padding: 16px
+                  grid:
+                    - grid-template-areas: '"sign" "n" "s"'
+                    - grid-template-columns: 1fr
+                    - grid-template-rows: auto auto auto
+                    - row-gap: 4px
+                  custom_fields:
+                    sign:
+                      - justify-self: center
+                      - display: grid
+                      - place-items: center
+                      - width: 84px
+                      - height: 84px
+                      - margin-bottom: 4px
+                      - clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)
+                      - background: "#b91c1c"
+                      - color: "#ffffff"
+                      - font-size: 22px
+                      - font-weight: 700
+          - type: logbook
+            title: Entrance Gate Activity
+            hours_to_show: 24
+            entities:
+              - cover.traffic_ghost_controls_ghost_controls
       - type: grid
         background:
           color: red
@@ -473,7 +481,7 @@ views:
                 name: Exit Humidity
               - entity: sensor.gatecounter_cardetectms_active
       - type: grid
-        column_span: 3
+        column_span: 2
         cards:
           - type: heading
             heading: Live Ops Snapshot

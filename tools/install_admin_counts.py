@@ -66,6 +66,7 @@ def patch(config):
     for key in ("show_icon", "custom_fields", "styles"):
         live[key] = deepcopy(design[key])
     update_production(result, source)
+    arrange_counts(result, source)
     return result
 
 
@@ -96,6 +97,35 @@ def update_production(config, source):
         sections.insert(position + 1, deepcopy(design))
     else:
         sections[position] = deepcopy(design)
+
+
+def arrange_counts(config, source):
+    view, = [v for v in config["views"] if v.get("path") == "counts"]
+    design, = [v for v in source["views"] if v.get("path") == "counts"]
+    sections = view["sections"]
+    for section in sections:
+        cards = section["cards"]
+        headings = [card.get("heading") for card in cards]
+        if "Car Counter Reset Section" in headings and "Gate Counter Reset Section" in headings:
+            split = headings.index("Gate Counter Reset Section")
+            sections.insert(sections.index(section) + 1, dict(type="grid", cards=cards[split:]))
+            del cards[split:]
+            break
+
+    # Reorder existing sections, retaining local camera and control settings.
+    ordered = []
+    for layout in design["sections"]:
+        heading = layout["cards"][0]["heading"]
+        section, = [s for s in sections if any(c.get("heading") == heading for c in s["cards"])]
+        if "column_span" in layout:
+            section["column_span"] = layout["column_span"]
+        if heading in ("Car Counter Reset Section", "Gate Counter Reset Section"):
+            grid, = [c for c in section["cards"] if c.get("type") == "grid"
+                     and any(child.get("type") == "custom:webrtc-camera" for child in c["cards"])]
+            grid["columns"] = 1
+            grid.setdefault("grid_options", {})["columns"] = "full"
+        ordered.append(section)
+    view["sections"] = ordered + [s for s in sections if s not in ordered]
 
 
 def run():
