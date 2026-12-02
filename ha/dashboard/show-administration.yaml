@@ -217,75 +217,34 @@ views:
             hours_to_show: 24
             entities:
               - cover.traffic_ghost_controls_ghost_controls
+      - type: grid
+        background:
+          color: blue
+          opacity: 20
+        cards:
           - type: heading
             heading_style: title
+            icon: mdi:clock-outline
             heading: Production Elements
-          - type: markdown
-            content: >-
-              This is where you set the on/off times for all production elements
-              needed to run the show outside of LOR Control.
-          - type: grid
-            columns: 2
-            square: false
-            cards:
-              - type: custom:button-card
-                entity: input_datetime.production_radio_on
-                name: Radio ON
-                icon: mdi:radio
-                show_state: true
-                tap_action:
-                  action: more-info
-                styles:
-                  card:
-                    - border-radius: 14px
-                    - padding: 12px
-              - type: custom:button-card
-                entity: input_datetime.production_radio_off
-                name: Radio OFF
-                icon: mdi:radio-off
-                show_state: true
-                tap_action:
-                  action: more-info
-                styles:
-                  card:
-                    - border-radius: 14px
-                    - padding: 12px
-              - type: custom:button-card
-                entity: input_datetime.production_projector_on
-                name: Laser ON
-                icon: mdi:laser-pointer
-                show_state: true
-                tap_action:
-                  action: more-info
-                styles:
-                  card:
-                    - border-radius: 14px
-                    - padding: 12px
-                  name:
-                    - font-weight: bold
-              - type: custom:button-card
-                entity: input_datetime.production_projector_off
-                name: Laser OFF
-                icon: mdi:laser-pointer-off
-                show_state: true
-                tap_action:
-                  action: more-info
-                styles:
-                  card:
-                    - border-radius: 14px
-                    - padding: 12px
-              - type: custom:button-card
-                entity: input_datetime.production_projector_off_safety
-                name: Laser Safety OFF
-                icon: mdi:shield-alert
-                show_state: true
-                tap_action:
-                  action: more-info
-                styles:
-                  card:
-                    - border-radius: 14px
-                    - padding: 12px
-                    - background-color: rgba(255, 0, 0, 0.08)
+          - type: entities
+            title: Broadcast radio
+            show_header_toggle: false
+            entities:
+              - entity: input_datetime.production_radio_on
+                name: Turn on
+              - entity: input_datetime.production_radio_off
+                name: Turn off
+          - type: entities
+            title: Laser projector
+            show_header_toggle: false
+            entities:
+              - entity: input_datetime.production_projector_on
+                name: Turn on
+              - entity: input_datetime.production_projector_off
+                name: Turn off
+              - entity: input_datetime.production_projector_off_safety
+                name: Safety cutoff
+                icon: mdi:shield-clock-outline
       - type: grid
         columns: 1
         column_span: 1

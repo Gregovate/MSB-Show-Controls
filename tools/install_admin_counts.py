@@ -65,7 +65,37 @@ def patch(config):
     live.pop("icon", None)
     for key in ("show_icon", "custom_fields", "styles"):
         live[key] = deepcopy(design[key])
+    update_production(result, source)
     return result
+
+
+def update_production(config, source):
+    def locate(dashboard):
+        found = [(view["sections"], section, i)
+                 for view in dashboard["views"] for section in view.get("sections", [])
+                 for i, card in enumerate(section.get("cards", []))
+                 if card.get("heading") == "Production Elements"]
+        if len(found) != 1:
+            raise ValueError("Expected one Production Elements heading.")
+        return found[0]
+
+    _, design, _ = locate(source)
+    sections, section, index = locate(config)
+    if section == design:
+        return
+    cards = section["cards"]
+    # Move only the heading, description and five schedule buttons out of Show Control.
+    old = cards[index:index + 3]
+    expected = [row["entity"] for card in design["cards"][1:] for row in card["entities"]]
+    if (len(old) != 3 or old[1].get("type") != "markdown" or old[2].get("type") != "grid"
+            or [c.get("entity") for c in old[2].get("cards", [])] != expected):
+        raise ValueError("Production Elements differs from the expected five schedule buttons.")
+    position = sections.index(section)
+    del cards[index:index + 3]
+    if cards:
+        sections.insert(position + 1, deepcopy(design))
+    else:
+        sections[position] = deepcopy(design)
 
 
 def run():
