@@ -286,11 +286,31 @@ views:
                 name: Current entries
               - type: horizontal-stack
                 cards:
-                  - type: markdown
-                    content: |
-                      **Vehicle inside at reset?**
-
-                      Add one live entry per vehicle. Confirm once, then check Current entries.
+                  - type: custom:button-card
+                    name: Vehicle inside at reset?
+                    label: Add one live entry per vehicle. Confirm once, then check Current entries.
+                    show_icon: false
+                    show_label: true
+                    tap_action:
+                      action: none
+                    styles:
+                      card:
+                        - background: rgba(255, 193, 7, 0.12)
+                        - border: "1px solid #ffc107"
+                        - border-inline-start-width: 4px
+                        - padding: 12px
+                      grid:
+                        - grid-template-areas: '"n" "l"'
+                        - grid-template-columns: 1fr
+                        - gap: 4px
+                      name:
+                        - font-weight: 600
+                        - justify-self: start
+                        - white-space: normal
+                        - text-align: left
+                      label:
+                        - white-space: normal
+                        - text-align: left
                   - type: custom:button-card
                     name: +1 entry
                     show_icon: false
@@ -300,9 +320,9 @@ views:
                       card:
                         - height: 100%
                         - min-height: 48px
-                        - background: var(--primary-color)
+                        - background: "#ffc107"
                       name:
-                        - color: var(--text-primary-color)
+                        - color: "#241a00"
                         - font-weight: 600
                     tap_action:
                       action: call-service

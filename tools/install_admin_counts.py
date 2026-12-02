@@ -39,7 +39,7 @@ def patch(config):
             if matches:
                 # Preserve installed cameras and counters while upgrading either prior layout.
                 last = cards[index - 1]
-                if len(matches) == 1 and last.get("type") == "grid" and matches[0] in last["cards"]:
+                if len(matches) == 1 and last.get("type") in ("grid", "horizontal-stack") and matches[0] in last["cards"]:
                     cards[index - 1] = additions[-1]
                     continue
                 if len(matches) == 1 and last == matches[0] and index >= 2 and cards[index-2].get("type") == "markdown":
