@@ -285,32 +285,43 @@ views:
               - type: entity
                 entity: sensor.msb_car_counter_enter_cars
                 name: Current entries
-              - type: markdown
-                content: >-
-                  When entrance resets are enabled, editing the daily total immediately replaces it on the Car Counter. Use +1 below for a vehicle already in the park at reset.
-              - type: custom:button-card
-                name: Add 1 live entry
-                icon: mdi:plus-one
-                tap_action:
-                  action: call-service
-                  service: mqtt.publish
-                  confirmation:
-                    text: Add one to the current entrance count for a vehicle already inside at reset? This raises the park balance by one. Official attendance and season totals stay the same.
-                  service_data:
-                    topic: msb/traffic/CarCounter/Config/countCorrection
-                    retain: false
-                    qos: 1
-                    payload: |
-                      [[[
-                        const clock = new Intl.DateTimeFormat('en-US', {
-                          timeZone: hass.config.time_zone, year: 'numeric', month: '2-digit',
-                          day: '2-digit', hour: '2-digit', minute: '2-digit',
-                          second: '2-digit', hourCycle: 'h23'
-                        });
-                        const fields = Object.fromEntries(clock.formatToParts(new Date()).map(p => [p.type, p.value]));
-                        const stamp = ['year', 'month', 'day', 'hour', 'minute', 'second'].map(k => fields[k]).join('');
-                        return stamp + ',dailyAdd,1';
-                      ]]]
+              - type: grid
+                columns: 3
+                square: false
+                cards:
+                  - type: markdown
+                    content: >-
+                      **When to use +1**
+
+                      A vehicle was already in the park when the entrance count reset.
+                  - type: markdown
+                    content: >-
+                      **How to adjust**
+
+                      Tap +1 and confirm once. Check Current entries. Editing an enabled daily reset replaces the total.
+                  - type: custom:button-card
+                    name: Add 1 live entry
+                    icon: mdi:plus-one
+                    tap_action:
+                      action: call-service
+                      service: mqtt.publish
+                      confirmation:
+                        text: Add one to the current entrance count for a vehicle already inside at reset? This raises the park balance by one. Official attendance and season totals stay the same.
+                      service_data:
+                        topic: msb/traffic/CarCounter/Config/countCorrection
+                        retain: false
+                        qos: 1
+                        payload: |
+                          [[[
+                            const clock = new Intl.DateTimeFormat('en-US', {
+                              timeZone: hass.config.time_zone, year: 'numeric', month: '2-digit',
+                              day: '2-digit', hour: '2-digit', minute: '2-digit',
+                              second: '2-digit', hourCycle: 'h23'
+                            });
+                            const fields = Object.fromEntries(clock.formatToParts(new Date()).map(p => [p.type, p.value]));
+                            const stamp = ['year', 'month', 'day', 'hour', 'minute', 'second'].map(k => fields[k]).join('');
+                            return stamp + ',dailyAdd,1';
+                          ]]]
               - type: entities
                 title: Daily Car Reset
                 show_header_toggle: false

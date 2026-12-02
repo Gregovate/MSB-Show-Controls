@@ -27,6 +27,14 @@ def patch(config):
         index = next(i for i, card in enumerate(cards) if card.get("title") == title)
         if cards[:index][-len(additions):] == additions:
             continue
+        if role == "car":
+            # Upgrade the earlier single-column controls in place.
+            row = additions[-1]
+            old_note = {"type": "markdown", "content": "When entrance resets are enabled, editing the daily total immediately replaces it on the Car Counter. Use +1 below for a vehicle already in the park at reset."}
+            previous = [*additions[:-1], old_note, row["cards"][-1]]
+            if cards[:index][-len(previous):] == previous:
+                cards[index-len(previous):index] = additions
+                continue
         if any(c.get("name") == "Add 1 live entry" for c in cards):
             raise ValueError("Existing correction button differs from the repository.")
         old_intro = f"Allows resetting of {role} counter counts and firmware timer variables for fine tuning."
