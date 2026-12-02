@@ -102,6 +102,10 @@ def update_production(config, source):
 def arrange_counts(config, source):
     view, = [v for v in config["views"] if v.get("path") == "counts"]
     design, = [v for v in source["views"] if v.get("path") == "counts"]
+    view["max_columns"] = design["max_columns"]
+    header = view.get("header", {}).get("card", {})
+    if header.get("content", "").startswith("# Hello {{ user }}"):
+        header["content"] = design["header"]["card"]["content"]
     sections = view["sections"]
     for section in sections:
         cards = section["cards"]
@@ -120,6 +124,7 @@ def arrange_counts(config, source):
         if "column_span" in layout:
             section["column_span"] = layout["column_span"]
         if heading in ("Car Counter Reset Section", "Gate Counter Reset Section"):
+            section["background"] = deepcopy(layout["background"])
             grid, = [c for c in section["cards"] if c.get("type") == "grid"
                      and any(child.get("type") == "custom:webrtc-camera" for child in c["cards"])]
             grid["columns"] = 1

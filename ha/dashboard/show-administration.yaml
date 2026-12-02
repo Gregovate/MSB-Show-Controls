@@ -117,7 +117,7 @@ views:
                 name: VT Common Area
     cards: []
   - type: sections
-    max_columns: 4
+    max_columns: 3
     title: Counts
     path: counts
     icon: mdi:car-multiple
@@ -126,7 +126,10 @@ views:
     sections:
       - type: grid
         columns: 1
-        column_span: 2
+        column_span: 1
+        background:
+          color: red
+          opacity: 15
         cards:
           - type: heading
             heading: Car Counter Reset Section
@@ -222,7 +225,10 @@ views:
                   - entity: input_number.enter_cardetectms
                     name: Car Detect ms
       - type: grid
-        column_span: 2
+        column_span: 1
+        background:
+          color: blue
+          opacity: 15
         cards:
           - type: heading
             heading: Gate Counter Reset Section
@@ -261,6 +267,56 @@ views:
                     name: Gate Car Detect ms
             columns: 1
             column_span: 1
+      - type: grid
+        cards:
+          - type: heading
+            heading_style: title
+            heading: Show Control
+          - type: markdown
+            content: >-
+              Turns show off in case of Emergency. Will not allow any
+              automations to start
+          - type: grid
+            columns: 1
+            square: false
+            cards:
+              - type: custom:button-card
+                entity: input_boolean.msb_show_force_close
+                name: Show Stop
+                show_icon: false
+                show_state: true
+                tap_action:
+                  action: more-info
+                custom_fields:
+                  sign: STOP
+                styles:
+                  card:
+                    - border: "2px solid #d63b38"
+                    - border-radius: 14px
+                    - padding: 16px
+                  grid:
+                    - grid-template-areas: '"sign" "n" "s"'
+                    - grid-template-columns: 1fr
+                    - grid-template-rows: auto auto auto
+                    - row-gap: 4px
+                  custom_fields:
+                    sign:
+                      - justify-self: center
+                      - display: grid
+                      - place-items: center
+                      - width: 84px
+                      - height: 84px
+                      - margin-bottom: 4px
+                      - clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)
+                      - background: "#b91c1c"
+                      - color: "#ffffff"
+                      - font-size: 22px
+                      - font-weight: 700
+          - type: logbook
+            title: Entrance Gate Activity
+            hours_to_show: 24
+            entities:
+              - cover.traffic_ghost_controls_ghost_controls
       - type: grid
         background:
           color: blue
@@ -332,56 +388,6 @@ views:
               - entity: input_datetime.production_projector_off_safety
                 name: Safety cutoff
                 icon: mdi:shield-clock-outline
-      - type: grid
-        cards:
-          - type: heading
-            heading_style: title
-            heading: Show Control
-          - type: markdown
-            content: >-
-              Turns show off in case of Emergency. Will not allow any
-              automations to start
-          - type: grid
-            columns: 1
-            square: false
-            cards:
-              - type: custom:button-card
-                entity: input_boolean.msb_show_force_close
-                name: Show Stop
-                show_icon: false
-                show_state: true
-                tap_action:
-                  action: more-info
-                custom_fields:
-                  sign: STOP
-                styles:
-                  card:
-                    - border: "2px solid #d63b38"
-                    - border-radius: 14px
-                    - padding: 16px
-                  grid:
-                    - grid-template-areas: '"sign" "n" "s"'
-                    - grid-template-columns: 1fr
-                    - grid-template-rows: auto auto auto
-                    - row-gap: 4px
-                  custom_fields:
-                    sign:
-                      - justify-self: center
-                      - display: grid
-                      - place-items: center
-                      - width: 84px
-                      - height: 84px
-                      - margin-bottom: 4px
-                      - clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)
-                      - background: "#b91c1c"
-                      - color: "#ffffff"
-                      - font-size: 22px
-                      - font-weight: 700
-          - type: logbook
-            title: Entrance Gate Activity
-            hours_to_show: 24
-            entities:
-              - cover.traffic_ghost_controls_ghost_controls
       - type: grid
         background:
           color: red
@@ -481,7 +487,7 @@ views:
                 name: Exit Humidity
               - entity: sensor.gatecounter_cardetectms_active
       - type: grid
-        column_span: 2
+        column_span: 1
         cards:
           - type: heading
             heading: Live Ops Snapshot
@@ -519,5 +525,4 @@ views:
         type: markdown
         text_only: true
         content: |-
-          # Hello {{ user }}
-          This is the show Administration ✨
+          # Show Administration
