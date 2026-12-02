@@ -23,6 +23,8 @@ class OccupancyTests(unittest.TestCase):
             'sensor.msb_gate_occupancy_sample_time': '2026-11-27 17:00:58',
             'sensor.msb_gate_occupancy_session': 'READY',
             'sensor.msb_gate_occupancy_raw': '0',
+            'sensor.msb_car_counter_enter_cars': '0',
+            'sensor.msb_gate_counter_exit_cars': '0',
             'input_datetime.msb_signs_public_start_date': '2026-11-27',
             'input_datetime.msb_show_end_date': '2026-12-31',
             'input_datetime.msb_show_down_date': '2026-12-24',
@@ -69,11 +71,25 @@ class OccupancyTests(unittest.TestCase):
     def test_valid_zero_and_signed_readings(self):
         for value in ('0', '18', '-2'):
             self.state['sensor.msb_gate_occupancy_raw'] = value
+            self.state['sensor.msb_car_counter_enter_cars'] = str(max(0, int(value)))
+            self.state['sensor.msb_gate_counter_exit_cars'] = str(max(0, -int(value)))
             self.assertEqual(self.reading(), value)
+
+    def test_december_1_live_balance_updates_before_gate_echo(self):
+        self.state['sensor.msb_gate_occupancy_raw'] = '7'
+        for entries, exits, balance in [(350, 343, 7), (351, 343, 8), (351, 344, 7),
+                                        (361, 363, -2)]:
+            with self.subTest(entries=entries, exits=exits):
+                self.state['sensor.msb_car_counter_enter_cars'] = str(entries)
+                self.state['sensor.msb_gate_counter_exit_cars'] = str(exits)
+                self.assertEqual(self.reading(), str(balance))
+                self.assertEqual(self.state['sensor.msb_gate_occupancy_diagnostic'], '7')
 
     def test_bad_and_offline_inputs(self):
         for key, value in [('sensor.msb_gate_occupancy_raw', v)
                            for v in ('unknown', 'unavailable', '', 'invalid', '2.5')] + [
+                ('sensor.msb_car_counter_enter_cars', 'unavailable'),
+                ('sensor.msb_gate_counter_exit_cars', 'unknown'),
                 ('sensor.msb_gate_occupancy_session', 'TEST'),
                 ('sensor.msb_gate_occupancy_sample_time', 'rtc-not-ready'),
                 ('sensor.msb_gate_entrance_stamp', '0'),
@@ -101,6 +117,8 @@ class OccupancyTests(unittest.TestCase):
             self.state['binary_sensor.msb_show_open'] = opened
             self.state['sensor.msb_gate_occupancy_sample_time'] = self.clock.strftime('%Y-%m-%d %H:%M:%S')
             self.state['sensor.msb_gate_occupancy_raw'] = cars
+            self.state['sensor.msb_car_counter_enter_cars'] = '4'
+            self.state['sensor.msb_gate_counter_exit_cars'] = str(4 - int(cars))
             self.assertEqual(self.reading(), cars)
         self.clock += timedelta(minutes=3)
         self.assertEqual(self.reading(), 'unavailable')
@@ -118,6 +136,7 @@ class OccupancyTests(unittest.TestCase):
         self.fresh_counts()
         self.state.update({
             'sensor.msb_gate_occupancy_raw': '100',
+            'sensor.msb_car_counter_enter_cars': '100',
             'sensor.msb_gate_occupancy_sample_time': '2026-11-27 17:30:38',
             'binary_sensor.msb_gate_counter_gate_counter_online': 'on',
             'binary_sensor.msb_gatecounter_analytics_active': 'on',
@@ -152,6 +171,7 @@ class OccupancyTests(unittest.TestCase):
                 self.assertEqual(self.render_sensor('msb_traffic_status'), expected)
 
     def test_negative_opening_night_balance_is_visible_but_cannot_rate_traffic(self):
+        self.state['sensor.msb_gate_counter_exit_cars'] = '60'
         self.state['sensor.msb_gate_occupancy_raw'] = '-60'
         self.state['sensor.msb_in_park_cars_canonical'] = self.reading()
         self.assertEqual(self.state['sensor.msb_in_park_cars_canonical'], '-60')

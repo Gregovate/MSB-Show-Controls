@@ -214,12 +214,18 @@ template:
       {% set wall = clock.timestamp() + clock.utcoffset().total_seconds() %}
       {% set entry = states('sensor.msb_gate_entrance_stamp') %}
       {{ is_number(states('sensor.msb_gate_occupancy_diagnostic'))
+         and states('sensor.msb_car_counter_enter_cars') | regex_match('^[0-9]+$')
+         and states('sensor.msb_gate_counter_exit_cars') | regex_match('^[0-9]+$')
          and entry | regex_match('^[0-9]+$') and -5 <= wall - entry | int <= 120
          and states('sensor.msb_gate_occupancy_session') in ['READY','READY_FLASH_ONLY_CHECK_SESSION_CARD'] }}
     icon: mdi:car-multiple
     state_class: measurement
     unit_of_measurement: cars
-    state: "{{ states('sensor.msb_gate_occupancy_diagnostic') | int(none) }}"
+    # Both operands are the live counters displayed at the top of the audit view.
+    state: >-
+      {% set entries = states('sensor.msb_car_counter_enter_cars') | int(none) %}
+      {% set exits = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+      {{ entries - exits if entries is not none and exits is not none else none }}
   - name: MSB Traffic Status
     unique_id: msb_traffic_status
     availability: "{{ is_state('binary_sensor.msb_show_open', 'off') or states('sensor.msb_in_park_cars_canonical') | float(-1) >= 0 }}"

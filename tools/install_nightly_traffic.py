@@ -1,4 +1,5 @@
 """Apply the reviewed card templates without replacing locally configured cameras."""
+import argparse
 import json
 from contextlib import closing
 from copy import deepcopy
@@ -63,7 +64,7 @@ def patch_dashboard(config, overview=False):
     return result
 
 
-def run():
+def run(templates_only=False):
     import websocket
     auth = login()
     try:
@@ -74,6 +75,12 @@ def run():
             check = json.load(reply)
         if check.get("result") != "valid":
             raise RuntimeError(f"Home Assistant config check failed: {check}")
+        if templates_only:
+            reload_request = Request(HA + "/api/services/template/reload", data=b"{}",
+                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+            with urlopen(reload_request, timeout=90) as reply:
+                reply.read()
+            return
         # Discover actual storage dashboard URLs so kiosk and captain tablet names can differ.
         address = HA.replace("http:", "ws:") + "/api/websocket"
         with closing(websocket.create_connection(address, timeout=30, suppress_origin=True)) as ws:
@@ -95,4 +102,6 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--templates-only", action="store_true")
+    run(parser.parse_args().templates_only)

@@ -1,4 +1,5 @@
 # Run during maintenance from the reviewed Show Controls checkout.
+param([switch]$TemplatesOnly)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $repo '.venv\Scripts\python.exe'
@@ -16,7 +17,9 @@ Write-Host "Original analytics package backed up to $backup"
 try {
     Copy-Item -LiteralPath $source -Destination $target -Force
     if ((Get-FileHash $source).Hash -ne (Get-FileHash $target).Hash) { throw 'Package readback failed.' }
-    & $python (Join-Path $PSScriptRoot 'install_nightly_traffic.py')
+    $options = @()
+    if ($TemplatesOnly) { $options += '--templates-only' }
+    & $python (Join-Path $PSScriptRoot 'install_nightly_traffic.py') @options
     if ($LASTEXITCODE -ne 0) { throw 'Dashboard update or live configuration check failed.' }
 } catch {
     # Avoid overwriting a separate edit made on HA during this installation.
@@ -26,4 +29,5 @@ try {
     }
     throw
 }
+if ($TemplatesOnly) { Write-Host 'Configuration checked and Home Assistant templates reloaded.'; return }
 Write-Host 'Configuration checked and dashboard updates verified. Restart Home Assistant during maintenance to load the new MQTT entities.'

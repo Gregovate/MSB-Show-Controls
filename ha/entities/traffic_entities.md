@@ -6,7 +6,7 @@
 | `sensor.msb_car_counter_show_total_cars` | Season entries displayed in operational sign slot 13. |
 | `sensor.msb_gate_counter_exit_cars` | Exit count used by the five-minute exit derivative. |
 | `sensor.msb_gate_occupancy_diagnostic` | Fresh Gate-calculated balance at any hour, including test mode. The kiosk labels it Gate check when official occupancy is unavailable. |
-| `sensor.msb_in_park_cars_canonical` | Occupancy used in HA analytics and the experimental queue model. |
+| `sensor.msb_in_park_cars_canonical` | Live Car entries minus live Gate exits, recalculated on either counter change. Used by the dashboards, traffic analytics and experimental queue model. Gate’s independently published balance remains available for comparison and the existing freshness checks. |
 | `sensor.msb_gate_counter_in_park_cars` | Gate-published occupancy for comparison. |
 | `sensor.msb_enter_rate_cars_s`, `sensor.msb_exit_rate_cars_s` | Five-minute rates in cars per second. Read with occupancy and camera observations. |
 | `sensor.msb_traffic_status` | HA classification used by the sign bridge. |
