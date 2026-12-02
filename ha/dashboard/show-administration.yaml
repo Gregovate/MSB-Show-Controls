@@ -183,14 +183,35 @@ views:
               - type: custom:button-card
                 entity: input_boolean.msb_show_force_close
                 name: Show Stop
-                icon: mdi:stop
+                show_icon: false
                 show_state: true
                 tap_action:
                   action: more-info
+                custom_fields:
+                  sign: STOP
                 styles:
                   card:
+                    - border: "2px solid #d63b38"
                     - border-radius: 14px
-                    - padding: 12px
+                    - padding: 16px
+                  grid:
+                    - grid-template-areas: '"sign" "n" "s"'
+                    - grid-template-columns: 1fr
+                    - grid-template-rows: auto auto auto
+                    - row-gap: 4px
+                  custom_fields:
+                    sign:
+                      - justify-self: center
+                      - display: grid
+                      - place-items: center
+                      - width: 84px
+                      - height: 84px
+                      - margin-bottom: 4px
+                      - clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)
+                      - background: "#b91c1c"
+                      - color: "#ffffff"
+                      - font-size: 22px
+                      - font-weight: 700
           - type: logbook
             title: Entrance Gate Activity
             hours_to_show: 24

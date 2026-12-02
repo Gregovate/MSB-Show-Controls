@@ -51,6 +51,20 @@ def patch(config):
         old_intro = f"Allows resetting of {role} counter counts and firmware timer variables for fine tuning."
         start = index - 1 if index and cards[index-1].get("content", "").strip() == old_intro else index
         cards[start:index] = additions
+    # Copy only the visual properties so the installed stop action stays intact.
+    def stop_card(config):
+        matches = [card for card in walk(config) if card.get("type") == "custom:button-card"
+                   and card.get("entity") == "input_boolean.msb_show_force_close"
+                   and card.get("name") == "Show Stop"]
+        if len(matches) != 1:
+            raise ValueError("Expected one Show Stop button on the admin dashboard.")
+        return matches[0]
+
+    live = stop_card(result)
+    design = stop_card(source)
+    live.pop("icon", None)
+    for key in ("show_icon", "custom_fields", "styles"):
+        live[key] = deepcopy(design[key])
     return result
 
 
