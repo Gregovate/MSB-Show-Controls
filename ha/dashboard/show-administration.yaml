@@ -278,10 +278,38 @@ views:
             columns: 1
             column_span: 1
             cards:
+              - type: custom:webrtc-camera
+                entity: camera.fc_carcounter_media_profile2
+                name: Entrance
+              - type: entity
+                entity: sensor.msb_car_counter_enter_cars
+                name: Current entries
               - type: markdown
                 content: >-
-                  Allows resetting of car counter counts and firmware timer
-                  variables for fine tuning.
+                  When entrance resets are enabled, editing the daily total immediately replaces it on the Car Counter. Use +1 below for a vehicle already in the park at reset.
+              - type: custom:button-card
+                name: Add 1 live entry
+                icon: mdi:plus-one
+                tap_action:
+                  action: call-service
+                  service: mqtt.publish
+                  confirmation:
+                    text: Add one to the current entrance count for a vehicle already inside at reset? This raises the park balance by one. Official attendance and season totals stay the same.
+                  service_data:
+                    topic: msb/traffic/CarCounter/Config/countCorrection
+                    retain: false
+                    qos: 1
+                    payload: |
+                      [[[
+                        const clock = new Intl.DateTimeFormat('en-US', {
+                          timeZone: hass.config.time_zone, year: 'numeric', month: '2-digit',
+                          day: '2-digit', hour: '2-digit', minute: '2-digit',
+                          second: '2-digit', hourCycle: 'h23'
+                        });
+                        const fields = Object.fromEntries(clock.formatToParts(new Date()).map(p => [p.type, p.value]));
+                        const stamp = ['year', 'month', 'day', 'hour', 'minute', 'second'].map(k => fields[k]).join('');
+                        return stamp + ',dailyAdd,1';
+                      ]]]
               - type: entities
                 title: Daily Car Reset
                 show_header_toggle: false
@@ -305,10 +333,15 @@ views:
           - square: false
             type: grid
             cards:
+              - type: custom:webrtc-camera
+                entity: camera.front_gate_media_profile2
+                name: Exit
+              - type: entity
+                entity: sensor.msb_gate_counter_exit_cars
+                name: Current exits
               - type: markdown
                 content: >-
-                  Allows resetting of gate counter counts and firmware timer
-                  variables for fine tuning.
+                  When exit resets are enabled, editing the daily total immediately replaces it on the Gate Counter. Check the exit camera and current count first.
               - type: entities
                 title: Daily Gate Reset
                 show_header_toggle: false
