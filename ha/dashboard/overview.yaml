@@ -127,9 +127,6 @@ views:
       - type: grid
         columns: 1
         column_span: 1
-        background:
-          color: red
-          opacity: 15
         cards:
           - type: heading
             heading: Car Counter Reset Section
@@ -137,8 +134,6 @@ views:
             icon: mdi:numeric
           - square: false
             type: grid
-            grid_options:
-              columns: full
             columns: 1
             column_span: 1
             cards:
@@ -152,7 +147,9 @@ views:
                 cards:
                   - type: custom:button-card
                     name: Vehicle inside at reset?
-                    label: Add one live entry per vehicle. Confirm once, then check Current entries.
+                    label: >-
+                      Add one live entry per vehicle. Confirm once, then check
+                      Current entries.
                     show_icon: false
                     show_label: true
                     tap_action:
@@ -160,7 +157,7 @@ views:
                     styles:
                       card:
                         - background: rgba(255, 193, 7, 0.12)
-                        - border: "1px solid #ffc107"
+                        - border: '1px solid #ffc107'
                         - border-inline-start-width: 4px
                         - padding: 12px
                       grid:
@@ -184,15 +181,19 @@ views:
                       card:
                         - height: 100%
                         - min-height: 48px
-                        - background: "#ffc107"
+                        - background: '#ffc107'
                       name:
-                        - color: "#241a00"
+                        - color: '#241a00'
                         - font-weight: 600
                     tap_action:
                       action: call-service
                       service: mqtt.publish
                       confirmation:
-                        text: Add one to the current entrance count for a vehicle already inside at reset? This raises the park balance by one. Official attendance and season totals stay the same.
+                        text: >-
+                          Add one to the current entrance count for a vehicle
+                          already inside at reset? This raises the park balance
+                          by one. Official attendance and season totals stay the
+                          same.
                       service_data:
                         topic: msb/traffic/CarCounter/Config/countCorrection
                         retain: false
@@ -224,11 +225,12 @@ views:
                     name: Enter Stuck Timeout (s)
                   - entity: input_number.enter_cardetectms
                     name: Car Detect ms
-      - type: grid
-        column_span: 1
+            grid_options:
+              columns: full
         background:
-          color: blue
+          color: red
           opacity: 15
+      - type: grid
         cards:
           - type: heading
             heading: Gate Counter Reset Section
@@ -236,9 +238,6 @@ views:
             icon: mdi:numeric
           - square: false
             type: grid
-            grid_options:
-              columns: full
-            columns: 1
             cards:
               - type: custom:webrtc-camera
                 entity: camera.front_gate_media_profile2
@@ -248,7 +247,9 @@ views:
                 name: Current exits
               - type: markdown
                 content: >-
-                  When exit resets are enabled, editing the daily total immediately replaces it on the Gate Counter. Check the exit camera and current count first.
+                  When exit resets are enabled, editing the daily total
+                  immediately replaces it on the Gate Counter. Check the exit
+                  camera and current count first.
               - type: entities
                 title: Daily Gate Reset
                 show_header_toggle: false
@@ -267,6 +268,12 @@ views:
                     name: Gate Car Detect ms
             columns: 1
             column_span: 1
+            grid_options:
+              columns: full
+        column_span: 1
+        background:
+          color: blue
+          opacity: 15
       - type: grid
         cards:
           - type: heading
@@ -283,15 +290,12 @@ views:
               - type: custom:button-card
                 entity: input_boolean.msb_show_force_close
                 name: Show Stop
-                show_icon: false
                 show_state: true
                 tap_action:
                   action: more-info
-                custom_fields:
-                  sign: STOP
                 styles:
                   card:
-                    - border: "2px solid #d63b38"
+                    - border: '2px solid #d63b38'
                     - border-radius: 14px
                     - padding: 16px
                   grid:
@@ -307,16 +311,23 @@ views:
                       - width: 84px
                       - height: 84px
                       - margin-bottom: 4px
-                      - clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)
-                      - background: "#b91c1c"
-                      - color: "#ffffff"
+                      - clip-path: >-
+                          polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%,
+                          30% 100%, 0 70%, 0 30%)
+                      - background: '#b91c1c'
+                      - color: '#ffffff'
                       - font-size: 22px
                       - font-weight: 700
+                show_icon: false
+                custom_fields:
+                  sign: STOP
           - type: logbook
             title: Entrance Gate Activity
             hours_to_show: 24
             entities:
               - cover.traffic_ghost_controls_ghost_controls
+        background:
+          color: red
       - type: grid
         background:
           color: blue
@@ -443,7 +454,9 @@ views:
                 data:
                   skip_condition: false
                 confirmation:
-                  text: Apply the displayed new entrance season total to the Car Counter?
+                  text: >-
+                    Apply the displayed new entrance season total to the Car
+                    Counter?
       - type: grid
         column_span: 2
         cards:
@@ -525,8 +538,7 @@ views:
       card:
         type: markdown
         text_only: true
-        content: |-
-          # Show Administration
+        content: '# Show Administration'
   - type: sections
     title: Car Count Audit
     path: car-count-audit
@@ -554,180 +566,254 @@ views:
         name: Season total
         show_name: true
     sections:
-    - type: grid
-      background:
-        color: red
-        opacity: 15
-      cards:
-      - type: heading
-        heading: Entrance · Car Counter
-        heading_style: title
-      - type: custom:webrtc-camera
-        entity: camera.fc_carcounter_media_profile2
-        grid_options:
-          columns: full
-      - type: markdown
-        content: |-
-          {% set ab = states('sensor.msb_car_counter_beam_ab_ms') %}
-          {% set total = states('sensor.msb_car_counter_car_ttp') %}
-          {% set e = 'sensor.msb_audit_last_entrance_overlap' %}
-          {% set count = states('sensor.msb_car_counter_enter_cars') | int(none) %}
-          {% set matches = count is not none and state_attr(e, 'count') | int(none) == count and (state_attr(e, 'end_local') | string)[:10] == now().strftime('%Y-%m-%d') and state_attr(e, 'total_ms') | int(none) == total | int(none) %}
-          {% set overlap = states(e) if matches else none %}
+      - type: grid
+        background:
+          color: red
+          opacity: 15
+        cards:
+          - type: heading
+            heading: Entrance · Food Collection
+            heading_style: title
+          - type: custom:webrtc-camera
+            entity: camera.fc_carcounter_media_profile2
+            grid_options:
+              columns: full
+          - type: markdown
+            content: >-
+              {% set ab = states('sensor.msb_car_counter_beam_ab_ms') %}
 
-          | A → B | Both broken | Total pass |
-          |:---:|:---:|:---:|
-          | **{{ ab ~ ' ms' if is_number(ab) else '—' }}** | **{{ overlap ~ ' ms' if is_number(overlap) else '—' }}** | **{{ total ~ ' ms' if is_number(total) else '—' }}** |
+              {% set total = states('sensor.msb_car_counter_car_ttp') %}
 
-          {% if not is_number(overlap) %}{{ 'Waiting for a counted passage with debug on.' if is_state('switch.car_passage_debug','on') else 'Enable passage debug to capture overlap.' }}{% endif %}
-      - type: glance
-        columns: 3
-        state_color: true
-        entities:
-        - entity: sensor.msb_car_counter_enter_cars
-          name: Cars entering
-        - entity: binary_sensor.msb_car_counter_beam_1_state
-          name: Beam A
-        - entity: binary_sensor.msb_car_counter_beam_2_state
-          name: Beam B
-      - type: glance
-        columns: 2
-        show_icon: false
-        entities:
-          - entity: sensor.msb_car_counter_msb_car_counter_status_2
-            name: MQTT
-          - entity: sensor.msb_car_counter_msb_car_counter_alarm
-            name: Beam alarm
-      - type: entities
-        show_header_toggle: false
-        entities:
-          - entity: switch.car_passage_debug
-            name: Passage debug
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: switch.car_passage_debug
-            state: 'on'
-        card:
-          type: markdown
-          title: Entrance passage diagnostics
-          content: |-
-            {% set e = 'sensor.car_last_passage' %}
-            {% set kind = state_attr(e, 'kind') %}
-            {% if states(e) in ['unknown', 'unavailable'] or kind in [none, 'SESSION'] %}
-            Waiting for a passage.
-            {% else %}
-            **{{ state_attr(e, 'decision') }} · {{ state_attr(e, 'reason') }}**
-            · Event {{ state_attr(e, 'event') }} ({{ kind }})
+              {% set e = 'sensor.msb_audit_last_entrance_overlap' %}
 
-            Count **{{ state_attr(e, 'before') }} → {{ state_attr(e, 'after') }}** · {{ state_attr(e, 'order') }}
+              {% set count = states('sensor.msb_car_counter_enter_cars') |
+              int(none) %}
 
-            {{ state_attr(e, 'startLocal') }} → {{ state_attr(e, 'endLocal') }}
+              {% set matches = count is not none and state_attr(e, 'count') |
+              int(none) == count and (state_attr(e, 'end_local') | string)[:10]
+              == now().strftime('%Y-%m-%d') and state_attr(e, 'total_ms') |
+              int(none) == total | int(none) %}
 
-            | Beam timing | ms |
-            |---|---:|
-            | A blocked | {{ state_attr(e, 'aMs') }} |
-            | B blocked | {{ state_attr(e, 'bMs') }} |
-            | Both blocked, total | {{ state_attr(e, 'overlapMs') }} |
-            | Both blocked, longest stretch | {{ state_attr(e, 'maxOverlapMs') }} |
-            | Minimum activation from A | {{ state_attr(e, 'beamMinMs') }} |
-            | Car detect delay from A | {{ state_attr(e, 'detectMs') }} |
+              {% set overlap = states(e) if matches else none %}
 
-            {% if kind == 'BLOCKED' %}Still waiting for this passage to clear.{% endif %}
-            {% endif %}
-    - type: grid
-      background:
-        color: blue
-        opacity: 15
-      cards:
-      - type: heading
-        heading: Exit · Front Gate
-        heading_style: title
-      - type: custom:webrtc-camera
-        entity: camera.front_gate_media_profile2
-        grid_options:
-          columns: full
-      - type: markdown
-        content: |-
-          {% set t = states('sensor.msb_gate_accepted_exit_timing').split(',') %}
-          | A → B | Both broken | Total pass |
-          |:---:|:---:|:---:|
-          | {{ t[0] ~ ' ms' if t | length == 3 else '—' }} | {{ t[1] ~ ' ms' if t | length == 3 else '—' }} | {{ t[2] ~ ' ms' if t | length == 3 else '—' }} |
 
-          Last accepted Gate exit.
-      - type: glance
-        columns: 3
-        state_color: true
-        entities:
-        - entity: sensor.msb_gate_counter_exit_cars
-          name: Cars exiting
-        - entity: binary_sensor.msb_gate_counter_gate_exit_beam_a
-          name: Beam A
-        - entity: binary_sensor.msb_gate_counter_gate_exit_beam_b
-          name: Beam B
-      - type: glance
-        columns: 2
-        show_icon: false
-        entities:
-          - entity: sensor.msb_gate_counter_msb_gate_counter_status_2
-            name: MQTT
-          - entity: sensor.msb_gate_counter_msb_gate_counter_alarm
-            name: Beam alarm
-    - type: grid
-      cards:
-      - type: heading
-        heading: Park traffic
-        heading_style: title
-      - type: clock
-        clock_size: medium
-        show_seconds: true
-        time_zone: America/Chicago
-        grid_options:
-          columns: 6
-      - type: markdown
-        grid_options:
-          columns: 6
-        content: |-
-          {% set cars = states('sensor.msb_in_park_cars_canonical') %}
-          ## {{ cars ~ ' cars in park' if is_number(cars) else 'Occupancy unavailable' }}
+              | A → B | Both broken | Total pass |
 
-          Gate sample **{{ states('sensor.msb_gate_occupancy_sample_time') }}**
-      - type: glance
-        columns: 3
-        show_icon: false
-        entities:
-          - entity: sensor.msb_enter_rate_cars_min
-            name: In / min
-          - entity: sensor.msb_exit_rate_cars_min
-            name: Out / min
-          - entity: sensor.msb_travel_time_estimate_min
-            name: Park trip model
-      - type: markdown
-        content: |-
-          {% set cars = states('sensor.msb_in_park_cars_canonical') | int(none) %}
-          {% set rate = states('sensor.msb_exit_rate_cars_min') | float(none) %}
-          {% if is_state('binary_sensor.msb_show_open','off') %}
-          Park trip estimate is off while the show is closed.
-          {% elif cars is none or cars < 0 %}
-          **Park trip unreliable** · Missing or negative Gate balance.
-          {% elif not is_state('binary_sensor.msb_gatecounter_analytics_active','on') or rate is none %}
-          Waiting for Gate analytics and an exit rate.
-          {% elif cars < 80 %}
-          **Low-load assumption** · The model assigns 15 min below 80 cars.
-          {% elif rate < 0.5 %}
-          **Low-flow assumption** · The model assigns 45 min below 0.5 exits/min.
-          {% else %}
-          **{{ cars }} cars ÷ {{ rate }} exits/min = {{ (cars / rate) | round(1) }} min**{% if cars / rate >= 60 %} · displayed at the 60 min ceiling{% elif cars / rate < 15 %} · displayed at the 15 min floor{% endif %}.
-          {% endif %}
-      - type: entities
-        show_header_toggle: false
-        entities:
-          - entity: sensor.msb_traffic_status
-            name: Park traffic rating
-          - entity: sensor.msb_sign2_queue_wait_minutes
-            name: Sign 2 → entrance · experimental wait
-          - entity: input_boolean.lane_2_open
-            type: simple-entity
-            name: Lane 2
-          - entity: sensor.msb_kiosk_counter_alert
-            name: Counter alert
+              |:---:|:---:|:---:|
+
+              | **{{ ab ~ ' ms' if is_number(ab) else '—' }}** | **{{ overlap ~
+              ' ms' if is_number(overlap) else '—' }}** | **{{ total ~ ' ms' if
+              is_number(total) else '—' }}** |
+
+
+              {% if not is_number(overlap) %}{{ 'Waiting for a counted passage
+              with debug on.' if is_state('switch.car_passage_debug','on') else
+              'Enable passage debug to capture overlap.' }}{% endif %}
+          - type: glance
+            columns: 3
+            state_color: true
+            entities:
+              - entity: sensor.msb_car_counter_enter_cars
+                name: Cars entering
+              - entity: binary_sensor.msb_car_counter_beam_1_state
+                name: Beam A
+              - entity: binary_sensor.msb_car_counter_beam_2_state
+                name: Beam B
+          - type: glance
+            columns: 2
+            show_icon: false
+            entities:
+              - entity: sensor.msb_car_counter_msb_car_counter_status_2
+                name: MQTT
+              - entity: sensor.msb_car_counter_msb_car_counter_alarm
+                name: Beam alarm
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: switch.car_passage_debug
+                name: Passage debug
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: switch.car_passage_debug
+                state: 'on'
+            card:
+              type: markdown
+              title: Entrance passage diagnostics
+              content: >-
+                {% set e = 'sensor.car_last_passage' %}
+
+                {% set kind = state_attr(e, 'kind') %}
+
+                {% if states(e) in ['unknown', 'unavailable'] or kind in [none,
+                'SESSION'] %}
+
+                Waiting for a passage.
+
+                {% else %}
+
+                **{{ state_attr(e, 'decision') }} · {{ state_attr(e, 'reason')
+                }}**
+
+                · Event {{ state_attr(e, 'event') }} ({{ kind }})
+
+
+                Count **{{ state_attr(e, 'before') }} → {{ state_attr(e,
+                'after') }}** · {{ state_attr(e, 'order') }}
+
+
+                {{ state_attr(e, 'startLocal') }} → {{ state_attr(e, 'endLocal')
+                }}
+
+
+                | Beam timing | ms |
+
+                |---|---:|
+
+                | A blocked | {{ state_attr(e, 'aMs') }} |
+
+                | B blocked | {{ state_attr(e, 'bMs') }} |
+
+                | Both blocked, total | {{ state_attr(e, 'overlapMs') }} |
+
+                | Both blocked, longest stretch | {{ state_attr(e,
+                'maxOverlapMs') }} |
+
+                | Minimum activation from A | {{ state_attr(e, 'beamMinMs') }} |
+
+                | Car detect delay from A | {{ state_attr(e, 'detectMs') }} |
+
+
+                {% if kind == 'BLOCKED' %}Still waiting for this passage to
+                clear.{% endif %}
+
+                {% endif %}
+      - type: grid
+        background:
+          color: blue
+          opacity: 15
+        cards:
+          - type: heading
+            heading: Exit · Front Gate
+            heading_style: title
+          - type: custom:webrtc-camera
+            entity: camera.front_gate_media_profile2
+            grid_options:
+              columns: full
+          - type: markdown
+            content: >-
+              {% set t =
+              states('sensor.msb_gate_accepted_exit_timing').split(',') %}
+
+              | A → B | Both broken | Total pass |
+
+              |:---:|:---:|:---:|
+
+              | {{ t[0] ~ ' ms' if t | length == 3 else '—' }} | {{ t[1] ~ ' ms'
+              if t | length == 3 else '—' }} | {{ t[2] ~ ' ms' if t | length ==
+              3 else '—' }} |
+
+
+              Last accepted Gate exit.
+          - type: glance
+            columns: 3
+            state_color: true
+            entities:
+              - entity: sensor.msb_gate_counter_exit_cars
+                name: Cars exiting
+              - entity: binary_sensor.msb_gate_counter_gate_exit_beam_a
+                name: Beam A
+              - entity: binary_sensor.msb_gate_counter_gate_exit_beam_b
+                name: Beam B
+          - type: glance
+            columns: 2
+            show_icon: false
+            entities:
+              - entity: sensor.msb_gate_counter_msb_gate_counter_status_2
+                name: MQTT
+              - entity: sensor.msb_gate_counter_msb_gate_counter_alarm
+                name: Beam alarm
+      - type: grid
+        cards:
+          - type: heading
+            heading: Park traffic
+            heading_style: title
+          - type: clock
+            clock_size: medium
+            show_seconds: true
+            time_zone: America/Chicago
+            grid_options:
+              columns: 6
+          - type: markdown
+            content: >-
+              {% set cars = states('sensor.msb_in_park_cars_canonical') %}
+
+              ## {{ cars ~ ' cars in park' if is_number(cars) else 'Occupancy
+              unavailable' }}
+
+
+              Gate sample **{{ states('sensor.msb_gate_occupancy_sample_time')
+              }}**
+            grid_options:
+              columns: 6
+          - type: glance
+            columns: 3
+            show_icon: false
+            entities:
+              - entity: sensor.msb_enter_rate_cars_min
+                name: In / min
+              - entity: sensor.msb_exit_rate_cars_min
+                name: Out / min
+              - entity: sensor.msb_travel_time_estimate_min
+                name: Park trip model
+          - type: markdown
+            content: >-
+              {% set cars = states('sensor.msb_in_park_cars_canonical') |
+              int(none) %}
+
+              {% set rate = states('sensor.msb_exit_rate_cars_min') |
+              float(none) %}
+
+              {% if is_state('binary_sensor.msb_show_open','off') %}
+
+              Park trip estimate is off while the show is closed.
+
+              {% elif cars is none or cars < 0 %}
+
+              **Park trip unreliable** · Missing or negative Gate balance.
+
+              {% elif not
+              is_state('binary_sensor.msb_gatecounter_analytics_active','on') or
+              rate is none %}
+
+              Waiting for Gate analytics and an exit rate.
+
+              {% elif cars < 80 %}
+
+              **Low-load assumption** · The model assigns 15 min below 80 cars.
+
+              {% elif rate < 0.5 %}
+
+              **Low-flow assumption** · The model assigns 45 min below 0.5
+              exits/min.
+
+              {% else %}
+
+              **{{ cars }} cars ÷ {{ rate }} exits/min = {{ (cars / rate) |
+              round(1) }} min**{% if cars / rate >= 60 %} · displayed at the 60
+              min ceiling{% elif cars / rate < 15 %} · displayed at the 15 min
+              floor{% endif %}.
+
+              {% endif %}
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: sensor.msb_traffic_status
+                name: Park traffic rating
+              - entity: sensor.msb_sign2_queue_wait_minutes
+                name: Sign 2 → entrance · experimental wait
+              - entity: input_boolean.lane_2_open
+                type: simple-entity
+                name: Lane 2
+              - entity: sensor.msb_kiosk_counter_alert
+                name: Counter alert
