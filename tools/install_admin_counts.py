@@ -25,17 +25,28 @@ def patch(config):
         tracked = reset_cards(source, title)
         additions = tracked[:next(i for i, card in enumerate(tracked) if card.get("title") == title)]
         index = next(i for i, card in enumerate(cards) if card.get("title") == title)
+        if role == "car":
+            # Keep the replacement warning on its own inputs, beside the edit.
+            labels = {item["entity"]: item["name"] for item in tracked[len(additions)]["entities"]}
+            for item in cards[index].get("entities", []):
+                if isinstance(item, dict) and item.get("entity") in labels:
+                    item["name"] = labels[item["entity"]]
         if cards[:index][-len(additions):] == additions:
             continue
         if role == "car":
-            # Upgrade the earlier single-column controls in place.
-            row = additions[-1]
-            old_note = {"type": "markdown", "content": "When entrance resets are enabled, editing the daily total immediately replaces it on the Car Counter. Use +1 below for a vehicle already in the park at reset."}
-            previous = [*additions[:-1], old_note, row["cards"][-1]]
-            if cards[:index][-len(previous):] == previous:
-                cards[index-len(previous):index] = additions
-                continue
-        if any(c.get("name") == "Add 1 live entry" for c in cards):
+            action = additions[-1]["cards"][-1]["tap_action"]
+            matches = [card for card in walk(cards[:index]) if card.get("tap_action") == action]
+            if matches:
+                # Preserve installed cameras and counters while upgrading either prior layout.
+                last = cards[index - 1]
+                if len(matches) == 1 and last.get("type") == "grid" and matches[0] in last["cards"]:
+                    cards[index - 1] = additions[-1]
+                    continue
+                if len(matches) == 1 and last == matches[0] and index >= 2 and cards[index-2].get("type") == "markdown":
+                    cards[index-2:index] = [additions[-1]]
+                    continue
+                raise ValueError("Could not identify the installed entrance correction row.")
+        if any(c.get("name") in ("Add 1 live entry", "+1 entry") for c in walk(cards)):
             raise ValueError("Existing correction button differs from the repository.")
         old_intro = f"Allows resetting of {role} counter counts and firmware timer variables for fine tuning."
         start = index - 1 if index and cards[index-1].get("content", "").strip() == old_intro else index
