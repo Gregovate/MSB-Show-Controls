@@ -64,11 +64,28 @@ def patch_dashboard(config, overview=False):
     return result
 
 
-def run(templates_only=False):
+def patch_balance(config):
+    # Use the operator's current dashboard and replace only the audit card text.
+    source = yaml.safe_load((ROOT / "ha/dashboard/overview.yaml").read_text(encoding="utf-8"))
+    result = deepcopy(config)
+    def balance_card(dashboard):
+        view, = [v for v in dashboard["views"] if v.get("path") == "car-count-audit"]
+        card, = [c for c in walk(view) if audit_kind(c) == "balance"]
+        return card
+    balance_card(result)["content"] = balance_card(source)["content"]
+    return result
+
+
+def run(templates_only=False, balance_only=False):
     import websocket
     auth = login()
     try:
         token = auth["access_token"]
+        if balance_only:
+            address = HA.replace("http:", "ws:") + "/api/websocket"
+            with closing(websocket.create_connection(address, timeout=30, suppress_origin=True)) as ws:
+                install(ws, token, patch_balance)
+            return
         request = Request(HA + "/api/config/core/check_config", data=b"{}",
                           headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
         with urlopen(request, timeout=90) as reply:
@@ -103,5 +120,7 @@ def run(templates_only=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--templates-only", action="store_true")
-    run(parser.parse_args().templates_only)
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--templates-only", action="store_true")
+    options.add_argument("--balance-only", action="store_true")
+    run(**vars(parser.parse_args()))

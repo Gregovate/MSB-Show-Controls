@@ -745,15 +745,23 @@ views:
             grid_options:
               columns: 6
           - type: markdown
-            content: >-
+            content: |
               {% set cars = states('sensor.msb_in_park_cars_canonical') %}
+              {% set entries = states('sensor.msb_car_counter_enter_cars') | int(none) %}
+              {% set exits = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+              {% if is_number(cars) %}
+              ## {{ cars }} cars in park
 
-              ## {{ cars ~ ' cars in park' if is_number(cars) else 'Occupancy
-              unavailable' }}
+              Gate sample **{{ states('sensor.msb_gate_occupancy_sample_time') }}**
+              {% elif entries is not none and exits is not none %}
+              ## {{ entries - exits }} estimated in park
 
+              Last reported totals: {{ entries }} entries − {{ exits }} exits. Freshness unconfirmed.
+              {% else %}
+              ## Occupancy unavailable
 
-              Gate sample **{{ states('sensor.msb_gate_occupancy_sample_time')
-              }}**
+              Waiting for {{ 'both counter totals' if entries is none and exits is none else ('entrance total' if entries is none else 'exit total') }}.
+              {% endif %}
             grid_options:
               columns: 6
           - type: glance
