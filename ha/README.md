@@ -91,3 +91,5 @@ if ($LASTEXITCODE -eq 0) {
 ```
 
 Check configuration and reload Automations before updating the dashboards. For Overview, copy `ha/dashboard/overview.yaml` to the Overview raw editor. For the separate Show Administration dashboard, use `ha/dashboard/show-administration.yaml`. The button targets the existing entity `automation.reset_enter_show_total`. Verify the reported value without applying a correction when the season total is already correct.
+
+The [current-season SD backup](../docs/counter-sd-backup.md) saves verified, dated ZIP files for both counters on Home Assistant. The runbook includes the park installer and manual laptop commands.

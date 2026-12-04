@@ -1,0 +1,3 @@
+run:
+  name: Back up the counter SD files
+  description: Captures last night's current-season files during the quiet window. Outside it, checks the archives already on the Home Assistant host.
