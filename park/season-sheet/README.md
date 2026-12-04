@@ -1,5 +1,7 @@
 # Volunteer Trailer sheet reporting from Home Assistant
 
+The [season food reader and Goal Grocery Cart reminders](../../docs/season-food.md) reuse this integration and its credentials.
+
 The Home Assistant automation watches the Car device's ShowSummary MQTT date,
 then reads the Car Counter's own seasonal /ShowSummaryBuckets.csv from its
 private LAN IP. The firmware publishes its cumulative MQTT summary only after
@@ -29,7 +31,7 @@ successfully writing both sheet archives. Cash and sheet-form access are indepen
 Park Data 2026 G–K hold sheet entries for the four hours ending at 6, 7, 8,
 and 9 PM, plus After9PM, including the closing allowance. For legacy sheets the importer
 recovers that last amount from DailyTotal minus the four period counts.
-It rejects cumulative CSVs and inconsistent new totals. Sheet column S should equal the Car sheet's
+It rejects cumulative CSVs and inconsistent new totals. Sheet column T should equal the Car sheet's
 DailyTotal for the same show date. A scheduled show and a confirmed zero
 are distinguished from a closed date, missing sheet, or unreported day.
 

@@ -16,11 +16,14 @@ source = pkg['automation'][0]['actions'][0]['data']['payload']
 messages = """{% set message_list = namespace(messages=[]) %}
 {% for i in range(1,18) %}
   {% set p = 'msb_signs_message_' ~ i ~ '_' %}
+  {% set line1 = states('input_text.' ~ p ~ 'line1') %}
+  {% set line2 = states('input_text.' ~ p ~ 'line2') %}
+  {% set needs_food = '{food_lbs}' in line1 or '{food_lbs}' in line2 or '{food_goal_pct}' in line1 or '{food_goal_pct}' in line2 %}
   {% set message_list.messages = message_list.messages + [{
-    'id': i, 'target': states('input_select.' ~ p ~ 'target'),
+    'id': i, 'target': 'Disabled' if needs_food and not food_valid else states('input_select.' ~ p ~ 'target'),
     'condition': states('input_select.' ~ p ~ 'condition'),
     'color_mode': states('input_select.' ~ p ~ 'color_mode'),
-    'line1': states('input_text.' ~ p ~ 'line1'), 'line2': states('input_text.' ~ p ~ 'line2'),
+    'line1': food_line(line1), 'line2': food_line(line2),
     'background': states('input_text.' ~ p ~ 'background'),
     'text_color': states('input_text.' ~ p ~ 'text_color'),
     'order': states('input_number.' ~ p ~ 'order') | int(1),
@@ -58,6 +61,6 @@ for action in pkg['script']['msb_signs_load_operations']['sequence']:
 ids = pkg['automation'][0]['triggers'][2]['entity_id']
 valid_ids = {d+'.'+k for d in ['input_boolean','input_number','input_select','input_text','input_datetime'] for k in pkg[d]}
 ids[:] = [e for e in ids if not e.startswith(('input_boolean.msb_signs_', 'input_number.msb_signs_', 'input_select.msb_signs_', 'input_text.msb_signs_', 'input_datetime.msb_signs_')) or e in valid_ids]
-for e in sorted(valid_ids | {'sensor.msb_traffic_status','sensor.msb_car_counter_enter_cars','sensor.msb_car_counter_show_total_cars'}):
+for e in sorted(valid_ids | {'sensor.msb_season_food_total','sensor.msb_traffic_status','sensor.msb_car_counter_enter_cars','sensor.msb_car_counter_show_total_cars'}):
     if e not in ids: ids.append(e)
 p.write_text(yaml.safe_dump(pkg,sort_keys=False,allow_unicode=True,width=110))

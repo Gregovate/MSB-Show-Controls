@@ -37,7 +37,7 @@ Reviewed sources:
 | End/down dates | input_datetime.msb_show_end_date / msb_show_down_date |
 | Counter online guards | binary_sensor.msb_car_counter_online / msb_gate_counter_online |
 | Queue wait | sensor.msb_sign2_queue_wait_minutes, calculated in ha/packages/sign2_queue_wait.yaml |
-| Optional food pounds | HA sensor named by input_text.msb_signs_food_entity |
+| Season food pounds and goal percentage | [Verified daily Show Stats snapshot](season-food.md) in sensor.msb_season_food_total |
 
 Sign opening date stays separate from input_datetime.msb_show_start_date because Greg
 must not reset counter season totals while finishing pre-show sign testing. No sign
@@ -148,7 +148,7 @@ Overlay priority remains 150. MQTT base is msb/signs/bridge. Preserve local cred
 | 14 | EST WAIT TIME / x MIN | Highway ONLY, verified HA queue source |
 | 15 | ALREADY IN LINE? / YOU MAY ENTER | Explicit Clearing queue selection |
 | 16 | ENTRY CLOSES / effective end | Public operation; hidden when Clearing queue |
-| 17 | FOOD COLLECTED / x LBS | Optional valid HA source; disabled by default |
+| 17 | {food_lbs} LBS / {food_goal_pct}% OF GOAL | Both during Public operation, with a valid daily snapshot |
 
 Automatic on both signs shows ENTRY CLOSED / THANK YOU for the first 30 minutes
 from HA's effective admission cutoff (including the operating day's extension).

@@ -59,8 +59,18 @@
 {% set counters_online = car_online and gate_online %}
 {% set tonight = states('sensor.msb_car_counter_enter_cars') %}
 {% set season_count = states('sensor.msb_car_counter_show_total_cars') %}
-{% set food_entity = states('input_text.msb_signs_food_entity') %}
-{% set food = states(food_entity) if food_entity.startswith('sensor.') else 'unknown' %}
+{# Resolve both tokens from the same verified workbook read. The existing bridge
+   accepts ordinary message text and keeps its existing schema and stale guard. #}
+{% set food_entity = 'sensor.msb_season_food_total' %}
+{% set food = states(food_entity) %}
+{% set food_pct = state_attr(food_entity, 'goal_percent') %}
+{% set food_day = stamp.date() if stamp >= today_at('15:30:00') else stamp.date() - timedelta(days=1) %}
+{% set food_valid = is_number(food) and food | float >= 0 and is_number(food_pct)
+   and food_pct | float >= 0 and state_attr(food_entity, 'reporting_day') == food_day.isoformat()
+   and state_attr(food_entity, 'season') | string == season_end[:4] %}
+{% macro food_line(line) -%}
+  {{ line | replace('{food_lbs}', '{:,}'.format(food | int)) | replace('{food_goal_pct}', '%.1f' | format(food_pct)) if food_valid else line }}
+{%- endmacro %}
 {# A queue-wait entity must measure Sign 2 -> entry. Never substitute the
    existing msb_travel_time_estimate_min (time WITHIN the park). #}
 {% set wait_entity = 'sensor.msb_sign2_queue_wait_minutes' %}
@@ -82,7 +92,7 @@
   'traffic': traffic.replace('_',' ').upper(), 'traffic_key': traffic,
   'tonight': (tonight | int | string) if car_online and is_number(tonight) and tonight | float >= 0 else none,
   'season_total': (season_count | int | string) if car_online and is_number(season_count) and season_count | float >= 0 else none,
-  'food_lbs': (food | int | string) if is_number(food) and food | float >= 0 else none,
+  'food_lbs': (food | int | string) if food_valid else none,
   'wait_minutes': (wait | float | round(0,'ceil') | int | string) if admitting and counters_online and is_number(wait) and wait | float >= 0 and wait_entity != 'sensor.msb_travel_time_estimate_min' else none,
   'wait_status': 'Missing HA queue-wait source' if not wait_entity.startswith('sensor.') else 'Wrong source: in-park travel time' if wait_entity == 'sensor.msb_travel_time_estimate_min' else 'Counter offline' if not counters_online else 'HA queue wait unavailable' if not is_number(wait) or wait | float < 0 else 'HA queue wait ready',
   'closing_time': ns.end.strftime('%I:%M %p').lstrip('0') if valid else 'Unavailable',

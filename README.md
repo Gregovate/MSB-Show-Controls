@@ -1,10 +1,11 @@
 # MSB Show Controls
 
-Home Assistant coordinates the Making Spirits Bright entrance and exit counters, show equipment and two roadside signs. The show PC runs the Light-O-Rama schedule. The maintained installation files live together under [ha/](ha/README.md).
+Home Assistant coordinates the Making Spirits Bright entrance and exit counters, show equipment and two roadside signs. The show PC runs the Light-O-Rama schedule. This repository owns HA scheduling, traffic, signs, food and monetary-donation integrations, dashboards, deployment scripts, tests and operating documentation. The maintained installation files live together under [ha/](ha/README.md).
 
 | Task | Start here |
 | --- | --- |
 | Install or update park HA from either computer | [Install file map](ha/README.md) and [warm-up update](docs/warmup-extension.md) |
+| Maintain season food totals, cart emails or sign slot 17 | [Season food and Goal Grocery Cart](docs/season-food.md) |
 | Run a show night, extend admission or resolve a sign problem | [Park captain runbook](docs/operator_runbook.md) |
 | Understand which clock controls which device | [System overview](docs/overview.md) and [show windows](docs/show_times_and_windows.md) |
 | Install or verify the live Car Count Audit screen | [Audit dashboard installation and checks](ha/README.md#car-count-audit) |

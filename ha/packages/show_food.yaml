@@ -1,0 +1,6 @@
+# Use the already installed msb_show_sheet component and its production credential.
+sensor:
+  - platform: msb_show_sheet
+    unique_id: msb_season_food_total
+    # For a new season in a separate workbook, set workbook_id to its Google Sheets ID.
+    # With multiple Google Mail accounts, set cart_email_action to the verified sending action.

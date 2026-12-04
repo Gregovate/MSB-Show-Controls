@@ -3,8 +3,8 @@
   "name": "MSB Show Stats",
   "codeowners": ["@Gregovate"],
   "documentation": "https://github.com/Gregovate/MSB-Show-Controls/tree/main/park/season-sheet",
-  "iot_class": "cloud_push",
+  "iot_class": "cloud_polling",
   "integration_type": "service",
   "requirements": ["gspread==6.2.1"],
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

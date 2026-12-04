@@ -107,7 +107,8 @@ views:
     entities:
     - sensor.msb_sign2_queue_wait_minutes
     - sensor.msb_effective_entry_closing_time
-    - input_text.msb_signs_food_entity
+    - entity: sensor.msb_season_food_total
+      name: Season food collected
     card_mod:
       style: 'ha-card { background: #251f31; border-left: 5px solid #aa91d4; color:
         #f1f5f9; }'

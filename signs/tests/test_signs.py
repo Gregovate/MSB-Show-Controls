@@ -44,21 +44,23 @@ def state_fixture():
   'sensor.msb_sign2_queue_wait_minutes':'12.1'})
  return state
 
-def payload(state,when='2026-11-27T18:00:00'):
+def payload(state,when='2026-11-27T18:00:00',attrs=None):
  stamp=datetime.fromisoformat(when).replace(tzinfo=ZONE)
  def asdt(value):
   try:return datetime.fromisoformat(value)
   except (ValueError,TypeError):return None
  def timestamp(value,default=0):
   try:
-   dt=asdt(value);return dt.replace(tzinfo=ZONE).timestamp() if dt.tzinfo is None else dt.timestamp()
+   dt=asdt(value)
+   if dt is None:return default
+   return dt.replace(tzinfo=ZONE).timestamp() if dt.tzinfo is None else dt.timestamp()
   except (ValueError,TypeError):return default
  env=Environment();env.filters['to_json']=json.dumps
  env.globals.update(states=lambda e:state.get(e,'unknown'),is_state=lambda e,v:state.get(e)==v,
   is_number=number,now=lambda:stamp,timedelta=timedelta,
   today_at=lambda t:datetime.combine(stamp.date(),datetime.strptime(t,'%H:%M:%S').time(),ZONE),
   as_timestamp=timestamp,as_datetime=asdt,has_value=lambda e:state.get(e,'unknown') not in ['unknown','unavailable',''])
- attrs={}
+ attrs=dict(attrs or {})
  env.globals['state_attr']=lambda e,k:attrs.get(e,{}).get(k)
  clock=next(s for g in ANALYTICS['template'] for s in g.get('sensor',[]) if s.get('unique_id')=='msb_effective_entry_closing_time')
  state['sensor.msb_effective_entry_closing_time']=env.from_string(clock['state']).render().strip()
