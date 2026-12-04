@@ -76,15 +76,25 @@ def patch_balance(config):
     return result
 
 
-def run(templates_only=False, balance_only=False):
+def patch_badges(config):
+    source = yaml.safe_load((ROOT / "ha/dashboard/overview.yaml").read_text(encoding="utf-8"))
+    result = deepcopy(config)
+    # Replace just the audit badge row so the park's camera settings survive.
+    tracked_view, = (v for v in source["views"] if v.get("path") == "car-count-audit")
+    live_view, = (v for v in result["views"] if v.get("path") == "car-count-audit")
+    live_view["badges"] = tracked_view["badges"]
+    return result
+
+
+def run(templates_only=False, balance_only=False, badges_only=False):
     import websocket
     auth = login()
     try:
         token = auth["access_token"]
-        if balance_only:
+        if balance_only or badges_only:
             address = HA.replace("http:", "ws:") + "/api/websocket"
             with closing(websocket.create_connection(address, timeout=30, suppress_origin=True)) as ws:
-                install(ws, token, patch_balance)
+                install(ws, token, patch_badges if badges_only else patch_balance)
             return
         request = Request(HA + "/api/config/core/check_config", data=b"{}",
                           headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
@@ -123,4 +133,5 @@ if __name__ == "__main__":
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--templates-only", action="store_true")
     options.add_argument("--balance-only", action="store_true")
+    options.add_argument("--badges-only", action="store_true")
     run(**vars(parser.parse_args()))

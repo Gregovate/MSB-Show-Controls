@@ -546,24 +546,12 @@ views:
     max_columns: 3
     badges:
       - type: entity
-        entity: binary_sensor.msb_show_open
-        name: Show
-        show_name: true
-      - type: entity
-        entity: sensor.msb_enter_total_display
-        name: Kiosk entries
-        show_name: true
-      - type: entity
         entity: sensor.msb_car_counter_enter_cars
-        name: Live entries
+        name: Entries
         show_name: true
       - type: entity
         entity: sensor.msb_gate_counter_exit_cars
         name: Exits
-        show_name: true
-      - type: entity
-        entity: sensor.msb_show_total_display
-        name: Season total
         show_name: true
     sections:
       - type: grid

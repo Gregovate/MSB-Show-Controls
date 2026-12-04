@@ -1,5 +1,9 @@
 # Run during maintenance from the reviewed Show Controls checkout.
-param([switch]$TemplatesOnly)
+[CmdletBinding(DefaultParameterSetName='Templates')]
+param(
+    [Parameter(ParameterSetName='Templates')][switch]$TemplatesOnly,
+    [Parameter(ParameterSetName='Badges')][switch]$BadgesOnly
+)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $repo '.venv\Scripts\python.exe'
@@ -8,6 +12,11 @@ if (-not (Test-Path $python)) { $python = 'python' }
 if ($LASTEXITCODE -ne 0) {
     & $python -m pip install PyYAML websocket-client
     if ($LASTEXITCODE -ne 0) { throw 'Could not install dashboard dependencies.' }
+}
+if ($BadgesOnly) {
+    & $python (Join-Path $PSScriptRoot 'install_nightly_traffic.py') --badges-only
+    if ($LASTEXITCODE -ne 0) { throw 'Audit badge update failed. See the error above.' }
+    return
 }
 $source = Join-Path $repo 'ha\packages\traffic_analytics.yaml'
 $target = '\\192.168.3.20\config\packages\traffic_analytics.yaml'

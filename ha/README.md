@@ -51,6 +51,8 @@ Use a dedicated non-admin HA account with display name **Park Captain Tablet**. 
 
 ### Car Count Audit
 
+In Overview → Car Count Audit, **Entries** shows the Car Counter's live entry total and **Exits** shows the Gate Counter's live exit total. From this checkout on the park network, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-NightlyTraffic.ps1 -BadgesOnly` to install just the two-badge row. The installer opens the HA login, backs up Overview before saving, and reads the dashboard back to verify it. Refresh the audit view afterward.
+
 For the existing Overview audit view, pull `main` and run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-AuditWarningUpdate.ps1` from the repo root to remove the Gate comparison warning. It opens the park HA login in your browser, backs up Overview under your Windows user folder before saving, and verifies the dashboard after the update. Refresh Overview afterward. This dashboard-only update needs no HA restart.
 
 Make dashboard and MQTT configuration changes in Show Controls. Include any new entities, their dashboard consumers, and installation steps in the same change. Identify existing live dependencies explicitly. Record a change as installed only after the operator verifies it on park HA. Firmware behavior and MQTT contracts belong in the respective Car and Gate repositories.
