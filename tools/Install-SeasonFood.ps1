@@ -6,6 +6,8 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'UndoFiles')][string]$RestoreFiles,
     [Parameter(Mandatory, ParameterSetName = 'UndoSlot')][string]$RestoreSlot17,
     [Parameter(ParameterSetName = 'Audit')]
+    [Parameter(ParameterSetName = 'Install')][switch]$ReminderOnly,
+    [Parameter(ParameterSetName = 'Audit')]
     [Parameter(ParameterSetName = 'Install')]
     [Parameter(ParameterSetName = 'UndoFiles')][string]$ConfigPath
 )
@@ -26,6 +28,7 @@ if ($UpdateSlot17 -or $RestoreSlot17) {
     $script = Join-Path $PSScriptRoot 'install_season_food.py'
     $arguments = @()
     if ($ConfigPath) { $arguments += @('--config', $ConfigPath) }
+    if ($ReminderOnly) { $arguments += '--reminder-only' }
     if ($Apply) { $arguments += '--apply' }
     if ($RestoreFiles) { $arguments += @('--restore', $RestoreFiles) }
 }

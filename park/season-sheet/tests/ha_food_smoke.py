@@ -107,6 +107,8 @@ async def check():
                 await hass.async_block_till_done()
                 old_cart = [msg for change, key, msg in notices if key == "msb_goal_grocery_cart_2026"]
                 assert old_cart and all("approaching the 10% milestone" in msg for msg in old_cart), notices
+                instruction = 'in both the main show and the warmup show to "2020 GOAL Sign 10%.loredit"'
+                assert all(instruction in msg for msg in old_cart)
                 failed = [change for change, key, _ in notices if key == sensor.UID]
                 assert failed == ["added", "removed"], notices
                 assert any(key == "msb_goal_grocery_cart_2027" for _, key, _ in notices)
@@ -122,6 +124,22 @@ async def check():
                 assert len(captured) == 1, captured
                 assert captured[0]["target"] == ["Programmers@sheboyganlights.org"]
                 assert captured[0]["title"] == "Change Goal sign to 10 %"
+                assert instruction in captured[0]["message"] and "4:30 PM" in captured[0]["message"]
+                # The previous night's accepted milestone must survive the software update.
+                restored.record = await entity.store.async_load()
+                restored.email_action = entity.email_action
+                await restored.refresh(None)
+                assert len(captured) == 1
+
+                # Even a single large daily jump can only request a sequence that exists.
+                clock = clock.replace(day=5)
+                request.side_effect = lambda *args: {
+                    **fake_read(*args), "park_lbs": 114970, "total_lbs": 115000, "goal_percent": 115.0}
+                await tick(clock)
+                await tick(clock)
+                assert [m["title"] for m in captured] == ["Change Goal sign to 10 %", "Change Goal sign to 100 %"]
+                assert '"2020 GOAL Sign 100%.loredit"' in captured[-1]["message"]
+                assert hass.states.get(eid).attributes["goal_percent"] == 115.0
                 remove_listener()
                 print("Passed HA registration, sign text, 3:30 PM read, frozen night, cache restore, five-minute retry, notifications and rollover.")
             finally:

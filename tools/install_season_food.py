@@ -11,7 +11,10 @@ SOURCE = Path(__file__).resolve().parents[1] / "ha"
 COMPONENT = "custom_components/msb_show_sheet/"
 CAR = COMPONENT + "car_sheet.py"
 SIGNS = "packages/signs.yaml"
-FILES = (CAR, COMPONENT + "manifest.json", COMPONENT + "food.py", COMPONENT + "sensor.py", "packages/show_food.yaml", SIGNS)
+SENSOR = COMPONENT + "sensor.py"
+# The installed food platform from b57a455. Match across Git's Windows line endings.
+FIRST_FOOD_SENSOR = "e162e1d21d4151ce4662ad065af886a905595dbb4362593f09f19e4c2dc8c1bd"
+FILES = (CAR, COMPONENT + "manifest.json", COMPONENT + "food.py", SENSOR, "packages/show_food.yaml", SIGNS)
 # Normalized hashes of the reviewed main sources and the working OAuth uploader.
 BASE = {COMPONENT + "manifest.json": "ae668648f00f7da5a40b47a973399bd5e3c5a388022436774b9695326e167f12",
         CAR: "7171b4e40a688e0b27debf2b0a21f395a21ec5b01c7df8978043a67a377f986b",
@@ -41,7 +44,7 @@ def check_registry(config):
                 raise ValueError(f"Resolve the existing food entity registry entry {eid} before installing")
 
 
-def plan(config):
+def check_food_setup(config):
     check_registry(config)
     if not (config / COMPONENT / "__init__.py").is_file():
         raise ValueError("Existing msb_show_sheet installation not found")
@@ -52,15 +55,22 @@ def plan(config):
         if path.suffix.lower() in (".yml", ".yaml") and path != config / "packages/show_food.yaml":
             if re.search(r"(?m)^\s*-?\s*platform:\s*['\"]?msb_show_sheet\b", path.read_text(encoding="utf-8-sig")):
                 raise ValueError(f"Food platform already configured in {path}")
+
+
+def plan(config, reminder_only=False):
+    if not reminder_only:
+        check_food_setup(config)
     changes = {}
-    for rel in FILES:
+    for rel in ((SENSOR,) if reminder_only else FILES):
         old, new = read(config / rel), (SOURCE / rel).read_bytes()
         current = digest(old)
+        if reminder_only and old is None:
+            raise ValueError("Reminder-only upgrade requires the installed season food sensor")
         if current == digest(new):
             print("Current:", rel)
         elif rel == CAR and current == OAUTH_CAR:
             print("Keeping verified Workspace OAuth uploader:", rel)
-        elif current != BASE.get(rel):
+        elif current != BASE.get(rel) and not (rel == SENSOR and current == FIRST_FOOD_SENSOR):
             raise ValueError(f"Installed file differs from reviewed source: {rel}. Reconcile the live copy first.")
         else:
             print("Would install:", rel)
@@ -134,14 +144,18 @@ def install(config, changes):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path(r"\\192.168.3.20\config"))
+    parser.add_argument("--reminder-only", action="store_true",
+                        help="Audit or update only the already-installed food sensor")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--apply", action="store_true")
     action.add_argument("--restore", type=Path, metavar="BACKUP")
     args = parser.parse_args()
     if args.restore:
+        if args.reminder_only:
+            parser.error("--restore uses the files listed in the backup")
         restore(args.config, args.restore)
     else:
-        changes = plan(args.config)
+        changes = plan(args.config, reminder_only=args.reminder_only)
         if args.apply:
             install(args.config, changes)
         else:

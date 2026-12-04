@@ -21,7 +21,7 @@ The reader selects the unique Season History row for the configured park season.
 - At **3:30 PM America/Chicago**, read the existing production workbook once through `msb_show_sheet`. Last night's submissions and any corrections present by 3:30 feed tonight's snapshot. All dashboards can use `sensor.msb_season_food_total` and its `park_lbs`, `additional_lbs`, `goal_lbs`, `goal_percent`, `park_reports`, `season`, `reporting_day` and `verified_at` attributes. A later correction appears at the next daily read.
 - At the next 3:30 PM boundary the previous reading expires. Read or validation failure makes the sensor unavailable, skips dynamic food messages and posts **MSB food total unavailable** in Home Assistant Notifications. Retry every five minutes and clear the failure notice after recovery. Prior verified food stays available through midnight. A restart restores a current successful snapshot, or catches up on a missed read after 3:30. The reader uses HA's configured timezone.
 - At **9.5%, 19.5%, 29.5%** and subsequent ten-percent milestones, request the corresponding Goal Grocery Cart change. Compare unrounded pounds against the goal. A large one-day gain requests the highest applicable mark once. Repeated readings and restarts reuse the saved milestone. A new season or workbook starts a new set.
-- Send the milestone email to **Programmers@sheboyganlights.org** with the subject **Change Goal sign to 10 %**, substituting the applicable milestone. The body reports the verified pounds, goal and percentage and identifies the 4:30 PM show. A failed food read produces a panel alert only.
+- Send the milestone email to **Programmers@sheboyganlights.org** with the subject **Change Goal sign to 10 %**, substituting the applicable milestone. Before 4:30 PM, the programmers set the Goal Grocery Cart background animation in both the main show and the warmup show to the named sequence, for example `2020 GOAL Sign 10%.loredit`. The final sequence is `2020 GOAL Sign 100%.loredit`. The reminder also reports the actual pounds and percentage, including above goal. The HA panel uses the same instruction when email is pending. A failed food read produces a panel alert only.
 - The reader reuses the sole registered Google Mail notification action named for a sheboyganlights.org account. If sender selection is ambiguous, set `cart_email_action` to the verified Google Mail `notify.<sender>` action under the food platform in `packages/show_food.yaml`. Without a sender the cart request stays in HA Notifications. A provider error leaves a delivery-unconfirmed notice. Check the sending mailbox before manually resending. HA records the outgoing attempt to avoid duplicate group instructions. Group delivery requires verification at the park.
 - For the annual rollover, set the workbook ID in the food platform if a new workbook is used. Set the park season end through the normal Show Administration workflow. The annual workbook needs its matching Park Data tab and one Season History row. A mismatch or missing report suppresses numeric output. The food reader only reads Sheets and uses its own local HA cache.
 
@@ -47,6 +47,17 @@ Main reviewed at `c53d85b`. The `verify-car-upload` branch contains the Workspac
 ## Closing-fix status
 
 Commit [461ce71](https://github.com/Gregovate/MSB-Show-Controls/commit/461ce71) already supplies the two 30-minute phases, continuous ownership across phases, dated extensions, queue override, closures and season farewell. Greg read **0.3.3** from `sensor.msb_signs_version` on park HA. Older documents refer to 0.3.1 or the historical 0.3.2 preview upgrade. The read-only preflight compares the installed signs package with the reviewed version. The live package and physical cutoff/+30/+60 observations are still pending. During a normal close observe the two signs and releases at the expected times. The food update requires no bridge rebuild or change to admissions.
+
+## Upgrade the reminder on an installed food sensor
+
+From the updated food checkout, audit the existing sensor and then apply the one-file upgrade.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-SeasonFood.ps1 -ReminderOnly
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-SeasonFood.ps1 -ReminderOnly -Apply
+```
+
+The installer recognizes the released sensor, saves its original bytes on the laptop and prints the backup path. It stops on a missing or locally edited sensor. For rollback use `-RestoreFiles` with that backup directory. The existing food entity, its milestone history and slot 17 require no setup. Run **Check configuration** and restart HA Core during a maintenance window after the show and the normal vehicle upload. Quick Reload does not load updated Python code. At the next new milestone, verify the filename and both show names in the notification.
 
 ## Deployment after approval
 
@@ -103,3 +114,5 @@ node .\signs\tests\test_grid.cjs
 Use the dependencies listed in `signs/requirements-test.txt` and `signs/package.json`. The isolated runtime check uses an environment with HA Core 2026.11.1 and gspread 6.2.1 and runs `python park/season-sheet/tests/ha_food_smoke.py`.
 
 Main had 53 passes and two failures in 55 sign tests. The proposal had 56 passes and the same two failures in 58 sign tests. The failures are the travel-time availability assertion and the stored occupancy-band definition digest. All fifteen season-sheet/installer tests and the sign-grid JavaScript suite passed. No counter firmware or official statistics changes are part of the proposal.
+
+For the reminder update, all 17 season-sheet and installer tests passed. An isolated HA Core 2026.11.1 run checked the email and panel wording, reuse of the saved milestone and the final 100% sequence when food reaches 115% of goal. A PowerShell rehearsal upgraded the released sensor with Windows line endings and restored its original bytes from the backup.

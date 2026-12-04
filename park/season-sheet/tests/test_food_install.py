@@ -60,6 +60,34 @@ class InstallTests(unittest.TestCase):
             installer.plan(self.config)
         self.assertFalse((self.config / "packages/show_food.yaml").exists())
 
+    def test_reminder_upgrade_only_backs_up_and_restores_the_existing_sensor(self):
+        previous = b"reviewed release\r\n"
+        path = self.config / installer.SENSOR
+        path.write_bytes(previous)
+        # Local changes to unrelated files are outside the reminder-only upgrade.
+        signs = self.config / installer.SIGNS
+        signs.write_text("park sign configuration")
+        with patch.object(installer, "FIRST_FOOD_SENSOR", installer.digest(previous)):
+            changes = installer.plan(self.config, reminder_only=True)
+            self.assertEqual(set(changes), {installer.SENSOR})
+            self.assertEqual(path.read_bytes(), previous)
+            installer.install(self.config, changes)
+            self.assertEqual(installer.plan(self.config, reminder_only=True), {})
+            backup, = self.home.glob("MSB-food-before-*")
+            self.assertEqual(set(json.loads((backup / "manifest.json").read_text())), {installer.SENSOR})
+            installer.restore(self.config, backup)
+        self.assertEqual(path.read_bytes(), previous)
+        self.assertEqual(signs.read_text(), "park sign configuration")
+
+    def test_reminder_upgrade_refuses_missing_or_locally_edited_sensor(self):
+        with self.assertRaisesRegex(ValueError, "requires the installed"):
+            installer.plan(self.config, reminder_only=True)
+        path = self.config / installer.SENSOR
+        path.write_bytes(b"local edit")
+        with self.assertRaisesRegex(ValueError, "differs from reviewed"):
+            installer.plan(self.config, reminder_only=True)
+        self.assertEqual(path.read_bytes(), b"local edit")
+
     def test_rollback_preserves_subsequent_local_edit(self):
         installer.install(self.config, installer.plan(self.config))
         backup, = self.home.glob("MSB-food-before-*")

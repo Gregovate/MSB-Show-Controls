@@ -139,12 +139,14 @@ class SeasonFood(SensorEntity):
     async def cart_alert_if_due(self):
         snapshot = self.record["snapshot"]
         total, goal = snapshot["total_lbs"], snapshot["goal_lbs"]
-        mark = cart_milestone(total, goal)
+        # The LOR sequence library ends at 100%. The public food percentage can go higher.
+        mark = min(100, cart_milestone(total, goal))
         if mark <= self.record.get("cart_mail_accepted", 0):
             return
         status = "past or at" if total * 100 >= mark * goal else "approaching"
         subject = f"Change Goal sign to {mark} %"
-        message = (f"Please change the Goal Grocery Cart sign to {mark}% for the 4:30 PM show. "
+        message = (f"Before the 4:30 PM show, set the Goal Grocery Cart background animation "
+                   f'in both the main show and the warmup show to "2020 GOAL Sign {mark}%.loredit". '
                    f"The {self.record['day']} food collection total is {total:,} of {goal:,} lb "
                    f"({snapshot['goal_percent']:.1f}%). Food collection is {status} the {mark}% milestone.")
         panel_key = (self.record["season"], mark)
