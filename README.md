@@ -14,6 +14,8 @@ Home Assistant coordinates the Making Spirits Bright entrance and exit counters,
 | Maintain the bridge or verify a change | [Sign operating contract](docs/signs.md) and [validation](signs/VALIDATION.md) |
 | Determine what reaches the website | [Website publishing status](docs/website_publishing.md) |
 
+Keep Windows checkouts side by side under `C:\GitHub\<repository-name>` on the show PC and laptops. Set this as the destination for future clones. To move existing checkouts, close their VS Code windows and run [Move-GitHubRepositories.ps1](tools/Move-GitHubRepositories.ps1) from a PowerShell window outside the folders being moved. It checks both Windows Documents locations for `github` and `PlatformIO\Projects`, plus `source\repos` under the user profile. Use `-SourceRoot` for another checkout or parent folder, or `-WhatIf` to preview. The tool moves checkouts on the same drive and reports destination name collisions. Reopen each project from its new path.
+
 Use main at the same revision on the laptop and show PC. Check both with `git status --short --branch` and `git log -1 --oneline`. Pull committed updates with `git pull --ff-only`. Installation on park HA is a separate step.
 
 The Car Counter supplies entrance data and the Gate Counter supplies exit data. Both consume HA operating settings and report what they applied. Follow the [two-way MQTT interface](firmware-interface/expected_topics.md#follow-a-transaction-across-repositories) or go directly to the firmware MQTT contracts: [Car Counter](https://github.com/Gregovate/MSB-Car-Counter-2024/blob/main/docs/MQTT_Contract.md) · [Gate Counter](https://github.com/Gregovate/MSB-Gate-Counter-2025/blob/main/docs/MQTT_Contract.md).
