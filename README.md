@@ -6,6 +6,7 @@ Home Assistant coordinates the Making Spirits Bright entrance and exit counters,
 | --- | --- |
 | Install or update park HA from either computer | [Install file map](ha/README.md) and [warm-up update](docs/warmup-extension.md) |
 | Run a show night, extend admission or resolve a sign problem | [Park captain runbook](docs/operator_runbook.md) |
+| Restore show PC audio or check the 89.1 FM transmitter | [Broadcast radio settings](docs/fm_broadcast.md) |
 | Understand which clock controls which device | [System overview](docs/overview.md) and [show windows](docs/show_times_and_windows.md) |
 | Install or verify the live Car Count Audit screen | [Audit dashboard installation and checks](ha/README.md#car-count-audit) |
 | Diagnose counts or check an extension at the counter | [Traffic automations](ha/automations/traffic_automations.md) and [MQTT topics](firmware-interface/expected_topics.md) |

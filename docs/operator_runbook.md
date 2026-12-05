@@ -3,7 +3,7 @@
 | When | What to check or do |
 | --- | --- |
 | Before warm-up | Confirm the local date, radio ON time, gates-open time, nominal close and tonight’s extension. A 6 PM close from testing needs correction for a normal 9 PM night. Check Force Close and weather closure against the actual park decision. |
-| At 4:30 PM | On a scheduled night, verify radio, marquee and car-counter arches. With overlays enabled and slot 9 set to Both / Pre-show, look for GATES OPEN IN on both signs. Traffic resets follow the public opening anchor and configured counter offsets. |
+| At 4:30 PM | On a scheduled night, verify the [89.1 FM broadcast](fm_broadcast.md), marquee and car-counter arches. With overlays enabled and slot 9 set to Both / Pre-show, look for GATES OPEN IN on both signs. Traffic resets follow the public opening anchor and configured counter offsets. |
 | At 5 PM | Check public-open state, fresh bridge controls and operational rotation. Compare entrances and exits against the camera views. Departures naturally lag arrivals. |
 | Before extending | Use both highway camera views and in-park occupancy. Enter the extra minutes before cutoff, check the displayed entry deadline and adjust LOR separately. Confirm both counters report the extension and their effective end minutes. |
 | Clearing the line | Select Clearing queue while guests already in line may enter. The signs show ALREADY IN LINE? / YOU MAY ENTER. Select Closed when admission actually stops. |
