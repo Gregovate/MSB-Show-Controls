@@ -24,13 +24,14 @@ When verifying an extension, use the device acceptance procedure for each counte
 
 On Sunday, November 29, 2026, the kiosk showed both counters online and receiving heartbeats while Cars in park, Park Traffic and In-Park Travel were unavailable. At 7:27:12 PM Central, Car published 573 official and live entries. At 7:27:37 PM, Gate published 545 exits and a null balance. The two samples imply 28 cars, with 25 seconds between readings. The broker snapshot does not establish which entrance sample Gate accepted. Passage debug was off and is unnecessary for this check.
 
-**Required display behavior (fallback pending implementation and verification).** The kiosk and audit screen should share one occupancy value and show its source. Prefer a fresh Gate balance. If it is missing, use fresh official entries minus eligible exits for the same show date and their respective counting windows. Label the result **Calculated** and show both sample times and the Gate warning. During startup or a counter reset, verify the exit baseline before subtracting. If either input expires or belongs to another show, show the last known value with its age, or **Unknown** if none exists. Suspend dependent estimates until inputs recover. Resume the Gate source automatically on a valid fresh sample. Preserve a negative discrepancy for investigation. Keep original totals intact.
+Gate publishes the live signed entrance-minus-exit balance throughout the day. HA subtracts the live exit total from the live entrance total as either changes. Gate’s sample remains an independent check with the existing session and freshness requirements. On December 1 at 8:33:33 PM the dashboard showed 351 entries and 343 exits, but it displayed 7 for another 13 seconds. With the updated calculation that entrance immediately yields 8.
+
 
 | Replay before release | Passing result |
 | --- | --- |
 | Slow Sunday–Thursday with several minutes between cars | Fresh heartbeats keep an unchanged count current. A quiet road alone never makes occupancy expire. Zero departures in the rate window never produces a divide-by-zero trip estimate. |
 | Typical Friday/Saturday and a burst busier than opening weekend | Entries and exits can arrive close together or in either order. Both screens converge to the same balance after updates settle. Show fill and drain rates separately. |
-| November 29 sample, followed by Gate recovery | Both screens show 28 calculated, with source times, then return to Gate without a reset or manual switch. |
+| November 29 sample, followed by Gate recovery | Occupancy becomes available when the Gate freshness checks recover and both live totals are valid. |
 | Disconnect, stale retained sample, date rollover or delayed Gate reset | Preserve provenance and age. Never present yesterday’s exits, a stale value or an invented zero as live occupancy. |
 
 A count describes tracked vehicles inside the park. A queue to the bridge measures demand outside; a backup from the igloo to Candyland can delay guests even when the final stretch to the gate is clear. Compare trip predictions with timed drives from a named starting point. On November 28 the reported drive from food collection at 6:39 PM to exit took about 30 minutes, with roughly 150–157 cars reported inside. This is one field observation. The first two nights were typical busy nights, and higher-volume operation still needs verification.
@@ -50,3 +51,17 @@ At 129 cars the baseline is MODERATE. Compare the entry and exit rates in cars p
 ### Original show-night MQTT count flow
 
 In the 2025 show, every accepted entrance caused Car Counter to publish that night's running entrance total to Gate Counter over MQTT. Gate used the received value directly: **cars in park = latest nightly entrance total − Gate's nightly exit total**. Receiving the same entrance total twice therefore did not add a car. A Gate exit reduced the balance even during a lull at the entrance. Gate reported the resulting balance back to the system.
+
+
+### November 30 counter release
+
+From Show Controls run `tools/Prepare-NightlyCounters.ps1` on the show laptop to fetch both reviewed firmware branches and compile both ESP32 images. The script stops on a failed build and never uploads. Use your usual PlatformIO upload procedure on each device during the maintenance window. Run `tools/Install-NightlyTraffic.ps1` to back up and copy the analytics package and update the existing audit and kiosk cards. The installer uses your normal HA browser login. Restart Home Assistant after a successful configuration check.
+
+The three timings under the Gate camera come from one accepted exit. “Both broken” sums the intervals when both debounced beams were blocked. Gate's configured minimum applies to its B-duration acceptance check. The overlap is an observation for tuning, and publishing it changes no acceptance threshold.
+
+The kiosk and audit view retain the existing trip model. Fifteen minutes below 80 cars and 45 minutes at very low exit flow are model assumptions. External queue wait and in-park trip time are separate. No website or public trip-time slot is enabled by this release.
+
+During an open show Home Assistant posts one persistent notification if occupancy stays unavailable for two minutes. It clears the notification on recovery or show closure. A negative number remains visible for reconciliation. The notification diagnoses missing telemetry; the original entrance and exit totals remain available for the end-of-night audit.
+
+On the Car Count Audit screen the Central Time clock beside occupancy includes seconds.
+Admissions closing affects official reports independently of the live balance. The last exit updates occupancy directly.

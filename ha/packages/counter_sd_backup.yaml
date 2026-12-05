@@ -1,0 +1,13 @@
+msb_counter_backup: {}
+
+automation:
+  - id: msb_nightly_counter_sd_backups
+    alias: Traffic - Back up both counter SD cards
+    mode: single
+    triggers:
+      - trigger: time
+        at: ["00:45:00", "02:45:00", "05:15:00", "06:05:00"]
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: msb_counter_backup.run

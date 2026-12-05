@@ -1,0 +1,24 @@
+shell_command:
+  msb_backup_show_buckets: python3 /config/packages/backup_show_buckets.py
+
+automation:
+  - id: msb_backup_official_show_buckets
+    alias: Traffic - Back up official hourly buckets
+    mode: single
+    triggers:
+      - trigger: time
+        at: ["00:15:00", "03:15:00", "05:45:00"]
+    actions:
+      - action: shell_command.msb_backup_show_buckets
+        response_variable: result
+      - if: "{{ result.returncode != 0 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: msb_bucket_backup_failure
+              title: Traffic bucket backup incomplete
+              message: "{{ result.stderr }}"
+        else:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: msb_bucket_backup_failure

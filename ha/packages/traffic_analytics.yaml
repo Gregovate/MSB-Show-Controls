@@ -17,6 +17,15 @@ mqtt:
     unique_id: msb_gate_occupancy_session
     state_topic: msb/traffic/GateCounter/System/productionSession
 
+  - name: MSB Gate Entrance Stamp
+    unique_id: msb_gate_entrance_stamp
+    state_topic: msb/traffic/GateCounter/System/heartbeat
+    value_template: "{{ value_json.entranceStamp | default('legacy') }}"
+    expire_after: 120
+  - name: MSB Gate Accepted Exit Timing
+    unique_id: msb_gate_accepted_exit_timing
+    state_topic: msb/traffic/GateCounter/Sensors/lastExitTiming
+
 sensor:
 - platform: derivative
   name: MSB Enter Rate (cars/s)
@@ -202,33 +211,21 @@ template:
     unique_id: msb_in_park_cars_canonical
     availability: >-
       {% set clock = now() %}
-      {% set stamp = strptime(states('sensor.msb_gate_occupancy_sample_time'), '%Y-%m-%d %H:%M:%S', none) %}
-      {% set online = states('binary_sensor.msb_gate_counter_gate_counter_online') %}
-      {% if online == 'unknown' %}
-        {% set online = states('binary_sensor.msb_gate_counter_online') %}
-      {% endif %}
-      {% set raw = states('sensor.msb_gate_occupancy_raw') %}
-      {% set first = states('input_datetime.msb_signs_public_start_date') %}
-      {% set last = states('input_datetime.msb_show_end_date') %}
-      {% set down = states('input_datetime.msb_show_down_date') %}
-      {% set opening = states('input_datetime.msb_show_start_time') %}
-      {% set day = clock.strftime('%Y-%m-%d') %}
-      {{ is_state('binary_sensor.msb_show_open','on') and stamp is not none and stamp.date() == clock.date()
-         and online == 'on' and raw | regex_match('^-?[0-9]+$')
-         and -5 <= clock.timestamp() - stamp.replace(tzinfo=clock.tzinfo).timestamp() <= 120
-         and strptime(first, '%Y-%m-%d', none) is not none
-         and strptime(last, '%Y-%m-%d', none) is not none
-         and strptime(down, '%Y-%m-%d', none) is not none
-         and first <= day <= last and day != down
-         and strptime(opening, '%H:%M:%S', none) is not none
-         and stamp.strftime('%H:%M:%S') >= opening and clock.strftime('%H:%M:%S') >= opening
-         and states('sensor.msb_gate_occupancy_session') in ['READY','READY_FLASH_ONLY_CHECK_SESSION_CARD']
-         }}
+      {% set wall = clock.timestamp() + clock.utcoffset().total_seconds() %}
+      {% set entry = states('sensor.msb_gate_entrance_stamp') %}
+      {{ is_number(states('sensor.msb_gate_occupancy_diagnostic'))
+         and states('sensor.msb_car_counter_enter_cars') | regex_match('^[0-9]+$')
+         and states('sensor.msb_gate_counter_exit_cars') | regex_match('^[0-9]+$')
+         and entry | regex_match('^[0-9]+$') and -5 <= wall - entry | int <= 120
+         and states('sensor.msb_gate_occupancy_session') in ['READY','READY_FLASH_ONLY_CHECK_SESSION_CARD'] }}
     icon: mdi:car-multiple
     state_class: measurement
     unit_of_measurement: cars
-    # The diagnostic entity may be unavailable while the Gate still publishes valid samples.
-    state: "{{ states('sensor.msb_gate_occupancy_raw') | int(none) }}"
+    # Both operands are the live counters displayed at the top of the audit view.
+    state: >-
+      {% set entries = states('sensor.msb_car_counter_enter_cars') | int(none) %}
+      {% set exits = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+      {{ entries - exits if entries is not none and exits is not none else none }}
   - name: MSB Traffic Status
     unique_id: msb_traffic_status
     availability: "{{ is_state('binary_sensor.msb_show_open', 'off') or states('sensor.msb_in_park_cars_canonical') | float(-1) >= 0 }}"
@@ -396,3 +393,32 @@ template:
         \ %}\n {% if prev_start <= now() < prev_end + timedelta(minutes=[60, tail] | max) %}\n  {% set ns.start = prev_start\
         \ %}{% set ns.end = prev_end %}\n {% elif ext_day == ns.start.strftime('%Y%m%d') %}{% set ns.end = ns.end\
         \ + timedelta(minutes=ext) %}{% endif %}\n{% endif %}\n{{ ns.start.isoformat() if valid else none }}"
+
+# Surface a sustained failure during operation without paging on every MQTT update.
+automation:
+  - id: msb_traffic_balance_loss_report
+    alias: MSB traffic balance unavailable during show
+    triggers:
+      - trigger: template
+        value_template: >-
+          {{ is_state('binary_sensor.msb_show_open','on')
+             and not is_number(states('sensor.msb_in_park_cars_canonical')) }}
+        for: '00:02:00'
+        id: lost
+      - trigger: template
+        value_template: >-
+          {{ is_number(states('sensor.msb_in_park_cars_canonical'))
+             or is_state('binary_sensor.msb_show_open','off') }}
+        id: clear
+    actions:
+      - if: "{{ trigger.id == 'lost' }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              notification_id: msb_traffic_balance_loss
+              title: Park occupancy unavailable
+              message: Both occupancy sources have been unavailable for two minutes. Check the Car Count Audit view for current counts and counter health.
+        else:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: msb_traffic_balance_loss

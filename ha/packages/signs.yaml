@@ -1910,12 +1910,12 @@ script:
       target:
         entity_id: input_text.msb_signs_message_17_line1
       data:
-        value: FOOD COLLECTED
+        value: '{food_lbs} LBS'
     - action: input_text.set_value
       target:
         entity_id: input_text.msb_signs_message_17_line2
       data:
-        value: '{food_lbs} LBS'
+        value: '{food_goal_pct}% OF GOAL'
     - action: input_text.set_value
       target:
         entity_id: input_text.msb_signs_message_17_background
@@ -1930,7 +1930,7 @@ script:
       target:
         entity_id: input_select.msb_signs_message_17_target
       data:
-        option: Disabled
+        option: Both
     - action: input_select.select_option
       target:
         entity_id: input_select.msb_signs_message_17_condition
@@ -2165,6 +2165,7 @@ automation:
     - input_datetime.msb_signs_public_start_date
     - sensor.msb_car_counter_enter_cars
     - input_boolean.msb_signs_operations_configured
+    - sensor.msb_season_food_total
   - trigger: mqtt
     topic: msb/signs/bridge/availability
     payload: online
@@ -2224,11 +2225,18 @@ automation:
         \ = car_status == 'online' or (car_status == 'unknown' and is_state('binary_sensor.msb_car_counter_online','on'))\
         \ %}\n{% set gate_online = gate_status == 'online' or (gate_status == 'unknown' and is_state('binary_sensor.msb_gate_counter_online','on'))\
         \ %}\n{% set counters_online = car_online and gate_online %}\n{% set tonight = states('sensor.msb_car_counter_enter_cars')\
-        \ %}\n{% set season_count = states('sensor.msb_car_counter_show_total_cars') %}\n{% set food_entity = states('input_text.msb_signs_food_entity')\
-        \ %}\n{% set food = states(food_entity) if food_entity.startswith('sensor.') else 'unknown' %}\n{# A queue-wait\
-        \ entity must measure Sign 2 -> entry. Never substitute the\n   existing msb_travel_time_estimate_min (time\
-        \ WITHIN the park). #}\n{% set wait_entity = 'sensor.msb_sign2_queue_wait_minutes' %}\n{% set wait = states(wait_entity)\
-        \ if wait_entity.startswith('sensor.') else 'unknown' %}\n{% set expires = as_timestamp(states('input_datetime.msb_signs_promotion_expires'),\
+        \ %}\n{% set season_count = states('sensor.msb_car_counter_show_total_cars') %}\n{# Resolve both tokens\
+        \ from the same verified workbook read. The existing bridge\n   accepts ordinary message text and keeps\
+        \ its existing schema and stale guard. #}\n{% set food_entity = 'sensor.msb_season_food_total' %}\n{% set\
+        \ food = states(food_entity) %}\n{% set food_pct = state_attr(food_entity, 'goal_percent') %}\n{% set food_day\
+        \ = stamp.date() if stamp >= today_at('15:30:00') else stamp.date() - timedelta(days=1) %}\n{% set food_valid\
+        \ = is_number(food) and food | float >= 0 and is_number(food_pct)\n   and food_pct | float >= 0 and state_attr(food_entity,\
+        \ 'reporting_day') == food_day.isoformat()\n   and state_attr(food_entity, 'season') | string == season_end[:4]\
+        \ %}\n{% macro food_line(line) -%}\n  {{ line | replace('{food_lbs}', '{:,}'.format(food | int)) | replace('{food_goal_pct}',\
+        \ '%.1f' | format(food_pct)) if food_valid else line }}\n{%- endmacro %}\n{# A queue-wait entity must measure\
+        \ Sign 2 -> entry. Never substitute the\n   existing msb_travel_time_estimate_min (time WITHIN the park).\
+        \ #}\n{% set wait_entity = 'sensor.msb_sign2_queue_wait_minutes' %}\n{% set wait = states(wait_entity) if\
+        \ wait_entity.startswith('sensor.') else 'unknown' %}\n{% set expires = as_timestamp(states('input_datetime.msb_signs_promotion_expires'),\
         \ 0) %}\n{% set tomorrow = valid and (stamp.date() + timedelta(days=1)).isoformat() == opening %}\n{% set\
         \ opening_day = valid and day == opening %}\n{% set opening_time = ns.start.strftime('%I:%M %p').lstrip('0').replace(':00','')\
         \ if valid else 'Unavailable' %}\n{% set next_lines = ['THANK YOU','SEE YOU NEXT YEAR'] if next_day.isoformat()\
@@ -2246,23 +2254,25 @@ automation:
         \  'traffic': traffic.replace('_',' ').upper(), 'traffic_key': traffic,\n  'tonight': (tonight | int | string)\
         \ if car_online and is_number(tonight) and tonight | float >= 0 else none,\n  'season_total': (season_count\
         \ | int | string) if car_online and is_number(season_count) and season_count | float >= 0 else none,\n \
-        \ 'food_lbs': (food | int | string) if is_number(food) and food | float >= 0 else none,\n  'wait_minutes':\
-        \ (wait | float | round(0,'ceil') | int | string) if admitting and counters_online and is_number(wait) and\
-        \ wait | float >= 0 and wait_entity != 'sensor.msb_travel_time_estimate_min' else none,\n  'wait_status':\
-        \ 'Missing HA queue-wait source' if not wait_entity.startswith('sensor.') else 'Wrong source: in-park travel\
-        \ time' if wait_entity == 'sensor.msb_travel_time_estimate_min' else 'Counter offline' if not counters_online\
-        \ else 'HA queue wait unavailable' if not is_number(wait) or wait | float < 0 else 'HA queue wait ready',\n\
-        \  'closing_time': ns.end.strftime('%I:%M %p').lstrip('0') if valid else 'Unavailable',\n  'opening_time':\
-        \ opening_time, 'opening_announcement': announce,\n  'in_park': states('sensor.msb_in_park_cars_canonical'),\
-        \ 'show_total': season_count,\n  'schedule_status': 'Weather closure' if weather else 'Entry closed' if\
-        \ closed or (post_close and elapsed < 1800) else 'Next opening' if post_close else 'Clearing queue' if clearing\
-        \ else 'Force close — overlays suppressed' if force_close else 'Public show' if gates else 'Pre-show countdown'\
-        \ if warmup else 'Advertising' if preshow and ns.advertising else 'Outside sign schedule'\n} %}\n\n{% set\
-        \ message_list = namespace(messages=[]) %}\n{% for i in range(1,18) %}\n  {% set p = 'msb_signs_message_'\
-        \ ~ i ~ '_' %}\n  {% set message_list.messages = message_list.messages + [{\n    'id': i, 'target': states('input_select.'\
-        \ ~ p ~ 'target'),\n    'condition': states('input_select.' ~ p ~ 'condition'),\n    'color_mode': states('input_select.'\
-        \ ~ p ~ 'color_mode'),\n    'line1': states('input_text.' ~ p ~ 'line1'), 'line2': states('input_text.'\
-        \ ~ p ~ 'line2'),\n    'background': states('input_text.' ~ p ~ 'background'),\n    'text_color': states('input_text.'\
+        \ 'food_lbs': (food | int | string) if food_valid else none,\n  'wait_minutes': (wait | float | round(0,'ceil')\
+        \ | int | string) if admitting and counters_online and is_number(wait) and wait | float >= 0 and wait_entity\
+        \ != 'sensor.msb_travel_time_estimate_min' else none,\n  'wait_status': 'Missing HA queue-wait source' if\
+        \ not wait_entity.startswith('sensor.') else 'Wrong source: in-park travel time' if wait_entity == 'sensor.msb_travel_time_estimate_min'\
+        \ else 'Counter offline' if not counters_online else 'HA queue wait unavailable' if not is_number(wait)\
+        \ or wait | float < 0 else 'HA queue wait ready',\n  'closing_time': ns.end.strftime('%I:%M %p').lstrip('0')\
+        \ if valid else 'Unavailable',\n  'opening_time': opening_time, 'opening_announcement': announce,\n  'in_park':\
+        \ states('sensor.msb_in_park_cars_canonical'), 'show_total': season_count,\n  'schedule_status': 'Weather\
+        \ closure' if weather else 'Entry closed' if closed or (post_close and elapsed < 1800) else 'Next opening'\
+        \ if post_close else 'Clearing queue' if clearing else 'Force close — overlays suppressed' if force_close\
+        \ else 'Public show' if gates else 'Pre-show countdown' if warmup else 'Advertising' if preshow and ns.advertising\
+        \ else 'Outside sign schedule'\n} %}\n\n{% set message_list = namespace(messages=[]) %}\n{% for i in range(1,18)\
+        \ %}\n  {% set p = 'msb_signs_message_' ~ i ~ '_' %}\n  {% set line1 = states('input_text.' ~ p ~ 'line1')\
+        \ %}\n  {% set line2 = states('input_text.' ~ p ~ 'line2') %}\n  {% set needs_food = '{food_lbs}' in line1\
+        \ or '{food_lbs}' in line2 or '{food_goal_pct}' in line1 or '{food_goal_pct}' in line2 %}\n  {% set message_list.messages\
+        \ = message_list.messages + [{\n    'id': i, 'target': 'Disabled' if needs_food and not food_valid else\
+        \ states('input_select.' ~ p ~ 'target'),\n    'condition': states('input_select.' ~ p ~ 'condition'),\n\
+        \    'color_mode': states('input_select.' ~ p ~ 'color_mode'),\n    'line1': food_line(line1), 'line2':\
+        \ food_line(line2),\n    'background': states('input_text.' ~ p ~ 'background'),\n    'text_color': states('input_text.'\
         \ ~ p ~ 'text_color'),\n    'order': states('input_number.' ~ p ~ 'order') | int(1),\n    'seconds': states('input_number.'\
         \ ~ p ~ 'seconds') | int(0)\n  }] %}\n{% endfor %}\n{{ {\n  'schema': 3, 'sent_at': now().timestamp(),\n\
         \  'enabled': is_state('input_boolean.msb_signs_enabled','on'),\n  'gate_message_enabled': is_state('input_boolean.msb_signs_gate_message_enabled','on'),\n\

@@ -1,9 +1,10 @@
-# MSB Signs 0.3.1 — HA owns the operating calculations
+# Signs in MSB Show Controls
 
 Install files are maintained together in [ha/](../ha/README.md). This directory contains the sign tests, payload generator and upgrade instructions.
 Use this repository, not an older chat ZIP, for the package, grid, bridge and runbook.
 Prepared source is not a claim that park HA or the physical signs have been updated.
 
+- [Food totals and Goal Grocery Cart](../docs/season-food.md)
 - [Install and upgrade](UPGRADE.md)
 - [Source contract, operating rules and experimental wait model](../docs/signs.md)
 - [HA context template](tools/ha_context.jinja2)

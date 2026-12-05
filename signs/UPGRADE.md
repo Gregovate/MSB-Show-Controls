@@ -59,7 +59,7 @@ not measured 2025 calibration. See docs/signs.md for the exact formula and limit
 Run actual Sign-2-to-entry timing checks before relying on the public number. Counter
 outages, stalled loaded traffic or missing inputs suppress the message. No bridge-side
 fallback or in-park travel-time substitution exists.
-Optional food requires its valid source and enabling slot 17.
+For current food data and installed slot 17, use the [season food runbook](../docs/season-food.md).
 
 ## Extensions / admissions
 

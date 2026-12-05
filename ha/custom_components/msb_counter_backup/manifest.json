@@ -1,0 +1,11 @@
+{
+  "domain": "msb_counter_backup",
+  "name": "MSB Counter SD Backups",
+  "codeowners": ["@Gregovate"],
+  "dependencies": ["persistent_notification"],
+  "documentation": "https://github.com/Gregovate/MSB-Show-Controls/tree/review/counter-sd-backups/docs/counter-sd-backup.md",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "1.0.0"
+}
