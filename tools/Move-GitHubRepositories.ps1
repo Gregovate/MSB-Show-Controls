@@ -1,8 +1,10 @@
-# Move local checkouts without changing branches, the index, or the working tree.
+# Move MSB checkouts intact. Optionally bring the three show repositories to main.
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string[]]$SourceRoot,
-    [string]$DestinationRoot = 'C:\GitHub'
+    [string[]]$AdditionalSourceRoot,
+    [string]$DestinationRoot = 'C:\MSB-GitHub',
+    [switch]$SyncShowRepos
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,6 +21,64 @@ function Get-CheckoutRoot([string]$Path) {
     Get-FullPath $top
 }
 
+function Get-MsbRepositoryName($Folder) {
+    $origin = git -C $Folder.FullName config --get remote.origin.url
+    if ($LASTEXITCODE -gt 1) { throw "Cannot read the Git origin in $($Folder.FullName)." }
+    if ($origin) {
+        $name = (($origin.TrimEnd('/') -split '[/\\:]')[-1] -replace '\.git$', '')
+    } else {
+        $name = $Folder.Name
+    }
+    if ($name -match '^MSB[-_][a-z0-9][a-z0-9._-]*$') { return $name }
+}
+
+function Update-ShowCheckout([string]$Path, [string]$Name) {
+    $url = "https://github.com/Gregovate/$Name.git"
+    if (!(Test-Path -LiteralPath $Path)) {
+        git clone --branch main $url $Path
+        if ($LASTEXITCODE -ne 0) { throw "Could not clone $Name." }
+    } else {
+        if (((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or !(Test-Path -LiteralPath (Join-Path $Path '.git')) -or (Get-CheckoutRoot $Path) -ne $Path) {
+            throw "An existing folder is not a checkout of $Name."
+        }
+        $origin = git -C $Path config --get remote.origin.url
+        $expected = [regex]::Escape($Name)
+        if ($origin -notmatch "^(https://github\.com/|git@github\.com:|ssh://git@github\.com(:22)?/)Gregovate/${expected}(\.git)?/?$") {
+            throw "The origin does not match Gregovate/$Name. Check this folder."
+        }
+        $changes = @(git -C $Path status --porcelain=v1 --untracked-files=normal)
+        if ($LASTEXITCODE -ne 0 -or $changes.Count) { throw 'Review local changes with git status. Kept the current checkout.' }
+        foreach ($marker in 'MERGE_HEAD','CHERRY_PICK_HEAD','REVERT_HEAD','rebase-merge','rebase-apply','sequencer','BISECT_START') {
+            $statePath = git -C $Path rev-parse --git-path $marker
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the current Git operation.' }
+            if (![IO.Path]::IsPathRooted($statePath)) { $statePath = Join-Path $Path $statePath }
+            if (Test-Path -LiteralPath $statePath) { throw 'A Git operation is in progress. Kept the current checkout.' }
+        }
+        git -C $Path fetch origin refs/heads/main:refs/remotes/origin/main
+        if ($LASTEXITCODE -ne 0) { throw 'Could not fetch main from GitHub.' }
+        # Keep unmerged local work on its current branch, including detached commits.
+        git -C $Path merge-base --is-ancestor HEAD origin/main
+        if ($LASTEXITCODE -ne 0) { throw 'The current checkout has commits outside origin/main. Kept it for review.' }
+        git -C $Path show-ref --verify --quiet refs/heads/main
+        if ($LASTEXITCODE -eq 1) {
+            git -C $Path switch --no-overwrite-ignore --track -c main origin/main
+        } elseif ($LASTEXITCODE -eq 0) {
+            git -C $Path merge-base --is-ancestor main origin/main
+            if ($LASTEXITCODE -ne 0) { throw 'Local main has commits outside origin/main. Kept it for review.' }
+            git -C $Path switch --no-overwrite-ignore main
+        } else { throw 'Cannot inspect local main.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Git could not switch to main. See its message above.' }
+        git -C $Path merge --ff-only --no-overwrite-ignore origin/main
+        if ($LASTEXITCODE -ne 0) { throw 'Git could not fast-forward main.' }
+        git -C $Path branch --set-upstream-to=origin/main main
+        if ($LASTEXITCODE -ne 0) { throw 'Could not set the tracking branch.' }
+    }
+    $head = git -C $Path rev-parse HEAD
+    $upstream = git -C $Path rev-parse origin/main
+    if (!$head -or $LASTEXITCODE -ne 0 -or $head -ne $upstream) { throw 'Local HEAD and origin/main differ.' }
+    Write-Host ("CURRENT  {0}  main  {1}" -f $Name, $head.Substring(0, 7))
+}
+
 $destination = Get-FullPath $DestinationRoot
 if (!$PSBoundParameters.ContainsKey('SourceRoot')) {
     $documents = @([Environment]::GetFolderPath('MyDocuments'), (Join-Path $HOME 'Documents'))
@@ -27,17 +87,19 @@ if (!$PSBoundParameters.ContainsKey('SourceRoot')) {
         Join-Path $dir 'PlatformIO/Projects'
     })
     $SourceRoot += Join-Path $HOME 'source/repos'
+    $SourceRoot += 'C:\GitHub'
 }
 
+$roots = @($SourceRoot) + @($AdditionalSourceRoot)
+if (Test-Path -LiteralPath $destination -PathType Container) { $roots += $destination }
 # A source may be a single checkout or a parent holding several sibling checkouts.
 $seen = @{}
-$checkouts = @(foreach ($source in $SourceRoot) {
+$checkouts = @(foreach ($source in ($roots | Where-Object { $_ })) {
     if (!(Test-Path -LiteralPath $source -PathType Container)) {
         if ($PSBoundParameters.ContainsKey('SourceRoot')) { Write-Warning "Folder missing: $source" }
         continue
     }
     $parent = Get-Item -LiteralPath $source -Force
-    if ($parent.FullName -eq $destination) { continue }
     if (Test-Path -LiteralPath (Join-Path $parent.FullName '.git')) {
         $folders = @($parent)
     } else {
@@ -47,32 +109,35 @@ $checkouts = @(foreach ($source in $SourceRoot) {
         if ($folder.FullName -eq $destination -or $seen.ContainsKey($folder.FullName)) { continue }
         if (!(Test-Path -LiteralPath (Join-Path $folder.FullName '.git'))) { continue }
         $seen[$folder.FullName] = $true
-        $folder
+        $repoName = Get-MsbRepositoryName $folder
+        if (!$repoName) { continue }
+        # Keep the separate names of linked worktrees. Only the primary takes the repository name.
+        $targetName = $repoName
+        if (Test-Path -LiteralPath (Join-Path $folder.FullName '.git') -PathType Leaf) { $targetName = $folder.Name }
+        [pscustomobject]@{ Folder = $folder; Name = $targetName; Repository = $repoName }
     }
 })
 
-if (!$checkouts.Count) {
-    if (!(Test-Path -LiteralPath $destination) -and $PSCmdlet.ShouldProcess($destination, 'Create repository root')) {
-        [IO.Directory]::CreateDirectory($destination) | Out-Null
-    }
-    Write-Host "No checkouts to move from the selected folders. Destination: $destination"
-    return
+if (!(Test-Path -LiteralPath $destination) -and $PSCmdlet.ShouldProcess($destination, 'Create MSB repository root')) {
+    [IO.Directory]::CreateDirectory($destination) | Out-Null
 }
-
 $problems = 0
-foreach ($folder in $checkouts) {
+$blocked = @{}
+foreach ($checkout in $checkouts) {
+    $folder = $checkout.Folder
     $old = $folder.FullName
-    $new = Join-Path $destination $folder.Name
+    $new = Join-Path $destination $checkout.Name
     $moved = $false
     try {
+        if (@($checkouts | Where-Object Name -eq $checkout.Name).Count -gt 1) {
+            throw "Multiple checkouts would occupy '$new'. Both copies were kept."
+        }
+        if ($old -eq $new) { continue }
         if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) {
             throw "Source is a link. Use its physical checkout path."
         }
         if ($destination.StartsWith($old + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
             throw "Destination is inside the source checkout."
-        }
-        if (@($checkouts | Where-Object Name -eq $folder.Name).Count -gt 1) {
-            throw "Multiple source checkouts are named '$($folder.Name)'. Select the intended source with -SourceRoot."
         }
         if (Test-Path -LiteralPath $new) { throw "Destination already exists: $new. Both copies were kept." }
         if ([IO.Path]::GetPathRoot($old) -ne [IO.Path]::GetPathRoot($new)) {
@@ -118,8 +183,22 @@ foreach ($folder in $checkouts) {
         if ($LASTEXITCODE -ne 0) { throw "Git status failed at the new location." }
     } catch {
         $problems++
+        $blocked[$checkout.Repository] = $true
         $location = if ($moved) { $new } else { $old }
         Write-Warning "$location - $($_.Exception.Message)"
     }
+}
+if ($SyncShowRepos) {
+    foreach ($name in 'MSB-Show-Controls','MSB-Car-Counter-2024','MSB-Gate-Counter-2025') {
+        if ($blocked.ContainsKey($name)) { continue }
+        $path = Join-Path $destination $name
+        if (!$PSCmdlet.ShouldProcess($path, 'Clone if missing or fast-forward to origin/main')) { continue }
+        try { Update-ShowCheckout $path $name } catch {
+            $problems++
+            Write-Warning "$path - $($_.Exception.Message)"
+        }
+    }
+} elseif (!$checkouts.Count) {
+    Write-Host "No MSB checkouts to move from the selected folders. Destination: $destination"
 }
 if ($problems) { throw "$problems checkout(s) need attention. See the paths above." }

@@ -1,5 +1,5 @@
 # Build fetched commits in separate project folders. Keep each working checkout intact.
-param([string]$Projects = 'C:\GitHub')
+param([string]$Projects = 'C:\MSB-GitHub')
 $ErrorActionPreference = 'Stop'
 $pio = (Get-Command pio -ErrorAction SilentlyContinue).Source
 if (-not $pio) { $pio = Join-Path $HOME '.platformio\penv\Scripts\platformio.exe' }
