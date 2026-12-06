@@ -61,6 +61,8 @@ The three timings under the Gate camera come from one accepted exit. “Both bro
 
 The kiosk and audit view retain the existing trip model. Fifteen minutes below 80 cars and 45 minutes at very low exit flow are model assumptions. External queue wait and in-park trip time are separate. No website or public trip-time slot is enabled by this release.
 
+The separate [counter alarms](../ha/README.md#car-count-audit) notify Greg's selected phone, HA Notifications and the tablets of a missing heartbeat or an unconfirmed Gate opening reset. For the normal 17:10 reset the check compares the 17:09 count and verifies a fresh zero by 17:10:45. Review the named counter first. Use the captain’s lane observations while occupancy is uncertain. After closing, reconcile the two passage CSVs chronologically with the configured counting windows and a known starting balance. Use camera evidence for any interval without passage records. Corrections require separate approval.
+
 During an open show Home Assistant posts one persistent notification if occupancy stays unavailable for two minutes. It clears the notification on recovery or show closure. A negative number remains visible for reconciliation. The notification diagnoses missing telemetry; the original entrance and exit totals remain available for the end-of-night audit.
 
 On the Car Count Audit screen the Central Time clock beside occupancy includes seconds.

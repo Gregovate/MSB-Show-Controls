@@ -1,3 +1,10 @@
+# Set by the installer after Greg chooses his registered Companion App action.
+# Omitting an initial value preserves that selection across HA restarts.
+input_text:
+  msb_counter_alarm_phone:
+    name: MSB counter alarm phone action
+    max: 128
+
 # Shared by both tablets. Use the same five-minute window as the health cards.
 template:
   - sensor:
@@ -8,7 +15,8 @@ template:
           {% for key, label in [('car', 'Car Counter'), ('gate', 'Gate Counter')] %}
             {% set online = states('sensor.msb_' ~ key ~ '_counter_msb_' ~ key ~ '_counter_status_2') | lower %}
             {% set heartbeat = states('sensor.msb_' ~ key ~ '_counter_' ~ key ~ '_counter_heartbeat') %}
-            {% set stamp = as_timestamp(heartbeat, none) %}
+            {% set dt = as_datetime(heartbeat, none) %}
+            {% set stamp = (dt if dt.tzinfo else dt.replace(tzinfo=now().tzinfo)).timestamp() if dt else none %}
             {% if online == 'offline' %}
               {% set reason = 'offline' %}
             {% elif online != 'online' %}
@@ -24,7 +32,87 @@ template:
               {% set alerts.items = alerts.items + [label ~ ': ' ~ reason] %}
             {% endif %}
           {% endfor %}
+          {% set reset = states('sensor.msb_gate_reset_watch') %}
+          {% if reset in ['unknown', 'unavailable'] and is_state('binary_sensor.msb_show_season', 'on') %}
+            {% set alerts.items = alerts.items + ['Gate Counter: reset monitoring unavailable'] %}
+          {% elif reset in ['Unconfirmed', 'Schedule unavailable'] %}
+            {% set alerts.items = alerts.items + ['Gate Counter: ' ~
+                ('opening reset unconfirmed' if reset == 'Unconfirmed' else 'reset schedule unavailable')] %}
+          {% endif %}
           {{ alerts.items | join(' · ') or 'OK' }}
+
+  # Keep the evidence for this particular show opening across a reload. A
+  # retained undated ExitTotal of zero by itself cannot verify an opening reset.
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/15"
+        id: clock
+      - trigger: mqtt
+        topic: msb/traffic/GateCounter/System/heartbeat
+        id: heartbeat
+      - trigger: state
+        entity_id: sensor.msb_gate_counter_exit_cars
+        to: '0'
+        id: zero
+    actions:
+      - variables:
+          clock: "{{ as_timestamp(now()) | int }}"
+          start: "{{ states('input_datetime.msb_show_start_time') }}"
+          offset: "{{ states('input_number.gatecounter_start_offset_min') | int(none) }}"
+          season: "{{ states('binary_sensor.msb_show_season') }}"
+          closure: "{{ states('input_boolean.msb_show_force_close') }}"
+          down: "{{ states('input_datetime.msb_show_down_date') }}"
+          daily: "{{ states('sensor.msb_gate_counter_exit_cars') }}"
+          report: "{{ trigger.payload_json | default({}) if trigger.id == 'heartbeat' else {} }}"
+      - variables:
+          due: >-
+            {% if start is string and start | regex_match('^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$') and offset is not none %}
+              {{ as_timestamp(today_at(start[:5])) | int + offset * 60 }}
+            {% else %}0{% endif %}
+          sample: >-
+            {% set dt = strptime(report.now | default(''), '%Y-%m-%d %H:%M:%S', none) if report is mapping else none %}
+            {{ dt.replace(tzinfo=now().tzinfo).timestamp() | int if dt else 0 }}
+      - variables:
+          elapsed: "{{ clock - due }}"
+          same: "{{ due != 0 and state_attr('sensor.msb_gate_reset_watch', 'deadline_epoch') == due }}"
+          fresh: >-
+            {{ report is mapping and report.exit is defined and report.exit is integer
+               and report.exit >= 0 and 0 <= clock - sample <= 60 }}
+      - variables:
+          before: >-
+            {% if -60 <= elapsed < 0 %}{{ daily }}
+            {% elif same %}{{ state_attr('sensor.msb_gate_reset_watch', 'before_exits') }}
+            {% else %}unknown{% endif %}
+          edge: >-
+            {% if trigger.id == 'zero' and 0 <= elapsed < 60 and trigger.from_state is not none and trigger.from_state.state | int(-1) > 0
+                  and same and 0 <= clock - state_attr('sensor.msb_gate_reset_watch', 'last_sample_epoch') | int(0) <= 60 %}
+              {{ clock }}
+            {% elif same %}{{ state_attr('sensor.msb_gate_reset_watch', 'zero_epoch') | int(0) }}
+            {% else %}0{% endif %}
+      - variables:
+          confirmed: >-
+            {{ (same and is_state('sensor.msb_gate_reset_watch', 'Confirmed')) or
+               (fresh and sample >= due and
+                 ((sample < due + 60 and report.exit == 0 and daily | int(-1) == 0) or
+                  (edge > 0 and edge - 1 <= sample <= due + 120))) }}
+    sensor:
+      - name: MSB Gate Reset Watch
+        unique_id: msb_gate_reset_watch
+        state: >-
+          {% if season == 'off' or closure == 'on' or down == now().strftime('%Y-%m-%d') %}Not scheduled
+          {% elif season != 'on' or closure != 'off' or down in ['unknown','unavailable',''] or not due %}Schedule unavailable
+          {% elif confirmed %}Confirmed
+          {% elif elapsed >= 45 %}Unconfirmed
+          {% elif elapsed >= 0 %}Checking
+          {% else %}Waiting{% endif %}
+        attributes:
+          deadline_epoch: "{{ due }}"
+          before_exits: "{{ before }}"
+          zero_epoch: "{{ edge }}"
+          last_sample_epoch: >-
+            {% if fresh and -120 <= elapsed <= 120 %}{{ sample }}
+            {% elif same %}{{ state_attr('sensor.msb_gate_reset_watch', 'last_sample_epoch') | int(0) }}
+            {% else %}0{% endif %}
 
 # Send the same counter-specific warning to the HA notification panel even if
 # nobody has a tablet open. Recheck existing faults after startup or reload.
@@ -40,9 +128,22 @@ automation:
       - trigger: event
         event_type: automation_reloaded
     actions:
-      - delay: "00:00:30"
+      # Allow integrations to settle on startup without delaying an opening alarm.
+      - if: "{{ trigger.platform in ['homeassistant', 'event'] }}"
+        then:
+          - delay: "00:00:30"
       - variables:
           health: "{{ states('sensor.msb_kiosk_counter_alert') }}"
+          phone_action: "{{ states('input_text.msb_counter_alarm_phone') }}"
+      - variables:
+          detail: >-
+            {{ health if health not in ['unknown', 'unavailable', ''] else 'Counter monitoring unavailable' }}.
+            {% if is_state('sensor.msb_gate_reset_watch', 'Unconfirmed') %}
+              Expected Gate reset {{ as_datetime(state_attr('sensor.msb_gate_reset_watch', 'deadline_epoch')).astimezone(now().tzinfo).strftime('%H:%M') }}.
+              Exits one minute before reset {{ state_attr('sensor.msb_gate_reset_watch', 'before_exits') }}.
+              Latest reported exits {{ states('sensor.msb_gate_counter_exit_cars') }}.
+            {% endif %}
+            Use the cameras until live reporting is verified.
       - if:
           - condition: template
             value_template: "{{ health == 'OK' }}"
@@ -55,9 +156,13 @@ automation:
             data:
               notification_id: msb_counter_reporting_warning
               title: Park traffic counter reporting warning
-              message: >-
-                {{ health if health not in ['unknown', 'unavailable', '']
-                   else 'Counter heartbeat monitoring unavailable' }}.
-                Compare the affected counter’s local daily count with Car Count Audit.
-                Use the cameras while reporting is unavailable.
+              message: "{{ detail }}"
+          - if: "{{ phone_action.startswith('notify.mobile_app_') }}"
+            then:
+              - action: "{{ phone_action }}"
+                data:
+                  title: Park traffic counter alarm
+                  message: "{{ detail }}"
+                  data:
+                    tag: msb_counter_reporting_warning
     mode: restart

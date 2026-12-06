@@ -51,9 +51,19 @@ Use a dedicated non-admin HA account with display name **Park Captain Tablet**. 
 
 ### Car Count Audit
 
-The audit occupancy card uses the validated park balance. If reporting goes stale, the card shows **Occupancy unavailable**. The two count badges still display the last reported totals. The existing five-minute heartbeat check in `packages/kiosk_alerts.yaml` also creates a persistent notification naming the affected counter. If both counters report normally again, the notification clears. A fresh heartbeat checks reporting only.
+The audit occupancy card shows **Occupancy unavailable** when the park balance cannot be validated. The badges show the last reported totals. Use `python .\tools\install_nightly_traffic.py --balance-only` from the Show Controls checkout to apply just that card, with backup and readback.
 
-To install during maintenance, compare the tracked `ha/packages/kiosk_alerts.yaml` with `/config/packages/kiosk_alerts.yaml` and back up the park copy before merging the automation. Check configuration and reload Automations. The automation uses the already-installed `sensor.msb_kiosk_counter_alert`. From the Show Controls checkout, use the existing audit installer with `python .\tools\install_nightly_traffic.py --balance-only` to update the occupancy card. It backs up Overview and verifies the saved dashboard. Verify the local Gate daily count against the live exit badge after a real exit.
+**Counter alarms.** From the park laptop, pull Show Controls `main` and run:
+
+```powershell
+Set-Location C:\MSB-GitHub\MSB-Show-Controls
+git pull --ff-only origin main
+if ($LASTEXITCODE -eq 0) { python .\tools\install_counter_alarms.py }
+```
+
+Choose Greg's phone from the registered HA Companion App actions. The installer backs up the package, checks HA configuration, saves the selected phone in the HA helper, reloads input texts, templates and automations, verifies the running monitor and sends a labeled test push. Confirm receipt on the phone. A real warning appears on the audit view, both kiosks and in HA Notifications. An HA notification action accepting a message does not confirm handset delivery.
+
+Both counters have a five-minute heartbeat alarm, including before opening. On a scheduled show day HA samples the displayed Gate exits in the minute before public opening plus the configured Gate offset. At 45 seconds into the reset minute HA raises an independent warning if it has no fresh evidence of zero. The notice includes the saved pre-reset value and latest reported exits. A dated Gate heartbeat reporting zero alongside a zero exit badge confirms the observation. A brief positive-to-zero badge transition during the reset minute also counts when bracketed by fresh Gate heartbeats, so a subsequent car may already have raised the count. When HA cannot witness a qualifying zero, including installation after the deadline, the warning says **unconfirmed**. Later traffic cannot prove what happened at opening. The ordinary heartbeat alarm clears on recovery; the opening warning survives later positive reports. Home Assistant reads MQTT only for these checks.
 
 In Overview → Car Count Audit, **Entries** shows the Car Counter's live entry total and **Exits** shows the Gate Counter's live exit total. From this checkout on the park network, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-NightlyTraffic.ps1 -BadgesOnly` to install just the two-badge row. The installer opens the HA login, backs up Overview before saving, and reads the dashboard back to verify it. Refresh the audit view afterward.
 
