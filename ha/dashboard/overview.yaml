@@ -463,6 +463,7 @@ views:
           - type: heading
             heading: Device Health
             heading_style: title
+          - type: custom:msb-counter-recovery
           - type: entities
             title: Car Counter Firmware / Hello
             show_header_toggle: false

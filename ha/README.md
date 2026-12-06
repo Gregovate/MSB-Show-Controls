@@ -109,3 +109,16 @@ if ($LASTEXITCODE -eq 0) {
 Check configuration and reload Automations before updating the dashboards. For Overview, copy `ha/dashboard/overview.yaml` to the Overview raw editor. For the separate Show Administration dashboard, use `ha/dashboard/show-administration.yaml`. The button targets the existing entity `automation.reset_enter_show_total`. Verify the reported value without applying a correction when the season total is already correct.
 
 The [current-season SD backup](../docs/counter-sd-backup.md) saves verified, dated ZIP files for both counters on Home Assistant. The runbook includes the park installer and manual laptop commands.
+
+### Review a counter SD recovery
+
+On the park laptop, pull Show Controls main and run the installer from the repository root.
+
+```powershell
+git pull --ff-only origin main
+if ($LASTEXITCODE -eq 0) { powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-CounterRecovery.ps1 }
+```
+
+Sign in with the park HA administrator account. The installer copies one dashboard module to the config share, registers it and adds one card to the existing Show Administration Counts view. It also updates the same administration view on Overview when present. It backs up each changed dashboard and reads back the saved configuration. Refresh the browser to load the card. Installation takes effect without restarting HA or either counter.
+
+Open **Show Administration → Counts → Device Health → Counter SD recovery**. Each counter reports its own reason and free journal records. The card listens while it is open. Allow one heartbeat interval for a live report. For a held incident, inspect the card and back up the affected passage CSV, show summaries and closing snapshot. Overnight verification runs from midnight to 6 a.m. park time. After reviewing the evidence, select **Acknowledge Gate recovery** or **Acknowledge Car recovery**, then **Confirm**. Home Assistant sends that counter’s current acknowledgement once with QoS 0 and retain off. The card reports success after the device reports that its recovery reason has cleared. It shows a timeout if confirmation never arrives. Journal space returns during eligible overnight cleanup. Existing HA storage notifications remain available when this dashboard is closed.
