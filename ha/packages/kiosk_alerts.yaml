@@ -25,3 +25,39 @@ template:
             {% endif %}
           {% endfor %}
           {{ alerts.items | join(' · ') or 'OK' }}
+
+# Send the same counter-specific warning to the HA notification panel even if
+# nobody has a tablet open. Recheck existing faults after startup or reload.
+automation:
+  - id: msb_counter_reporting_warning
+    alias: MSB traffic counter reporting warning
+    triggers:
+      - trigger: state
+        entity_id: sensor.msb_kiosk_counter_alert
+        to: null
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+    actions:
+      - delay: "00:00:30"
+      - variables:
+          health: "{{ states('sensor.msb_kiosk_counter_alert') }}"
+      - if:
+          - condition: template
+            value_template: "{{ health == 'OK' }}"
+        then:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: msb_counter_reporting_warning
+        else:
+          - action: persistent_notification.create
+            data:
+              notification_id: msb_counter_reporting_warning
+              title: Park traffic counter reporting warning
+              message: >-
+                {{ health if health not in ['unknown', 'unavailable', '']
+                   else 'Counter heartbeat monitoring unavailable' }}.
+                Compare the affected counter’s local daily count with Car Count Audit.
+                Use the cameras while reporting is unavailable.
+    mode: restart

@@ -735,20 +735,14 @@ views:
           - type: markdown
             content: |
               {% set cars = states('sensor.msb_in_park_cars_canonical') %}
-              {% set entries = states('sensor.msb_car_counter_enter_cars') | int(none) %}
-              {% set exits = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
               {% if is_number(cars) %}
               ## {{ cars }} cars in park
 
               Gate sample **{{ states('sensor.msb_gate_occupancy_sample_time') }}**
-              {% elif entries is not none and exits is not none %}
-              ## {{ entries - exits }} estimated in park
-
-              Last reported totals: {{ entries }} entries − {{ exits }} exits. Freshness unconfirmed.
               {% else %}
               ## Occupancy unavailable
 
-              Waiting for {{ 'both counter totals' if entries is none and exits is none else ('entrance total' if entries is none else 'exit total') }}.
+              Waiting for current entry and exit reports. Use the cameras for traffic decisions.
               {% endif %}
             grid_options:
               columns: 6

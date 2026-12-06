@@ -51,6 +51,10 @@ Use a dedicated non-admin HA account with display name **Park Captain Tablet**. 
 
 ### Car Count Audit
 
+The audit occupancy card uses the validated park balance. If reporting goes stale, the card shows **Occupancy unavailable**. The two count badges still display the last reported totals. The existing five-minute heartbeat check in `packages/kiosk_alerts.yaml` also creates a persistent notification naming the affected counter. If both counters report normally again, the notification clears. A fresh heartbeat checks reporting only.
+
+To install during maintenance, compare the tracked `ha/packages/kiosk_alerts.yaml` with `/config/packages/kiosk_alerts.yaml` and back up the park copy before merging the automation. Check configuration and reload Automations. The automation uses the already-installed `sensor.msb_kiosk_counter_alert`. From the Show Controls checkout, use the existing audit installer with `python .\tools\install_nightly_traffic.py --balance-only` to update the occupancy card. It backs up Overview and verifies the saved dashboard. Verify the local Gate daily count against the live exit badge after a real exit.
+
 In Overview → Car Count Audit, **Entries** shows the Car Counter's live entry total and **Exits** shows the Gate Counter's live exit total. From this checkout on the park network, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-NightlyTraffic.ps1 -BadgesOnly` to install just the two-badge row. The installer opens the HA login, backs up Overview before saving, and reads the dashboard back to verify it. Refresh the audit view afterward.
 
 For the existing Overview audit view, pull `main` and run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-AuditWarningUpdate.ps1` from the repo root to remove the Gate comparison warning. It opens the park HA login in your browser, backs up Overview under your Windows user folder before saving, and verifies the dashboard after the update. Refresh Overview afterward. This dashboard-only update needs no HA restart.
