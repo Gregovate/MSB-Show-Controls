@@ -1,0 +1,23 @@
+{
+    "window.title": "MSB SHOW CONTROLS — ${rootName}${separator}${activeEditorShort}",
+    "workbench.colorTheme": "Dark+",
+    "workbench.iconTheme": "vs-seti",
+    "workbench.productIconTheme": "default",
+    "workbench.colorCustomizations": {
+        "titleBar.activeBackground": "#4b0082",
+        "titleBar.activeForeground": "#f5eaff",
+        "titleBar.inactiveBackground": "#3a0066",
+        "titleBar.inactiveForeground": "#f5eaff",
+        "statusBar.background": "#4b0082",
+        "statusBar.foreground": "#f5eaff",
+        "activityBar.background": "#3a0066",
+        "activityBar.foreground": "#f5eaff",
+        "sideBar.background": "#290044",
+        "sideBar.foreground": "#f5eaff",
+        "tab.activeBackground": "#4b0082",
+        "tab.activeForeground": "#f5eaff",
+        "editor.background": "#1e012f",
+        "editor.foreground": "#f5eaff",
+        "editor.selectionBackground": "#5a23a699"
+    }
+}

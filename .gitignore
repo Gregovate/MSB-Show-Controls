@@ -6,8 +6,10 @@
 .DS_Store
 Thumbs.db
 
-# VSCode
-.vscode/
+# Share the Show Controls workspace settings across PCs.
+!/.vscode/
+**/.vscode/*
+!/.vscode/settings.json
 .history/
 *.code-workspace
 
