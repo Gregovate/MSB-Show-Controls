@@ -13,6 +13,7 @@ Home Assistant coordinates the Making Spirits Bright entrance and exit counters,
 | Diagnose counts or check an extension at the counter | [Traffic automations](ha/automations/traffic_automations.md) and [MQTT topics](firmware-interface/expected_topics.md) |
 | Maintain the bridge or verify a change | [Sign operating contract](docs/signs.md) and [validation](signs/VALIDATION.md) |
 | Determine what reaches the website | [Website publishing status](docs/website_publishing.md) |
+| Review the guest information plan and proposed 2027 projects | [MSB Show Controls and Guest Information Plan (Word)](docs/MSB_Show_Controls_and_Guest_Information_Plan.docx) |
 
 ### Windows repository setup
 
