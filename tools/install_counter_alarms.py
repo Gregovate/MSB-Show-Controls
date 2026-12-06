@@ -5,8 +5,10 @@ from datetime import datetime
 import json
 from pathlib import Path
 import re
+import sys
 import tempfile
 import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from install_audit_warning import HA, login, post
@@ -16,13 +18,30 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "ha/packages/kiosk_alerts.yaml"
 PHONE = re.compile(r"notify\.mobile_app_[a-z0-9_]+")
 DEFAULT_SHARE = Path(r"\\192.168.3.20\config")
+CONFIG_CHECK = "/api/config/core/check_config"
+# Normalized package hashes from the two supported earlier installs.
+PREVIOUS_PACKAGES = {
+    "3b20dce6da6e0b087fe81bf11982bfe4200b9ffd2ee04e98efb10d91199dec64",
+    "e58aa1ececb91064da385c719ac07d17d40036856d60ba87152085a36ff4ea30",
+}
 
 
 def api(token, path, data=None):
     headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json"}
     body = None if data is None else json.dumps(data).encode()
-    with urlopen(Request(HA + path, data=body, headers=headers), timeout=60) as reply:
-        return json.load(reply)
+    request = Request(HA + path, data=body, headers=headers)
+    try:
+        with urlopen(request, timeout=60) as reply:
+            return json.load(reply)
+    except HTTPError as error:
+        if error.code not in (401, 403):
+            raise
+        error.close()
+        raise PermissionError(
+            f"Park Home Assistant denied {request.get_method()} {path} (HTTP {error.code}). "
+            f"Sign in at {HA} in your default browser with your park Home Assistant "
+            "administrator account, then run the installer again."
+        ) from error
 
 
 def choose_phone(services, requested):
@@ -56,11 +75,13 @@ def replace_file(target, expected, content):
         tmp.unlink(missing_ok=True)
 
 
-def check_and_reload(token, phone=None):
-    check = api(token, "/api/config/core/check_config", {})
+def check_config(token):
+    check = api(token, CONFIG_CHECK, {})
     if check.get("result") != "valid":
         raise RuntimeError(f"HA rejected the configuration: {check}")
-    api(token, "/api/services/input_text/reload", {})
+
+
+def reload_alarms(token, phone=None):
     if phone:
         helper = "input_text.msb_counter_alarm_phone"
         api(token, "/api/services/input_text/set_value", {"entity_id": helper, "value": phone})
@@ -71,6 +92,9 @@ def check_and_reload(token, phone=None):
 
 
 def install(token, share, phone):
+    # Verify the administrator session on the existing configuration before any write.
+    check_config(token)
+    phone = choose_phone(api(token, "/api/services"), phone)
     target = share / "packages" / PACKAGE.name
     original = target.read_bytes()
     source = PACKAGE.read_text(encoding="utf-8")
@@ -78,10 +102,7 @@ def install(token, share, phone):
     if "unique_id: msb_kiosk_counter_alert" not in live:
         raise ValueError("The installed package does not contain the park's counter alert.")
 
-    # Preserve other local package edits. The three known definitions are
-    # the ones this install owns. Refuse to overwrite a different local setup.
-    known = {"3b20dce6da6e0b087fe81bf11982bfe4200b9ffd2ee04e98efb10d91199dec64", "e58aa1ececb91064da385c719ac07d17d40036856d60ba87152085a36ff4ea30"}
-    if live != source and hashlib.sha256(live.encode()).hexdigest() not in known:
+    if live != source and hashlib.sha256(live.encode()).hexdigest() not in PREVIOUS_PACKAGES:
         raise ValueError("Local edits found in kiosk_alerts.yaml. Compare it with the tracked package before merging.")
     changed = source != live
     content = source.encode()
@@ -90,9 +111,19 @@ def install(token, share, phone):
         with backup.open("xb") as stream:
             stream.write(original)
         print("Previous package:", backup)
-        replace_file(target, original, content)
+    reload_started = False
     try:
-        check_and_reload(token, phone)
+        if changed:
+            replace_file(target, original, content)
+            check_config(token)
+        # A lost reply can follow a successful reload. An explicit denial cannot.
+        reload_started = True
+        try:
+            api(token, "/api/services/input_text/reload", {})
+        except PermissionError:
+            reload_started = False
+            raise
+        reload_alarms(token, phone)
         for _ in range(25):
             states = api(token, "/api/states")
             watch = next((s for s in states if s["entity_id"] == "sensor.msb_gate_reset_watch"), {})
@@ -105,27 +136,50 @@ def install(token, share, phone):
             time.sleep(1)
         else:
             raise RuntimeError("HA did not report both the active alarm automation and reset monitor.")
-    except Exception:
-        if changed and target.read_bytes() == content:
-            replace_file(target, content, original)
-            print("Restored prior package. Reloading its templates and automations.")
-            check_and_reload(token)
+    except Exception as install_error:
+        if changed:
+            try:
+                current = target.read_bytes()
+                if current == content:
+                    replace_file(target, content, original)
+                    print("Restored and verified the previous alarm file.")
+                elif current != original:
+                    raise RuntimeError("The live file changed during installation. Review the backup before retrying.")
+                if reload_started:
+                    check_config(token)
+                    api(token, "/api/services/input_text/reload", {})
+                    reload_alarms(token)
+            except Exception as recovery_error:
+                raise RuntimeError(f"{install_error}\nRollback could not be confirmed: {recovery_error}") from install_error
         raise
     domain, name = phone.split(".", 1)
-    api(token, f"/api/services/{domain}/{name}",
-        {"title": "MSB counter alarm test", "message": "Greg, this is the test of your park counter alarm."})
+    try:
+        api(token, f"/api/services/{domain}/{name}",
+            {"title": "MSB counter alarm test", "message": "Greg, this is the test of your park counter alarm."})
+    except (OSError, ValueError) as error:
+        raise RuntimeError(f"The alarm monitor is active. The test push could not be confirmed: {error}") from error
     print("Home Assistant accepted the test push to", phone)
     print("Confirm that the test arrived on your phone.")
 
 
-if __name__ == "__main__":
+def main():
     options = argparse.ArgumentParser(description=__doc__)
     options.add_argument("--config", type=Path, default=DEFAULT_SHARE)
     options.add_argument("--phone", help="Exact registered notify.mobile_app_ action for Greg")
     args = options.parse_args()
+    print("Use your park Home Assistant administrator account in the browser.", flush=True)
     auth = login()
     try:
-        token = auth["access_token"]
-        install(token, args.config, choose_phone(api(token, "/api/services"), args.phone))
+        install(auth["access_token"], args.config, args.phone)
     finally:
-        post("/auth/token", {"action": "revoke", "token": auth["refresh_token"]})
+        try:
+            post("/auth/token", {"action": "revoke", "token": auth["refresh_token"]})
+        except OSError as error:
+            print(f"Could not confirm installer session revocation: {error}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError) as error:
+        raise SystemExit(f"STOP: {error}") from None
