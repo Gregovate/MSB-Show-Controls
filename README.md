@@ -17,9 +17,9 @@ Home Assistant coordinates the Making Spirits Bright entrance and exit counters,
 
 ### Windows repository setup
 
-Use `C:\MSB-GitHub\<repository-name>` on the Show PC, laptop and Office PC. Keep Show Controls, Car Counter and Gate Counter on `main`. Sign Bridge lives inside Show Controls.
+All MSB repositories on the Show PC, laptop and Office PC use **`C:\MSB-GitHub\<GitHub repository name>`**. The production database checkout belongs at `C:\MSB-GitHub\MSB-Production-Database-Project`. The Show Controls checkout belongs at `C:\MSB-GitHub\MSB-Show-Controls`. Sign Bridge is part of Show Controls.
 
-Close VS Code windows open to these projects. Run this block in a separate PowerShell window on each PC to download and run the [MSB repository setup script](tools/Move-GitHubRepositories.ps1).
+Close editors using folders you are moving. Run this block from a separate PowerShell window on any of the three PCs. It uses Git and the GitHub CLI signed in to an account with access to the MSB repositories.
 
 ```powershell
 & {
@@ -27,13 +27,13 @@ Close VS Code windows open to these projects. Run this block in a separate Power
     $msbSetup = Join-Path $env:TEMP 'Move-MSBRepositories.ps1'
     $url = 'https://raw.githubusercontent.com/Gregovate/MSB-Show-Controls/main/tools/Move-GitHubRepositories.ps1'
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $msbSetup -ErrorAction Stop
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File $msbSetup -SyncShowRepos
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File $msbSetup -AllMsbRepos
 }
 ```
 
-The script looks in `C:\GitHub`, both Windows Documents locations under `github` and `PlatformIO\Projects`, and the user profile's `source\repos`. It moves existing MSB checkouts, including local files and Git history, and leaves unrelated projects in place. With `-SyncShowRepos`, it also clones any missing member of the three show repos and fast-forwards their clean checkouts to GitHub `main`. Other MSB repos keep their current branches. A `CURRENT` line confirms each of the three. A warning gives the path to inspect for a collision, local edits, or commits outside `origin/main`.
+The [setup script](tools/Move-GitHubRepositories.ps1) discovers Gregovate repositories starting with `MSB-` or `MSB_`, moves existing checkouts and clones missing ones. It scans legacy MSB checkouts directly under `C:\`, `C:\GitHub`, the destination, both Documents locations under `GitHub` and `PlatformIO\Projects`, and the user profile's `GitHub` and `source\repos`. Existing branches, staged edits, working files and ignored build inputs travel with the checkout. Linked worktrees keep their own folder names. A `READY` line gives the final path and commit for each primary checkout. If two folders would occupy the same path, the script reports both and leaves them in place.
 
-Use `-WhatIf` to preview. If a checkout lives elsewhere, pass its containing folder with `-AdditionalSourceRoot` so the script includes it in the search. Reopen VS Code from the new location.
+For a PC with Git alone, pass the repository names as a PowerShell array to `-EnsureRepository`. Use `-WhatIf` for a preview or `-AdditionalSourceRoot` for an extra legacy checkout location. The optional `-SyncShowRepos` switch still updates the three show-control and firmware checkouts to `main`. Ordinary workspace placement preserves the existing branches and their revisions.
 
 The Car Counter supplies entrance data and the Gate Counter supplies exit data. Both consume HA operating settings and report what they applied. Follow the [two-way MQTT interface](firmware-interface/expected_topics.md#follow-a-transaction-across-repositories) or go directly to the firmware MQTT contracts: [Car Counter](https://github.com/Gregovate/MSB-Car-Counter-2024/blob/main/docs/MQTT_Contract.md) · [Gate Counter](https://github.com/Gregovate/MSB-Gate-Counter-2025/blob/main/docs/MQTT_Contract.md).
 

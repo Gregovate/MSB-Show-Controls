@@ -1,10 +1,12 @@
-# Move MSB checkouts intact. Optionally bring the three show repositories to main.
+# Standardize checkout locations. Placement keeps the branch and working files intact.
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string[]]$SourceRoot,
     [string[]]$AdditionalSourceRoot,
     [string]$DestinationRoot = 'C:\MSB-GitHub',
-    [switch]$SyncShowRepos
+    [switch]$SyncShowRepos,
+    [switch]$AllMsbRepos,
+    [string[]]$EnsureRepository = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +34,12 @@ function Get-MsbRepositoryName($Folder) {
     if ($name -match '^MSB[-_][a-z0-9][a-z0-9._-]*$') { return $name }
 }
 
+function Test-MsbOrigin([string]$Path, [string]$Name) {
+    $origin = git -C $Path config --get remote.origin.url
+    $expected = [regex]::Escape($Name)
+    return ($LASTEXITCODE -eq 0 -and $origin -match "^(https://github\.com/|git@github\.com:|ssh://git@github\.com(:22)?/)Gregovate/${expected}(\.git)?/?$")
+}
+
 function Update-ShowCheckout([string]$Path, [string]$Name) {
     $url = "https://github.com/Gregovate/$Name.git"
     if (!(Test-Path -LiteralPath $Path)) {
@@ -41,9 +49,7 @@ function Update-ShowCheckout([string]$Path, [string]$Name) {
         if (((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or !(Test-Path -LiteralPath (Join-Path $Path '.git')) -or (Get-CheckoutRoot $Path) -ne $Path) {
             throw "An existing folder is not a checkout of $Name."
         }
-        $origin = git -C $Path config --get remote.origin.url
-        $expected = [regex]::Escape($Name)
-        if ($origin -notmatch "^(https://github\.com/|git@github\.com:|ssh://git@github\.com(:22)?/)Gregovate/${expected}(\.git)?/?$") {
+        if (!(Test-MsbOrigin $Path $Name)) {
             throw "The origin does not match Gregovate/$Name. Check this folder."
         }
         $changes = @(git -C $Path status --porcelain=v1 --untracked-files=normal)
@@ -79,6 +85,20 @@ function Update-ShowCheckout([string]$Path, [string]$Name) {
     Write-Host ("CURRENT  {0}  main  {1}" -f $Name, $head.Substring(0, 7))
 }
 
+# A supplied inventory works with ordinary Git, including on PCs without GitHub CLI.
+# Authenticated discovery also picks up new private projects visible to the operator.
+if ($AllMsbRepos) {
+    Get-Command gh -ErrorAction Stop | Out-Null
+    $names = @(gh repo list Gregovate --limit 1000 --json name --jq '.[].name')
+    if ($LASTEXITCODE -ne 0 -or !$names.Count) { throw 'GitHub repository discovery failed. Check gh auth status.' }
+    $EnsureRepository += @($names | Where-Object { $_ -match '^MSB[-_]' })
+}
+$required = @{}
+foreach ($name in $EnsureRepository) {
+    if ($name -notmatch '^MSB[-_][a-z0-9][a-z0-9._-]*$' -or $name.EndsWith('.')) { throw "Invalid MSB repository name: $name" }
+    $required[$name] = $true
+}
+
 $destination = Get-FullPath $DestinationRoot
 if (!$PSBoundParameters.ContainsKey('SourceRoot')) {
     $documents = @([Environment]::GetFolderPath('MyDocuments'), (Join-Path $HOME 'Documents'))
@@ -87,7 +107,12 @@ if (!$PSBoundParameters.ContainsKey('SourceRoot')) {
         Join-Path $dir 'PlatformIO/Projects'
     })
     $SourceRoot += Join-Path $HOME 'source/repos'
+    $SourceRoot += Join-Path $HOME 'GitHub'
     $SourceRoot += 'C:\GitHub'
+    # Some older projects live directly under C:\. Deployment folders have no .git entry.
+    $SourceRoot += @(Get-ChildItem -LiteralPath 'C:\' -Filter 'MSB*' -Directory | Where-Object {
+        Test-Path -LiteralPath (Join-Path $_.FullName '.git')
+    } | ForEach-Object { $_.FullName })
 }
 
 $roots = @($SourceRoot) + @($AdditionalSourceRoot)
@@ -131,6 +156,9 @@ foreach ($checkout in $checkouts) {
     try {
         if (@($checkouts | Where-Object Name -eq $checkout.Name).Count -gt 1) {
             throw "Multiple checkouts would occupy '$new'. Both copies were kept."
+        }
+        if ($required.ContainsKey($checkout.Repository) -and !(Test-MsbOrigin $old $checkout.Repository)) {
+            throw "Expected a Gregovate/$($checkout.Repository) checkout. Check its origin."
         }
         if ($old -eq $new) { continue }
         if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) {
@@ -198,7 +226,33 @@ if ($SyncShowRepos) {
             Write-Warning "$path - $($_.Exception.Message)"
         }
     }
-} elseif (!$checkouts.Count) {
+}
+foreach ($name in ($required.Keys | Sort-Object)) {
+    if ($blocked.ContainsKey($name)) { continue }
+    $path = Join-Path $destination $name
+    try {
+        if (!(Test-Path -LiteralPath $path)) {
+            # In a preview the move above has only been printed.
+            if ($WhatIfPreference -and ($checkouts | Where-Object Name -eq $name)) { continue }
+            if (!$PSCmdlet.ShouldProcess($path, "Clone Gregovate/$name")) { continue }
+            git clone -- "https://github.com/Gregovate/$name.git" $path
+            if ($LASTEXITCODE -ne 0) { throw "Clone failed. Check GitHub access to Gregovate/$name." }
+        }
+        $folder = Get-Item -LiteralPath $path -Force
+        if (($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            !(Test-Path -LiteralPath (Join-Path $path '.git') -PathType Container) -or
+            (Get-CheckoutRoot $path) -ne $path -or !(Test-MsbOrigin $path $name)) {
+            throw "This path is not the primary checkout of Gregovate/$name."
+        }
+        $commit = git -C $path rev-parse --short --verify 'HEAD^{commit}'
+        if ($LASTEXITCODE -ne 0) { throw 'Checkout does not have a valid HEAD.' }
+        Write-Host "READY  $path  $commit"
+    } catch {
+        $problems++
+        Write-Warning "$path - $($_.Exception.Message)"
+    }
+}
+if (!$SyncShowRepos -and !$required.Count -and !$checkouts.Count) {
     Write-Host "No MSB checkouts to move from the selected folders. Destination: $destination"
 }
 if ($problems) { throw "$problems checkout(s) need attention. See the paths above." }
