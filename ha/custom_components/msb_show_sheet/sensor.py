@@ -5,7 +5,10 @@ import logging
 from pathlib import Path
 
 import voluptuous as vol
+from homeassistant.components import persistent_notification
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
 from homeassistant.helpers.start import async_at_start
 from homeassistant.helpers.storage import Store
@@ -18,6 +21,9 @@ LOG = logging.getLogger(__name__)
 SEASON_END = "input_datetime.msb_show_end_date"
 UID = "msb_season_food_total"
 CART_GROUP = "Programmers@sheboyganlights.org"
+CART_SUBMITTED = "Email submitted. Dismiss after updating both shows."
+CART_UNCONFIRMED = "Email delivery is unconfirmed. Check Sent mail."
+CART_HISTORY = ("cart_notified", "cart_mail_attempted", "cart_mail_accepted", "cart_dismissed")
 PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend({
     vol.Required("unique_id"): UID,
     vol.Optional("cart_email_action"): vol.Match(r"^notify\.[a-z0-9_]+$"),
@@ -71,16 +77,24 @@ class SeasonFood(SensorEntity):
     def extra_state_attributes(self):
         if self.available:
             return {**self.record["snapshot"], "reporting_day": self.record["day"],
-                    "verified_at": self.record["verified_at"]}
+                    "verified_at": self.record["verified_at"],
+                    "cart_mail_attempted": self.record.get("cart_mail_attempted", 0),
+                    "cart_mail_accepted": self.record.get("cart_mail_accepted", 0),
+                    "cart_dismissed": self.record.get("cart_dismissed", 0)}
         return {}
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
         self.store = Store(self.hass, 1, "msb_show_sheet.food")
-        self.record = await self.store.async_load() or {}
+        # Carry delivery and dismissal history forward, but verify the workbook
+        # at every startup, including mornings when the reporting date is yesterday.
+        self.record = dict(await self.store.async_load() or {})
+        self.record.pop("snapshot", None)
+        self.async_on_remove(persistent_notification.async_register_callback(
+            self.hass, self.cart_notification_changed))
 
-        # Only the 3:30 PM boundary starts a new read. Five-minute ticks retry a
-        # failed or missed read; a successful snapshot returns from memory.
+        # Startup, helper and clock callbacks share one read per reporting day.
+        # Five-minute ticks retry an unavailable snapshot.
         self.async_on_remove(async_track_time_change(
             self.hass, self.refresh, minute=range(0, 60, 5), second=0))
         self.async_on_remove(async_at_start(self.hass, self.refresh))
@@ -93,17 +107,17 @@ class SeasonFood(SensorEntity):
             key = {"book": self.book, "day": day.isoformat(), "season": day.year}
             current = all(self.record.get(k) == v for k, v in key.items())
             if self.available:
+                if self.hass.states.is_state(self.entity_id, STATE_UNAVAILABLE):
+                    self.async_write_ha_state()
                 await self.cart_alert_if_due()
                 return
             # Publish unavailability at the boundary before starting network I/O.
             self.async_write_ha_state()
-            if day != now.date() and not (current and self.record.get("failed")):
-                return  # First install before 3:30 PM waits; an overnight failed read retries.
             # Preserve the cart reminder across daily reads and outages. A new
             # workbook or season starts its own set of milestones.
             same_season = self.record.get("book") == self.book and self.record.get("season") == day.year
             if same_season:
-                for field in ("cart_notified", "cart_mail_attempted", "cart_mail_accepted"):
+                for field in CART_HISTORY:
                     key[field] = self.record.get(field, 0)
             year = self.season()
             if year is not None and year != day.year:
@@ -118,21 +132,26 @@ class SeasonFood(SensorEntity):
                           "verified_at": dt_util.utcnow().isoformat()}
                 await self.store.async_save(record)
             except Exception as exc:
-                first_failure = not (current and self.record.get("failed"))
-                self.record = {**key, "failed": True}
+                # A late helper cannot establish a new season. Keep mail history
+                # until the configured year is available.
+                first_failure = year is not None and not (current and self.record.get("failed"))
+                if first_failure:
+                    self.record = {**key, "failed": True}
+                self.record.pop("snapshot", None)
                 if day != self.alert_day:
-                    LOG.warning("3:30 PM season food read failed: %s", exc)
+                    LOG.warning("Season food read for %s failed: %s", day, exc)
                     await self.alert(day)
                     self.alert_day = day
                 if first_failure:
                     await self.store.async_save(self.record)
                 return
-            previous_failure = self.record.get("failed")
+            previous_failure = self.record.get("failed") or self.alert_day is not None
             self.record = record
             self.async_write_ha_state()
             if previous_failure:
                 await self.hass.services.async_call("persistent_notification", "dismiss",
                     {"notification_id": UID}, blocking=True)
+                self.alert_day = None
 
             await self.cart_alert_if_due()
 
@@ -141,7 +160,14 @@ class SeasonFood(SensorEntity):
         total, goal = snapshot["total_lbs"], snapshot["goal_lbs"]
         # The LOR sequence library ends at 100%. The public food percentage can go higher.
         mark = min(100, cart_milestone(total, goal))
-        if mark <= self.record.get("cart_mail_accepted", 0):
+        panel_key = (self.record["season"], mark)
+        # A corrected total or rollover can invalidate an outstanding instruction.
+        if self.cart_panel_key and self.cart_panel_key != panel_key:
+            previous_season, _ = self.cart_panel_key
+            self.cart_panel_key = None
+            persistent_notification.async_dismiss(self.hass, f"msb_goal_grocery_cart_{previous_season}")
+        accepted = self.record.get("cart_mail_accepted", 0)
+        if not mark or mark < accepted:
             return
         status = "past or at" if total * 100 >= mark * goal else "approaching"
         subject = f"Change Goal sign to {mark} %"
@@ -149,60 +175,93 @@ class SeasonFood(SensorEntity):
                    f'in both the main show and the warmup show to "2020 GOAL Sign {mark}%.loredit". '
                    f"The {self.record['day']} food collection total is {total:,} of {goal:,} lb "
                    f"({snapshot['goal_percent']:.1f}%). Food collection is {status} the {mark}% milestone.")
-        panel_key = (self.record["season"], mark)
-        if mark <= self.record.get("cart_mail_attempted", 0):
-            if self.cart_panel_key != panel_key:
-                await self.cart_fallback(subject, message, "Email delivery is unconfirmed. Check Sent mail.")
-                self.cart_panel_key = panel_key
+        if mark == accepted:
+            # Restore an outstanding instruction after restart or upgrade. The
+            # Gmail action already ran, so this branch never resends the email.
+            self.show_cart_panel(mark, subject, message, CART_SUBMITTED)
             return
-        action = self.mail_service()
+        if mark <= self.record.get("cart_mail_attempted", 0):
+            self.show_cart_panel(mark, subject, message, CART_UNCONFIRMED)
+            return
+        action, recipients = self.mail_route()
         if not action:
-            if mark > self.record.get("cart_notified", 0) or self.cart_panel_key != panel_key:
-                await self.cart_fallback(subject, message, "Email is waiting for a configured Google Mail sender.")
-                self.cart_panel_key = panel_key
-                if mark > self.record.get("cart_notified", 0):
-                    await self.save_cart_mark("cart_notified", mark)
+            self.show_cart_panel(mark, subject, message, "Email is waiting for a configured Google Mail sender.")
+            if mark > self.record.get("cart_notified", 0):
+                await self.save_cart_mark("cart_notified", mark)
             return
 
         # Gmail send has no idempotency key. Record the attempt before dispatch
         # so an HA restart cannot send the same instruction twice. Leave the
         # request visible in HA if the provider result is uncertain.
-        await self.cart_fallback(subject, message, "Email delivery is pending.")
+        self.show_cart_panel(mark, subject, message, "Email delivery is pending.", update=True)
         await self.save_cart_mark("cart_mail_attempted", mark)
         try:
             await self.hass.services.async_call("notify", action, {
-                "target": [CART_GROUP], "title": subject, "message": message,
+                "target": recipients, "title": subject, "message": message,
             }, blocking=True)
         except Exception:
-            self.cart_panel_key = panel_key
             LOG.exception("Goal Grocery Cart email action failed")
-            await self.cart_fallback(subject, message, "Email delivery is unconfirmed. Check Sent mail.")
+            self.show_cart_panel(mark, subject, message, CART_UNCONFIRMED, update=True)
         else:
             await self.save_cart_mark("cart_mail_accepted", mark)
-            await self.hass.services.async_call("persistent_notification", "dismiss",
-                {"notification_id": f"msb_goal_grocery_cart_{snapshot['season']}"}, blocking=True)
+            self.show_cart_panel(mark, subject, message, CART_SUBMITTED, update=True)
 
-    def mail_service(self):
-        # Reuse a loaded park Google Mail sender. Multiple organizational accounts
-        # require the explicit action in the package to select the sending mailbox.
+    def mail_route(self):
+        # Gmail can suppress a sender's own Google Groups copy. Include the
+        # selected park mailbox directly on the same message as the group.
+        active = {
+            slugify(entry.title): entry.title
+            for entry in self.hass.config_entries.async_entries("google_mail")
+            if entry.title.lower().endswith("@sheboyganlights.org")
+            and self.hass.services.has_service("notify", slugify(entry.title))
+        }
         if self.email_action:
             service = self.email_action.split(".", 1)[1]
-            return service if self.hass.services.has_service("notify", service) else None
-        active = [slugify(entry.title) for entry in self.hass.config_entries.async_entries("google_mail")
-                  if entry.title.lower().endswith("@sheboyganlights.org")
-                  and self.hass.services.has_service("notify", slugify(entry.title))]
-        return active[0] if len(active) == 1 else None
+            if not self.hass.services.has_service("notify", service):
+                return None, []
+        elif len(active) == 1:
+            service = next(iter(active))
+        else:
+            return None, []
+        recipients = [CART_GROUP]
+        sender = active.get(service)
+        if sender and sender.lower() != CART_GROUP.lower():
+            recipients.append(sender)
+        return service, recipients
 
-    async def cart_fallback(self, subject, message, delivery):
-        await self.hass.services.async_call("persistent_notification", "create", {
-            "title": subject, "message": f"{message} {delivery}",
-            "notification_id": f"msb_goal_grocery_cart_{self.record['season']}",
-        }, blocking=True)
+    def show_cart_panel(self, mark, subject, message, delivery, *, update=False):
+        season = self.record["season"]
+        if mark <= self.record.get("cart_dismissed", 0):
+            return
+        if self.cart_panel_key == (season, mark) and not update:
+            return
+        self.cart_panel_key = (season, mark)
+        persistent_notification.async_create(
+            self.hass, f"{message} {delivery}", subject, f"msb_goal_grocery_cart_{season}")
+
+    @callback
+    def cart_notification_changed(self, change, changed):
+        if change != persistent_notification.UpdateType.REMOVED or not self.cart_panel_key:
+            return
+        season, mark = self.cart_panel_key
+        if f"msb_goal_grocery_cart_{season}" in changed:
+            self.hass.async_create_task(self.save_cart_dismissal(season, mark))
+
+    async def save_cart_dismissal(self, season, mark):
+        # Serialize a dismissal with any in-flight email or workbook write.
+        async with self.lock:
+            if self.record.get("season") == season and mark > self.record.get("cart_dismissed", 0):
+                await self.save_cart_mark("cart_dismissed", mark)
+                if self.cart_panel_key == (season, mark):
+                    self.cart_panel_key = None
+                    # Mail may have finished while the operator was dismissing it.
+                    persistent_notification.async_dismiss(self.hass, f"msb_goal_grocery_cart_{season}")
 
     async def save_cart_mark(self, field, mark):
         updated = {**self.record, field: mark}
         await self.store.async_save(updated)
         self.record = updated
+        self.async_write_ha_state()
 
     def fetch(self, year):
         # Match the verified uploader's credential preference and legacy fallback.
@@ -213,7 +272,7 @@ class SeasonFood(SensorEntity):
 
     async def alert(self, day):
         title = "MSB food total unavailable"
-        message = (f"The 3:30 PM food total for {day} is unavailable. The signs will skip the food "
+        message = (f"The food total for reporting day {day} is unavailable. The signs will skip the food "
                    "message. Show Controls will retry every 5 minutes until it receives a valid total.")
         await self.hass.services.async_call("persistent_notification", "create",
             {"title": title, "message": message, "notification_id": UID}, blocking=True)

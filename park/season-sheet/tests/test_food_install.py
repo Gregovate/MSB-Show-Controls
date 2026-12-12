@@ -67,7 +67,7 @@ class InstallTests(unittest.TestCase):
         # Local changes to unrelated files are outside the reminder-only upgrade.
         signs = self.config / installer.SIGNS
         signs.write_text("park sign configuration")
-        with patch.object(installer, "FIRST_FOOD_SENSOR", installer.digest(previous)):
+        with patch.object(installer, "RELEASED_FOOD_SENSORS", {installer.digest(previous)}):
             changes = installer.plan(self.config, reminder_only=True)
             self.assertEqual(set(changes), {installer.SENSOR})
             self.assertEqual(path.read_bytes(), previous)

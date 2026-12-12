@@ -12,8 +12,11 @@ COMPONENT = "custom_components/msb_show_sheet/"
 CAR = COMPONENT + "car_sheet.py"
 SIGNS = "packages/signs.yaml"
 SENSOR = COMPONENT + "sensor.py"
-# The installed food platform from b57a455. Match across Git's Windows line endings.
-FIRST_FOOD_SENSOR = "e162e1d21d4151ce4662ad065af886a905595dbb4362593f09f19e4c2dc8c1bd"
+# Released food platforms. Match across Git's Windows line endings.
+RELEASED_FOOD_SENSORS = {
+    "e162e1d21d4151ce4662ad065af886a905595dbb4362593f09f19e4c2dc8c1bd",  # b57a455
+    "fa509a955eea0fd011ae6aa312576454f05aa741183ea733cc1f528710dc892d",  # 03c9d5a
+}
 FILES = (CAR, COMPONENT + "manifest.json", COMPONENT + "food.py", SENSOR, "packages/show_food.yaml", SIGNS)
 # Normalized hashes of the reviewed main sources and the working OAuth uploader.
 BASE = {COMPONENT + "manifest.json": "ae668648f00f7da5a40b47a973399bd5e3c5a388022436774b9695326e167f12",
@@ -65,12 +68,12 @@ def plan(config, reminder_only=False):
         old, new = read(config / rel), (SOURCE / rel).read_bytes()
         current = digest(old)
         if reminder_only and old is None:
-            raise ValueError("Reminder-only upgrade requires the installed season food sensor")
+            raise ValueError("Sensor-only upgrade requires the installed season food sensor")
         if current == digest(new):
             print("Current:", rel)
         elif rel == CAR and current == OAUTH_CAR:
             print("Keeping verified Workspace OAuth uploader:", rel)
-        elif current != BASE.get(rel) and not (rel == SENSOR and current == FIRST_FOOD_SENSOR):
+        elif current != BASE.get(rel) and not (rel == SENSOR and current in RELEASED_FOOD_SENSORS):
             raise ValueError(f"Installed file differs from reviewed source: {rel}. Reconcile the live copy first.")
         else:
             print("Would install:", rel)

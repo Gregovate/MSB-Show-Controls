@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'UndoFiles')][string]$RestoreFiles,
     [Parameter(Mandatory, ParameterSetName = 'UndoSlot')][string]$RestoreSlot17,
     [Parameter(ParameterSetName = 'Audit')]
-    [Parameter(ParameterSetName = 'Install')][switch]$ReminderOnly,
+    [Parameter(ParameterSetName = 'Install')][Alias('SensorOnly')][switch]$ReminderOnly,
     [Parameter(ParameterSetName = 'Audit')]
     [Parameter(ParameterSetName = 'Install')]
     [Parameter(ParameterSetName = 'UndoFiles')][string]$ConfigPath
