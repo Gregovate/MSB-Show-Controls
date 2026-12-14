@@ -10,6 +10,7 @@ Home Assistant coordinates the Making Spirits Bright entrance and exit counters,
 | Restore show PC audio or check the 89.1 FM transmitter | [Broadcast radio settings](docs/fm_broadcast.md) |
 | Understand which clock controls which device | [System overview](docs/overview.md) and [show windows](docs/show_times_and_windows.md) |
 | Install or verify the live Car Count Audit screen | [Audit dashboard installation and checks](ha/README.md#car-count-audit) |
+| Protect or edit Beam A and stuck beam timers | [Counter timer cards](ha/README.md#counter-timer-cards) |
 | Diagnose counts or check an extension at the counter | [Traffic automations](ha/automations/traffic_automations.md) and [MQTT topics](firmware-interface/expected_topics.md) |
 | Maintain the bridge or verify a change | [Sign operating contract](docs/signs.md) and [validation](signs/VALIDATION.md) |
 | Determine what reaches the website | [Website publishing status](docs/website_publishing.md) |

@@ -14,6 +14,7 @@ Pull the main branch on each computer before copying files. Run `git branch --sh
 | [`dashboard/show-administration.yaml`](dashboard/show-administration.yaml) | Existing Show Administration dashboard → raw configuration editor (complete dashboard) |
 | [`dashboard/volunteer-trailer-office.yaml`](dashboard/volunteer-trailer-office.yaml) | Volunteer trailer office tablet, landscape → existing dashboard raw configuration editor |
 | `dashboard/signs-dashboard.yaml` | Existing Signs dashboard → raw configuration editor |
+| [`www/msb-counter-timers.js`](www/msb-counter-timers.js) | [Install the timer cards](#counter-timer-cards) before using the updated Counts layouts |
 | `www/msb-sign-message-grid.js` | `/config/www/msb-sign-message-grid.js` |
 | `local_apps/msb_sign_bridge/` | Existing `/local_apps/msb_sign_bridge/` directory |
 
@@ -109,6 +110,33 @@ if ($LASTEXITCODE -eq 0) {
 Check configuration and reload Automations before updating the dashboards. For Overview, copy `ha/dashboard/overview.yaml` to the Overview raw editor. For the separate Show Administration dashboard, use `ha/dashboard/show-administration.yaml`. The button targets the existing entity `automation.reset_enter_show_total`. Verify the reported value without applying a correction when the season total is already correct.
 
 The [current-season SD backup](../docs/counter-sd-backup.md) saves verified, dated ZIP files for both counters on Home Assistant. The runbook includes the park installer and manual laptop commands.
+
+### Counter timer cards
+
+The **Car timers** and **Gate timers** cards on **Counts** show the current Home Assistant helper values as locked numbers. The cards protect against accidental dashboard edits. Other dashboards, direct helper changes and automations still have their normal access.
+
+| Setting | Car | Gate | Unit |
+| --- | --- | --- | --- |
+| Beam A detect time | `input_number.enter_cardetectms` | `input_number.exit_cardetectms` | ms |
+| Stuck beam alarm | `input_number.enter_stuck_timeout_s` | `input_number.gate_stuck_timeout_s` | s |
+
+From a park PC with access to the HA configuration share, run this in PowerShell.
+
+```powershell
+$repo = 'C:\MSB-GitHub\MSB-Show-Controls'
+git -C $repo pull --ff-only origin main
+if ($LASTEXITCODE -eq 0) {
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$repo\tools\Install-CounterTimers.ps1"
+}
+```
+
+Sign in as a park Home Assistant administrator. The installer verifies the module served by HA, registers it and updates the existing timer cards on Overview and Show Administration where present. It saves each changed dashboard as a dated JSON file in your Windows profile and verifies the saved dashboard. It leaves helper values, ranges, steps, daily resets and automations alone. A missing or mixed pair of controls stops the upgrade for review. Repeating the same install is safe.
+
+Refresh each open Counts tab with **Ctrl+F5**. Check both **Locked** labels and compare all four values with the previous display. Test **Edit → Cancel** without changing a setting. No HA restart or firmware update is required.
+
+To make an intentional change, an administrator selects **Edit** beside one number, types a whole number within the displayed range and step, then selects **Review**. Check the counter, units and old and new values before pressing **Confirm change**. The card relocks immediately. Cancel, Escape, switching tabs, losing the connection, a change to the selected helper or 60 seconds from Edit discards an unconfirmed draft.
+
+Confirmation writes one helper once. The existing settings automation sends that counter's settings. The numbers here show HA's requested settings. Verify the counter's reported settings separately when adjusting a timer. If a request is unconfirmed, check the actual helper value before retrying.
 
 ### Review a counter SD recovery
 

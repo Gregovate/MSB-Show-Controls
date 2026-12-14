@@ -216,14 +216,8 @@ views:
                     name: Enable daily total replacement
                   - entity: input_number.update_enter_daily_total
                     name: New daily total (applies when edited)
-              - type: entities
-                title: Enter Timer Variables
-                show_header_toggle: false
-                entities:
-                  - entity: input_number.enter_stuck_timeout_s
-                    name: Enter Stuck Timeout (s)
-                  - entity: input_number.enter_cardetectms
-                    name: Car Detect ms
+              - type: custom:msb-counter-timers
+                counter: car
       - type: grid
         column_span: 1
         background:
@@ -257,14 +251,8 @@ views:
                     name: Allow Exit Reset
                   - entity: input_number.update_exit_daily_total
                     name: Exit Daily Total
-              - type: entities
-                title: Gate Timer Variables
-                show_header_toggle: false
-                entities:
-                  - entity: input_number.gate_stuck_timeout_s
-                    name: Gate Stuck Timer (s)
-                  - entity: input_number.exit_cardetectms
-                    name: Gate Car Detect ms
+              - type: custom:msb-counter-timers
+                counter: gate
             columns: 1
             column_span: 1
       - type: grid
