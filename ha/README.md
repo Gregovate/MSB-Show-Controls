@@ -130,7 +130,9 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-Sign in as a park Home Assistant administrator. The installer verifies the module served by HA, registers it and updates the existing timer cards on Overview and Show Administration where present. It saves each changed dashboard as a dated JSON file in your Windows profile and verifies the saved dashboard. It leaves helper values, ranges, steps, daily resets and automations alone. A missing or mixed pair of controls stops the upgrade for review. Repeating the same install is safe.
+Windows first checks access to `\\192.168.3.20\config\www`. If prompted by Windows, enter the credentials configured in the park's **Samba share** app. The installer requests a temporary connection. Windows handles the password. If Windows reports error 1326, check that you can open that folder in File Explorer under the same Windows account. If another account is already connected, leave the active shares alone and use a PC that has access. One successful installation covers all PCs using that dashboard.
+
+Then sign in as a park Home Assistant administrator in the browser. The installer verifies the module served by HA, registers it and updates the existing timer cards on Overview and Show Administration where present. It saves each changed dashboard as a dated JSON file in your Windows profile and verifies the saved dashboard. It leaves helper values, ranges, steps, daily resets and automations alone. A missing or mixed pair of controls stops the upgrade for review. Repeating the same install is safe.
 
 Refresh each open Counts tab with **Ctrl+F5**. Check both **Locked** labels and compare all four values with the previous display. Test **Edit → Cancel** without changing a setting. No HA restart or firmware update is required.
 

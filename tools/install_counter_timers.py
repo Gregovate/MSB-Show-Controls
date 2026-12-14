@@ -1,7 +1,9 @@
 """Protect the four counter timer helpers on the existing Counts dashboards."""
 from copy import deepcopy
+import ctypes
+import os
 
-from install_dashboard_module import authorize, install_module
+from install_dashboard_module import DEFAULT_SHARE, authorize, install_module
 
 
 MODULE = "msb-counter-timers.js"
@@ -11,6 +13,60 @@ TIMERS = {
     "gate": {"input_number.exit_cardetectms", "input_number.gate_stuck_timeout_s"},
 }
 ALL = set.union(*TIMERS.values())
+
+
+def prompt_for_share(share):
+    """Let Windows handle the Samba login without passing any secrets to Python."""
+    class NetResource(ctypes.Structure):
+        _fields_ = [
+            ("scope", ctypes.c_uint32), ("type", ctypes.c_uint32),
+            ("display_type", ctypes.c_uint32), ("usage", ctypes.c_uint32),
+            ("local", ctypes.c_wchar_p), ("remote", ctypes.c_wchar_p),
+            ("comment", ctypes.c_wchar_p), ("provider", ctypes.c_wchar_p),
+        ]
+
+    # A temporary connection to the share root. No drive letter, password
+    # arguments, credential saving or disconnection of existing park shares.
+    disk = 1
+    temporary, interactive, prompt = 0x04, 0x08, 0x10
+    resource = NetResource(type=disk, remote=str(share))
+    connect = ctypes.WinDLL("mpr.dll", winmode=0x800).WNetAddConnection2W  # System32
+    connect.argtypes = [ctypes.POINTER(NetResource), ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+    connect.restype = ctypes.c_uint32
+    error = connect(ctypes.byref(resource), None, None, temporary | interactive | prompt)
+    if error:
+        raise ctypes.WinError(error)
+
+
+def check_share(share):
+    # A browser sign-in cannot grant the Windows account access to /config/www.
+    # stat() preserves WinError 1326 even on Python versions where exists() hides it.
+    folder = share / "www"
+    try:
+        folder.stat()
+    except OSError as error:
+        if getattr(error, "winerror", None) not in (5, 86, 1326):
+            raise
+        print(f"Windows needs access to {share}. Use the park Samba share username and password "
+              "in the Windows prompt. Home Assistant browser sign-in follows.", flush=True)
+        prompt_for_share(share)
+        folder.stat()
+
+
+def main():
+    if os.name == "nt":
+        try:
+            check_share(DEFAULT_SHARE)
+        except OSError as error:
+            code = getattr(error, "winerror", None)
+            if code == 1223:
+                raise SystemExit("STOP: Windows share sign-in cancelled. No dashboard changes.") from None
+            if code == 1219:
+                raise SystemExit("STOP: Windows is using a different account for the HA server. "
+                                 "Use a PC already connected to the config share. No connections removed.") from None
+            raise SystemExit(f"STOP: {error}. Open {DEFAULT_SHARE / 'www'} in File Explorer and "
+                             "check access with the park Samba account before retrying.") from None
+    authorize(run)
 
 
 def timer_cards(node):
@@ -66,4 +122,4 @@ def run(token, share):
 
 
 if __name__ == "__main__":
-    authorize(run)
+    main()

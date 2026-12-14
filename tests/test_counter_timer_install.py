@@ -7,7 +7,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 import yaml
 
@@ -31,7 +31,66 @@ def dashboard():
     return {"views": [{"path": "counts", "sections": [{"type": "grid", "cards": old_cards()}]}]}
 
 
+def win_error(code):
+    error = OSError("simulated share failure")
+    error.winerror = code
+    return error
+
+
+class ShareAccessTest(unittest.TestCase):
+    def setUp(self):
+        # No Windows API, network path, browser or credential store is used here.
+        self.enterContext(patch.object(timers, "os", SimpleNamespace(name="nt")))
+        self.stat = self.enterContext(patch.object(Path, "stat", autospec=True))
+        self.prompt = self.enterContext(patch.object(timers, "prompt_for_share"))
+        self.authorize = self.enterContext(patch.object(timers, "authorize"))
+
+    def test_existing_share_needs_no_prompt(self):
+        timers.main()
+        self.prompt.assert_not_called()
+        self.authorize.assert_called_once_with(timers.run)
+
+    def test_1326_prompts_for_share_root_then_checks_www_before_browser(self):
+        sequence = Mock()
+        sequence.attach_mock(self.prompt, "connect")
+        sequence.attach_mock(self.authorize, "authorize")
+        self.stat.side_effect = [win_error(1326), None]
+        timers.main()
+        self.assertEqual(self.stat.call_args_list, [call(timers.DEFAULT_SHARE / "www")] * 2)
+        self.assertEqual(sequence.mock_calls, [call.connect(timers.DEFAULT_SHARE), call.authorize(timers.run)])
+
+    def test_failed_recheck_does_not_open_browser_or_prompt_again(self):
+        self.stat.side_effect = [win_error(1326), win_error(5)]
+        with self.assertRaisesRegex(SystemExit, "File Explorer"):
+            timers.main()
+        self.prompt.assert_called_once()
+        self.authorize.assert_not_called()
+
+    def test_cancel_conflict_and_unreachable_share_do_not_start_install(self):
+        self.stat.side_effect = [win_error(86), win_error(1219), win_error(53)]
+        self.prompt.side_effect = win_error(1223)
+        for message in ("cancelled", "different account", "File Explorer"):
+            with self.assertRaisesRegex(SystemExit, message):
+                timers.main()
+        self.prompt.assert_called_once()
+        self.authorize.assert_not_called()
+
+
 class TimerInstallTest(unittest.TestCase):
+    def test_windows_owns_login_with_no_drive_or_password_arguments(self):
+        with patch.object(timers.ctypes, "WinDLL", create=True) as library:
+            connect = library.return_value.WNetAddConnection2W
+            connect.return_value = 0
+            timers.prompt_for_share(timers.DEFAULT_SHARE)
+            connect.assert_called_once()
+            resource, password, username, flags = connect.call_args.args
+            self.assertEqual(resource._obj.remote, str(timers.DEFAULT_SHARE))
+            self.assertEqual(resource._obj.type, 1)
+            self.assertIsNone(resource._obj.local)
+            self.assertIsNone(password)
+            self.assertIsNone(username)
+            self.assertEqual(flags, 0x04 | 0x08 | 0x10)
+
     def test_exact_upgrade_on_both_tracked_layouts_and_repeat(self):
         for name in ("overview", "show-administration"):
             current = yaml.safe_load((ROOT / f"ha/dashboard/{name}.yaml").read_text(encoding="utf-8"))
