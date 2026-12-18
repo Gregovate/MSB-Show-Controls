@@ -44,6 +44,8 @@ For the brighter laptop and tablet previews on an existing 0.3.2 installation, c
 
 The park uses Overview at `/lovelace` as its administration screen. Run `tools/Install-AdminCameras.ps1` from the park laptop with access to the HA config share. Sign in as admin. The installer validates the existing Cameras, Counts and Car Count Audit tabs, registers `/local/msb-vt-cameras.js`, backs up Overview under `~/MSB-Backups` before saving, and verifies the entire dashboard. Restore the saved JSON in the Overview raw editor if needed. No separate Show Administration dashboard is required.
 
+Overview deliberately keeps its own higher-resolution stream selections. Cam to RA uses Clear on Overview and Fluent on the tablets. The installer matches known profiles to compare camera identity and preserves existing live cards, including their media settings. Two profiles for one camera in the same grid stop the update.
+
 Refresh Overview → Cameras. Verify 12 traffic cameras with Cam to RA immediately before Igloo Volunteers, then Igloo LPR. Expand Volunteer Trailer - Security for Parking, Office and Common. Closing the card detaches those players. Dashboard layout alone does not restrict HA entity permissions. Neither tablet dashboard is a target.
 
 ### Shared traffic cameras (GAL 2026-12-18)
