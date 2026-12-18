@@ -14,6 +14,37 @@ EXTRA = ["camera.lpr_media_profile1"]
 RA = "camera.traffic_cam_to_ra_fluent"
 
 
+# GAL 2026-12-18 | Reviewed HA audit profiles grouped by device or confirmed
+# camera host. Keys are for matching only. Never substitute a tablet stream
+# into an existing Overview card or silently merge separate cameras by name.
+PROFILE_KEYS = {
+    "camera.cam_stars_balanced": "camera.stars_profile001_substream",
+    "camera.cam_to_ra_clear": "camera.traffic_cam_to_ra_fluent",
+    "camera.candyland_media_profile1": "camera.candyland_media_profile2",
+    "camera.church_media_profile1": "camera.church_media_profile2",
+    "camera.fc_carcounter_media_profile1": "camera.fc_carcounter_media_profile2",
+    "camera.food_collection_media_profile1": "camera.food_collection_media_profile2",
+    "camera.front_gate_media_profile1": "camera.front_gate_media_profile2",
+    "camera.hwy_42n_clear": "camera.cam_hwy_42n_profile001_substream",
+    "camera.igloo_volunteers": "camera.igloo_colunteers_media_profile2",
+    "camera.northern_lights_media_profile1": "camera.northern_lights_media_profile2",
+    "camera.traffic_cam_hwy_42n_profile000_mainstream": "camera.cam_hwy_42n_profile001_substream",
+    "camera.traffic_cam_hwy_42s_profile000_mainstream": "camera.cam_hwy_42s_profile001_substream",
+    "camera.traffic_cam_stars_fluent": "camera.stars_profile001_substream",
+    "camera.traffic_hwy_42n_fluent": "camera.cam_hwy_42n_profile001_substream",
+    "camera.traffic_hwy_42s_fluent": "camera.cam_hwy_42s_profile001_substream",
+    "camera.traffic_polarbear_cam_media_profile1": "camera.polarbear_cam_media_profile2",
+    "camera.traffic_stars_profile000_mainstream": "camera.stars_profile001_substream",
+    "camera.vt_common_profile102": "camera.vt_common_profile100",
+    "camera.vt_office_profile102": "camera.vt_office_profile100",
+    "camera.vt_parking_cam_media_profile1": "camera.vt_parking_cam_media_profile2",
+}
+
+
+def camera_key(entity):
+    return PROFILE_KEYS.get(entity, entity)
+
+
 def patch(before):
     # Derive missing cards from the tracked YAML. Retain live video settings.
     source = yaml.safe_load((ROOT / "ha/dashboard/overview.yaml").read_text(encoding="utf-8"))
@@ -32,15 +63,18 @@ def patch(before):
     live = {}
     for card in feeds:
         entity = card.get("entity")
-        if card.get("type") != "custom:webrtc-camera" or entity not in expected or entity in live:
-            raise ValueError("Unknown or duplicate admin camera. Review Overview > Cameras.")
-        live[entity] = card
+        key = camera_key(entity)
+        if card.get("type") != "custom:webrtc-camera" or key not in expected:
+            raise ValueError(f"Unrecognized Overview camera card {entity}. No changes made.")
+        if key in live:
+            raise ValueError(f"Two cards for one camera: {live[key]['entity']} and {entity}. No changes made.")
+        live[key] = card
     if set(expected) - set(live) - {RA, *EXTRA}:
         raise ValueError("Missing existing admin traffic feeds. Review Overview > Cameras.")
     default_cards = view(source)["sections"][0]["cards"][1]["cards"]
-    if [c["entity"] for c in default_cards] != expected:
+    if [camera_key(c["entity"]) for c in default_cards] != expected:
         raise ValueError("Admin template differs from the shared traffic roster.")
-    feeds[:] = [live.get(c["entity"], c) for c in default_cards]
+    feeds[:] = [live.get(camera_key(c["entity"]), c) for c in default_cards]
     if len(security) == 2 and security[0].get("heading") == "Volunteer Trailer - Security":
         wrapper = view(source)["sections"][1]["cards"][0]
         wrapper["card"] = security[1]
@@ -49,8 +83,8 @@ def patch(before):
         raise ValueError("Unrecognized security section.")
     grid = security[0]["card"]
     if (grid.get("type") != "grid" or len(grid["cards"]) != 3
-            or {c.get("entity") for c in grid["cards"]} != VT
-            or [c["entity"] for c in feeds] != expected
+            or {camera_key(c.get("entity")) for c in grid["cards"]} != VT
+            or [camera_key(c["entity"]) for c in feeds] != expected
             or len(list(video_cards(view(after)))) != len(expected) + 3):
         raise ValueError("Unexpected camera grid. Check the three VT feeds.")
     return after
