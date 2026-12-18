@@ -134,7 +134,10 @@ def install(request, preview=False, home=None):
             raise RuntimeError("Cannot uniquely identify Build report on the audit tab.")
         old = reports[0]
         code = old.get("func", "").replace("\r\n", "\n")
-        upgrading = code != report["func"]
+        previous = hashlib.sha256(code.encode()).hexdigest() == "17beada4065f44a387a03ca5ecb4cd6a5bb0192e2a6211879f36b77b1364345d"
+        upgrading = not previous and code != report["func"]
+        if previous:
+            changes[old["id"]] = dict(old, func=report["func"])
         if upgrading and hashlib.sha256(code.encode()).hexdigest() != (
                 "1ce19265942240479bb9e33a68e61152110bd373b92caee969ecabda5f560232"):
             raise RuntimeError("Build report: unrecognized function code. Preserved local edits.")
@@ -189,6 +192,27 @@ def install(request, preview=False, home=None):
         if upgrading or wires[2] == [pid]:
             changes[old["id"]] = dict(changes.get(old["id"], old),
                                       wires=wires[:2] + [[pid, guard["id"]]])
+        # GAL | Insert the read-only counter stage only on the camera completion wire.
+        upstream = [n for n in scoped if n.get("name") == "Next HA device" and n["type"] == "function"]
+        if len(upstream) != 1 or len(upstream[0].get("wires", [])) != 2:
+            raise RuntimeError("Cannot identify the camera completion path.")
+        source = upstream[0]
+        sample, get = [dict(n, z=tabs[0]["id"]) for n in target[-5:-3]]
+        sample["wires"] = [[get["id"]], [old["id"]]]
+        outputs = source["wires"][1]
+        if outputs == [old["id"]]:
+            if any(n["id"] in keyed(live) or any(x.get("name") == n["name"] for x in scoped)
+                   for n in (sample, get)):
+                raise RuntimeError("Counter measurement nodes conflict with existing nodes.")
+            changes[source["id"]] = dict(source, wires=[source["wires"][0], [sample["id"]]])
+            additions.extend([sample, get])
+        elif outputs == [sample["id"]]:
+            for spec in (sample, get):
+                current = keyed(scoped).get(spec["id"], {})
+                if any(current.get(k) != v for k, v in spec.items() if k not in ("x", "y", "name")):
+                    raise RuntimeError(spec["name"] + " differs. Preserved local edits.")
+        else:
+            raise RuntimeError("Unexpected camera completion wiring. Nothing overwritten.")
         if tabs[0].get("info") in [tab["info"].replace("v3.2.0", v).replace("all API", "both API")
                                    for v in ("v3.0.0", "v3.1.0")]:
             changes[tabs[0]["id"]] = dict(tabs[0], info=tab["info"])
@@ -235,6 +259,7 @@ def overview(call, preview=False, home=None):
     # GAL | Only upgrade the known released views. Preserve operator edits.
     if matches and (len(matches) != 1 or hashlib.sha256(
             json.dumps(matches[0], sort_keys=True).encode()).hexdigest() not in {
+            "ddd08b98a13b74a94f45c564b81d1776bcf04fe1eb0506a2ad811a6e59eed9b4",
             "e862accb29612418329bbf48132d223c37a057e836a899b2ff5abeee535e0bf5",
             "6fd058e6b457ca56e90942199e93edd213a5d902d11f448a43488ab0e3ee8a4a",
             "a9db2ee5eab97822aa22aed0faf02806c835a7a9e72a522f9bbad5434c68360b",

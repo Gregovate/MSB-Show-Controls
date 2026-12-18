@@ -814,7 +814,7 @@ views:
       - type: vertical-stack
         cards:
           - type: button
-            name: Check camera clocks
+            name: Check all clocks
             icon: mdi:clock-check-outline
             icon_height: 36px
             show_state: false
@@ -826,69 +826,63 @@ views:
             hold_action:
               action: none
           - type: markdown
-            title: Camera clocks
+            title: Clock synchronization
             content: |-
               {% set s = 'sensor.msb_camera_clock_health' %}
               {% set a = state_attr(s, 'started') %}
               {% if is_state(s, 'Checking') %}
-              **Checking camera clocks…** Results appear here automatically.
+              **Checking all clocks…** Results appear here automatically.
               {% elif is_state(s, 'Timed out') %}
               **Check timed out.** Tap the button to try again.
-              {% elif not a or not has_value(s) %}
-              Tap **Check camera clocks** to run the first audit.
+              {% elif not a or not has_value(s) or state_attr(s, 'counters') is none %}
+              Tap **Check all clocks** to measure the counters and cameras together.
               {% else %}
-              **{{ states(s) }}** · {{ state_attr(s, 'measured') }} of {{ state_attr(s, 'total') }} measured
+              {% set rec = state_attr(s, 'recording') %}
+              {% set sys = state_attr(s, 'system') %}
+              **Recording clocks · Car vs Gate**
 
-              {{ state_attr(s, 'within') }} within 1 s · {{ state_attr(s, 'borderline') }} borderline · {{ state_attr(s, 'other') }} other
-
-              Last manual audit · {{ as_local(as_datetime(a)).strftime('%b %d, %Y · %I:%M:%S %p %Z') }} ({{ relative_time(as_datetime(a)) }} ago)
-              {% if state_attr(s, 'total') != 16 or state_attr(s, 'streams') != 36 %}
-              **Inventory changed** · Expected 16 cameras and 36 streams.
+              **{{ rec.pair }}** · Estimated Car minus Gate {{ rec.difference }} s
+              {% if rec.maxGap is not none %}
+              Estimated gap up to {{ rec.maxGap }} ms. Both RTC time and sample age are rounded down to whole seconds.
+              {% else %}
+              Missing, stale or inconsistent RTC data.
               {% endif %}
 
-              {{ state_attr(s, 'streams') }} streams · Reference is park HA at `192.168.3.20`. This snapshot excludes counter firmware and event delays.
+              **System clocks · {{ sys.pair }}** · Car minus Gate {{ sys.difference }} s
+
+              NTP adjusts system time. Passage records use the hardware RTC. A positive difference means Car is ahead.
+
+              **All clocks including HA · {{ states(s) }}**
+
+              {{ state_attr(s, 'passed') }} within 1 s of HA · {{ state_attr(s, 'outside') }} outside · {{ state_attr(s, 'borderline') + (state_attr(s, 'counters') | selectattr('result', 'eq', 'BORDERLINE') | list | count) }} borderline
+
+              {{ state_attr(s, 'measured') }}/16 cameras measured · {{ state_attr(s, 'streams') }}/36 streams
+              {% if states(s) == 'Uncertain' %}
+              The ranges allow a gap over one second. This check cannot confirm that every pair agrees.
+              {% elif not state_attr(s, 'full') %}
+              Check for missing samples or an inventory change.
+              {% endif %}
+
+              Check started {{ as_local(as_datetime(a)).strftime('%b %d · %I:%M:%S %p %Z') }} ({{ relative_time(as_datetime(a)) }} ago).
               {% endif %}
       - type: markdown
-        title: Counter and camera clocks
+        title: Clock differences from HA
         content: |-
-          {% set car = 'sensor.msb_car_counter_time_status' %}
-          {% set gate = 'sensor.msb_gate_counter_time_status' %}
-          {% macro field(id, key) -%}
-            {% set v = state_attr(id, key) if has_value(id) else none -%}
-            {{ '—' if v is none or v == '' else 'Yes' if v is sameas true else 'No' if v is sameas false else v }}
-          {%- endmacro %}
-          {% macro health(id) -%}
-            {% set stamp = strptime(state_attr(id, 'system') | string, '%Y-%m-%d %H:%M:%S', none) -%}
-            {% if not has_value(id) -%}
-              {{ 'No updates' if states(id) == 'unavailable' else 'Waiting' }}
-            {%- elif stamp is none -%}
-              Check timestamp
-            {%- elif ((now().replace(tzinfo=none) - stamp).total_seconds() | abs) > 120 -%}
-              Stale or clock off
-            {%- else -%}
-              {{ states(id) }}
-            {%- endif %}
-          {%- endmacro %}
-          **Traffic counters** · Updated by MQTT every 30 seconds
+          {% set s = 'sensor.msb_camera_clock_health' %}
+          {% set rows = state_attr(s, 'cameras') %}
+          {% set counters = state_attr(s, 'counters') %}
+          {% if counters and rows and has_value(s) %}
+          Negative means behind park HA. Borderline means the range crosses the one-second limit.
 
-          | Device | Health | Reported time |
-          | :--- | :--- | :--- |
-          | [Car Counter](http://192.168.3.31/)<br>192.168.3.31 | {{ health(car) }} | {{ field(car, 'system') }} |
-          | [Gate Counter](http://192.168.3.30/)<br>192.168.3.30 | {{ health(gate) }} | {{ field(gate, 'system') }} |
-
-          **Camera minus HA** · Last manual check
-
-          {% set rows = state_attr('sensor.msb_camera_clock_health', 'cameras') %}
-          {% if rows and has_value('sensor.msb_camera_clock_health') %}
-          Negative means behind HA. Borderline intervals cross the one-second limit. A dash means no usable interval.
-
-          | Camera | Seconds | Samples |
+          | Device | Seconds vs HA | Samples |
           | :--- | ---: | ---: |
-          {% for r in rows -%}
-          | {{ 'FC CarCounter (camera)' if r.host == '192.168.3.53' else r.name }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/5 |
+          {% for r in counters + rows -%}
+          | {{ 'FC CarCounter (camera)' if r.host == '192.168.3.53' else r.name ~ (' system' if r in counters and not r.name.endswith('RTC') else '') }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/{{ 12 if r in counters else 5 }} |
           {% endfor %}
+
+          Each range includes whole-second precision and network timing. Devices are sampled in sequence.
           {% else %}
-          No camera measurements available.
+          Waiting for a combined clock check.
           {% endif %}
       - type: markdown
         title: Park NTP settings
@@ -909,7 +903,7 @@ views:
           These are configuration values. The camera audit does not test the gateway or configure devices.
       # GAL | Use the firmware timestamp so replayed reports retain their original time.
       - type: markdown
-        title: Counter clock details
+        title: Counter telemetry · MQTT
         content: |-
           {% set car = 'sensor.msb_car_counter_time_status' %}
           {% set gate = 'sensor.msb_gate_counter_time_status' %}
@@ -933,7 +927,7 @@ views:
 
           | Reading | Car | Gate |
           | :--- | :--- | :--- |
-          | Health | {{ health(car) }} | {{ health(gate) }} |
+          | System health | {{ health(car) }} | {{ health(gate) }} |
           | System time | {{ field(car, 'system') }} | {{ field(gate, 'system') }} |
           | RTC | {{ field(car, 'rtc') }} | {{ field(gate, 'rtc') }} |
           | RTC age (s) | {{ field(car, 'rtcAgeSec') }} | {{ field(gate, 'rtcAgeSec') }} |

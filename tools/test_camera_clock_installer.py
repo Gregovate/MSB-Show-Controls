@@ -43,14 +43,16 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(live["views"][0], {"title": "Existing"})
             # Reproduce the released layout and check an in-place upgrade.
             cards = live["views"][1]["cards"]
-            summary = cards.pop(1)
-            self.assertIn("Car Counter", summary["content"])
-            self.assertIn("Gate Counter", summary["content"])
-            cards[-1]["title"] = "Counter clocks"
-            cards.append({'type': 'markdown', 'title': 'Camera minus HA', 'content': "{% set rows = state_attr('sensor.msb_camera_clock_health', 'cameras') %}\n{% if rows and has_value('sensor.msb_camera_clock_health') %}\nNegative means behind HA. Borderline intervals cross the one-second limit. A dash means no usable interval.\n\n| Camera | Seconds | Samples |\n| :--- | ---: | ---: |\n{% for r in rows -%}\n| {{ r.name }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/5 |\n{% endfor %}\n{% else %}\nNo camera measurements available.\n{% endif %}"})
+            self.assertIn("Check all clocks", str(cards[0]))
+            self.assertIn("counters + rows", cards[1]["content"])
+            # An operator edit must block an automated overwrite.
+            cards[1]["title"] = "Local title"
+            with self.assertRaises(RuntimeError):
+                overview(call, False, home)
+            cards[1]["title"] = "Clock differences from HA"
             live["views"].append({"title": "Later tab"})
             overview(call, False, home)
-            self.assertEqual(len(writes), 2)
+            self.assertEqual(len(writes), 1)
             self.assertEqual(live["views"][2]["title"], "Later tab")
             self.assertEqual(len(live["views"][1]["cards"]), 4)
             live["views"][1]["cards"] = []
@@ -63,6 +65,10 @@ class InstallerTests(unittest.TestCase):
         guard = nodes.pop()
         nodes.pop()
         publisher = nodes.pop()
+        nodes.pop()
+        sample = nodes.pop()
+        source = next(n for n in nodes if n.get("name") == "Next HA device")
+        source["wires"][1] = sample["wires"][1]
         for n in nodes:
             if n["type"] == "ha-api":
                 n["server"] = "ha"
@@ -107,7 +113,9 @@ return [{filename,payload:[fields,...msg.payload].map(r=>r.map(csv).join(",")).j
             self.assertEqual(len(writes), 1)
             self.assertEqual(nodes, before)
             for previous, actual in zip(before, live["flows"]):
-                if previous["id"] == report["id"]:
+                if previous["id"] == source["id"]:
+                    self.assertEqual(actual["wires"][1], [sample["id"]])
+                elif previous["id"] == report["id"]:
                     self.assertEqual(actual["wires"][:2], previous["wires"])
                     self.assertEqual(actual["wires"][2], [publisher["id"], guard["id"]])
                 else:

@@ -100,7 +100,7 @@ If the flow succeeds but the view fails, resolve the reported conflict and
 rerun. For rollback remove only the added view and restore only this audit
 tab from the matching snapshot, preserving later edits elsewhere.
 
-Refresh /lovelace/clock-health and tap **Check camera clocks**. The installer
+Refresh /lovelace/clock-health and tap **Check all clocks**. The installer
 creates input_button.msb_check_camera_clocks through HA browser authorization.
 No restart is required for the button. Node-RED ignores repeat presses while
 the check runs. After three minutes without a report, the dashboard offers
@@ -118,9 +118,33 @@ clients manually. No time source, device setting or schedule changes.
 Copy `ha/packages/counter_clocks.yaml` to `/config/packages/counter_clocks.yaml`
 on park HA. Check the configuration and restart HA outside show hours.
 Run the PowerShell installer above with -ClockHealth. It can also upgrade
-the unedited 3.2.0 view in place. Tap Check camera clocks again after HA restarts.
+the unedited 3.2.0 view in place. Tap Check all clocks again after HA restarts.
 
 Check sensor.msb_car_counter_time_status and sensor.msb_gate_counter_time_status
 in Developer Tools. Each shows the last firmware health and the original JSON
 attributes. Compare system time with park time before relying on a retained
 report. Firmware 2026.12.18.3 publishes every 30 seconds. Sensors expire after 120 seconds. The view also checks the Wisconsin system timestamp against park HA to flag old retained data or an incorrect clock. Use the linked device pages to change time servers. These subscriptions send no commands.
+
+## Combined clock check · GAL 2026-12-18
+
+Run the installer with -ClockHealth to upgrade both the existing audit and
+Overview. Use Check all clocks. Allow the previous pass to finish first.
+
+After ONVIF, the flow issues 12 sequential read-only GET /timeStatus requests
+per counter, spaced about 91 ms apart. Each CSV now includes four extra rows
+for two RTCs and two system clocks, alongside the 16 camera rows. Use the device
+ID and row name to distinguish clocks sharing an address. MQTT remains separate.
+
+BeamCapture countEventTime reads the hardware RTC. TrafficJournal records its
+whole-second epoch. The firmware adjusts the system clock separately. For an
+RTC stamp T and sample age A, the estimated offset window is T+A minus receive
+time through T+A+2 seconds minus send time. Both fields truncate to seconds.
+The estimate assumes a steady clock and negligible RTC read latency. Repeated
+cached RTC readings may leave a wide range. Age 15 s or greater, invalid
+timestamps, ambiguous local DST hours and inconsistent data do not qualify.
+
+For ranges [L1,H1] and [L2,H2], the difference is [L1-H2,H1-L2]. A positive
+Car minus Gate makes a departure minus arrival duration too short by that
+clock difference if it persists. A snapshot cannot establish historical drift,
+event capture delay or vehicle identity. The one-second threshold is diagnostic.
+Never correct recorded data based on this estimate.

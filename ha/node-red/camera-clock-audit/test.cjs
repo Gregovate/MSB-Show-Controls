@@ -53,10 +53,44 @@ assert.equal(rows[2].host,'10.1.2.4');
 console.log('Camera clock tests passed');
 // GAL | An incomplete clock must not appear healthy even with a full inventory.
 const checks=Array.from({length:16},(_,i)=>["Cam "+i,"a"+i+" b"+i+(i<4?" c"+i:""),"host"+i,"WITHIN 1s",-0.7,0.1,5,"",""]);
-const publish=()=>execute('Build report',{started:"2026-12-18T16:19:59.901Z",payload:checks})[2].payload.data;
-assert.equal(publish().state,"Within 1 s");
+// GAL | Run the exact GET loop against simulated truncated Central time.
+function probe(offsets, start=Date.UTC(2026,11,18,19,0,0), fail=false) {
+    const fn=new Function("msg","node","Date","setTimeout",flow.find(n=>n.name==="Measure counter clocks").func);
+    let time=start,msg={started:new Date(time).toISOString(),payload:checks};
+    for(let i=0;i<26;i++) {
+        let sent;
+        const out=fn(msg,{send:o=>sent=o,done(){}},class extends Date {static now(){return time}},
+            (f,ms)=>{time+=ms;f()})||sent;
+        if(out[1]) return out[1];
+        const q=out[0], index=q.url.includes(".31/")?0:1;
+        const system=new Date(time+offsets[index]-6*3600000).toISOString().slice(0,19).replace('T',' ');
+        time+=5;
+        msg={...q,statusCode:fail&&index===1?503:200,payload:JSON.stringify({system,rtc:system,rtcAgeSec:0})};
+    }
+    throw Error("Probe did not finish");
+}
+const result=probe([0,0]);
+const summary=m=>execute('Build report',m)[2].payload.data;
+assert.ok(summary(result).attributes.system.maxGap<200);
+assert.equal(summary(result).attributes.system.pair,"Within 1 s");
+assert.equal(summary(probe([800,-800])).attributes.system.pair,"Over 1 s apart");
+assert.equal(summary(probe([0,0],undefined,true)).state,"Incomplete");
+assert.equal(summary(probe([0,0],Date.UTC(2026,10,1,7,20))).attributes.system.pair,"Not measured");
+assert.equal(execute('Build report',result)[0].payload.trim().split('\n').length,21);
+const publish=()=>execute('Build report',{started:"2026-12-18T16:19:59.901Z",payload:checks,counters:result.counters,recordings:result.recordings})[2].payload.data;
+assert.equal(summary(result).attributes.recording.pair,"Uncertain");
+assert.equal(publish().state,"Uncertain");
+const shifted=structuredClone(result);
+shifted.recordings[0][4]=4;
+shifted.recordings[0][5]=5;
+assert.equal(summary(shifted).attributes.recording.pair,"Over 1 s apart");
+assert.equal(summary(shifted).attributes.system.pair,"Within 1 s");
+assert.equal(summary(shifted).state,"Over 1 s apart");
+result.recordings.forEach(r=>{r[4]=-0.1;r[5]=0.1;r[3]="WITHIN 1s"});
+assert.equal(publish().state,"All within 1 s");
 checks[1][3]="BORDERLINE";
-assert.equal(publish().state,"Borderline");
+checks[1][4]=-1.05;
+assert.equal(publish().state,"Uncertain");
 checks[1].splice(3,4,"NO HA CONFIG URL","","",0);
 assert.equal(publish().state,"Incomplete");
 assert.equal(publish().attributes.measured,15);
@@ -84,3 +118,7 @@ assert.equal(publish().attributes.measured,15);
     assert.equal(sent[0][1].payload.data.state,"Timed out");
     assert.ok(press()[0]);
 }
+const missing=structuredClone(result);
+missing.recordings[1].splice(3,4,"UNVERIFIED","","",0);
+assert.equal(summary(missing).attributes.recording.pair,"Not measured");
+assert.equal(summary(missing).state,"Incomplete");
