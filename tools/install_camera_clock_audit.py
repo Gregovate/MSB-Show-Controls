@@ -1,4 +1,5 @@
 """GAL 2026-12-18 | Deploy the camera audit via park HA ingress, no new listener."""
+import hashlib
 import json
 import re
 import sys
@@ -108,13 +109,27 @@ def install(request, preview=False, home=None):
                 changes[reader["id"]] = dict(reader, server=servers[0])
             else:
                 raise RuntimeError("A different server is selected. Nothing overwritten.")
+        # GAL 3.1.0 | Upgrade only the released inventory code, preserving
+        # local positioning, wiring, server links and unrelated production flows.
+        spec = next(n for n in target if n.get("name") == "Group camera streams")
+        group = [n for n in scoped if n["type"] == "function" and n.get("name") == spec["name"]]
+        if len(group) != 1:
+            raise RuntimeError("Cannot uniquely identify inventory function.")
+        current = group[0]
+        code = current.get("func", "").replace("\r\n", "\n")
+        if code != spec["func"]:
+            if hashlib.sha256(code.encode()).hexdigest() != "f59c91d3b889c60eab97e2c43ff375c70e2464552c71ef2c8d125e29c8d6f3c8":
+                raise RuntimeError("Local inventory edits detected. Nothing overwritten.")
+            changes[current["id"]] = dict(current, func=spec["func"])
+        if tabs[0].get("info") == tab["info"].replace("v3.1.0", "v3.0.0"):
+            changes[tabs[0]["id"]] = dict(tabs[0], info=tab["info"])
         if not changes:
             if keyed([tabs[0]] + scoped) != keyed(target):
                 raise RuntimeError("Server links are present but the installed tab differs. No changes made.")
-            print("Both server links verified. If still flagged, inspect editor validation before deploying.")
+            print("Camera clock audit 3.1.0 already installed and verified.")
             return
         expected = [changes.get(n["id"], n) for n in live]
-        print(f"Plan: fix {len(changes)} server link(s) only. Keep the existing tab and wiring.")
+        print(f"Plan: update {len(changes)} audit objects. Keep the existing tab and wiring.")
     else:
         if any(n["id"] in ids or n.get("z") == tab["id"] for n in live):
             raise RuntimeError("Audit IDs overlap existing flows. Nothing overwritten.")
