@@ -22,7 +22,7 @@ class TrafficTests(unittest.TestCase):
         self.data[url_path] = kw["config"]
 
     def test_both(self):
-        self.assertEqual(len(templates()), 11)
+        self.assertEqual(len(templates()), 12)
         original = deepcopy(self.data)
         for d in self.data.values():
             view(d)["sections"].append(deepcopy(self.section))
@@ -74,4 +74,10 @@ class TrafficTests(unittest.TestCase):
         card["url"] = "camera.unexpected"
         with self.assertRaisesRegex(RuntimeError,"camera.unexpected"):
             manage(self.call)
+        self.assertFalse(self.saved)
+
+    def test_live_traffic_order_no_write(self):
+        self.assertEqual(templates()[-2:], ["camera.traffic_cam_to_ra_fluent",
+                                           "camera.igloo_colunteers_media_profile2"])
+        manage(self.call)
         self.assertFalse(self.saved)
