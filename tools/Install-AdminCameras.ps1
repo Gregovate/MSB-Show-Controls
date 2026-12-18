@@ -11,4 +11,4 @@ if ($LASTEXITCODE -ne 0) {
 }
 $arguments = @((Join-Path $PSScriptRoot 'install_admin_cameras.py'))
 & $python @arguments
-if ($LASTEXITCODE -ne 0) { throw 'Admin cameras operation incomplete. See the message above.' }
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
