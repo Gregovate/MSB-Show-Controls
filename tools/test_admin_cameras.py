@@ -53,3 +53,58 @@ class AdminTests(unittest.TestCase):
             self.assertEqual([c["entity"] for c in visible], templates() + EXTRA)
             self.assertTrue(visible[10]["muted"])
             self.assertEqual(patch(updated), updated)
+
+    def test_admin_install_and_repeat(self):
+        # GAL 2026-12-18 | Exercise storage, resource registration and backup
+        # against an isolated share. Any attempt to write another dashboard fails.
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch as mock
+        import json
+        from install_admin_cameras import manage, MODULE
+
+        target = "dashboard-show-administration"
+        expected = load("show-administration")
+        original = deepcopy(expected)
+        traffic, security = view(original)["sections"]
+        traffic["cards"][1]["cards"].pop()  # 12 live traffic feeds already present
+        wrapper = security["cards"][0]
+        security["cards"] = [dict(type="heading", heading=wrapper["title"]), wrapper["card"]]
+        current = deepcopy(original)
+        resources, writes = [], []
+
+        def call(command, **params):
+            nonlocal current
+            if command == "auth/current_user":
+                return {"is_admin": True}
+            if command == "lovelace/dashboards/list":
+                return [dict(mode="storage", url_path=p) for p in [*FILES, target]]
+            if command == "get_states":
+                return [dict(entity_id=c["entity"]) for c in video_cards(view(expected))]
+            if command == "lovelace/resources/list":
+                return resources
+            if command == "lovelace/resources/create":
+                resources.append(dict(type=params["res_type"], url=params["url"]))
+                return
+            self.assertEqual(params["url_path"], target)
+            if command == "lovelace/config":
+                return deepcopy(current)
+            self.assertEqual(command, "lovelace/config/save")
+            writes.append(target)
+            current = deepcopy(params["config"])
+
+        with TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / "www").mkdir()
+            def served(url, timeout):
+                self.assertIn("/local/" + MODULE + "?v=", url)
+                return (home / "www" / MODULE).open("rb")
+            with mock.object(Path, "home", return_value=home), mock("install_admin_cameras.urlopen", served):
+                manage(call, home)
+                manage(call, home)
+            self.assertEqual(current, expected)
+            self.assertEqual(writes, [target])
+            self.assertEqual(len(resources), 1)
+            backups = list((home / "MSB-Backups").glob("AdminCameras-*.json"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(json.loads(backups[0].read_text(encoding="utf-8")), original)
