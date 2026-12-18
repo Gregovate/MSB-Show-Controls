@@ -10,7 +10,8 @@ from install_traffic_views import VT, view, templates
 
 MODULE = "msb-vt-cameras.js"
 TYPE = "custom:msb-vt-cameras"
-EXTRA = ["camera.lpr_media_profile1", "camera.traffic_cam_to_ra_fluent"]
+EXTRA = ["camera.lpr_media_profile1"]
+RA = "camera.traffic_cam_to_ra_fluent"
 
 
 def patch(before):
@@ -26,11 +27,20 @@ def patch(before):
             or traffic[1].get("type") != "grid"):
         raise ValueError("Unexpected traffic layout.")
     feeds = traffic[1]["cards"]
-    ids = [c.get("entity") for c in feeds]
-    if ids not in (expected, expected[:-2]):
-        raise ValueError("Unexpected traffic roster. Review the existing admin feeds.")
-    if ids != expected:
-        feeds.extend(view(source)["sections"][0]["cards"][1]["cards"][-2:])
+    # GAL 2026-12-18 | Keep live cards and settings across the 11, 12 and 13 feed layouts.
+    # Cam to RA is a shared traffic camera. Only the LPR is admin-only in this grid.
+    live = {}
+    for card in feeds:
+        entity = card.get("entity")
+        if card.get("type") != "custom:webrtc-camera" or entity not in expected or entity in live:
+            raise ValueError("Unknown or duplicate admin camera. Review Show Administration.")
+        live[entity] = card
+    if set(expected) - set(live) - {RA, *EXTRA}:
+        raise ValueError("Missing existing admin traffic feeds. Review Show Administration.")
+    default_cards = view(source)["sections"][0]["cards"][1]["cards"]
+    if [c["entity"] for c in default_cards] != expected:
+        raise ValueError("Admin template differs from the shared traffic roster.")
+    feeds[:] = [live.get(c["entity"], c) for c in default_cards]
     if len(security) == 2 and security[0].get("heading") == "Volunteer Trailer - Security":
         wrapper = view(source)["sections"][1]["cards"][0]
         wrapper["card"] = security[1]
