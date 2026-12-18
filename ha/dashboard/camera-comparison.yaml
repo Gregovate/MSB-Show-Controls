@@ -1,0 +1,110 @@
+# GAL 2026-12-18 | MSB stream comparison v1.0.0
+# Temporary admin dashboard. One pair per view, WebRTC video only.
+# Compare the same movement on each side. Clock overlays alone cannot show latency.
+title: MSB Camera Comparison
+views:
+  - title: HWY-42N
+    path: north
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: markdown
+            content: |
+              ## HWY-42N · Live stream comparison
+              Watch the same moving object on both sides. Check which feed updates first and whether either freezes or plays audio.
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: markdown
+                    content: "**ONVIF · Current dashboard**"
+                  - type: custom:webrtc-camera
+                    entity: camera.cam_hwy_42n_profile001_substream
+                    mode: webrtc
+                    media: video
+                    muted: true
+              - type: vertical-stack
+                cards:
+                  - type: markdown
+                    content: "**Reolink Fluent · Candidate**"
+                  - type: custom:webrtc-camera
+                    entity: camera.traffic_hwy_42n_fluent
+                    mode: webrtc
+                    media: video
+                    muted: true
+          - type: markdown
+            content: |
+              **Playback check** · Watch for a minute, change tabs and return. Confirm that both streams reconnect and stay silent. If both images are still, wait for movement before judging delay.
+  - title: HWY-42S
+    path: south
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: markdown
+            content: |
+              ## HWY-42S · Live stream comparison
+              Watch the same moving object on both sides. Check which feed updates first and whether either freezes or plays audio.
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: markdown
+                    content: "**ONVIF · Current dashboard**"
+                  - type: custom:webrtc-camera
+                    entity: camera.cam_hwy_42s_profile001_substream
+                    mode: webrtc
+                    media: video
+                    muted: true
+              - type: vertical-stack
+                cards:
+                  - type: markdown
+                    content: "**Reolink Fluent · Candidate**"
+                  - type: custom:webrtc-camera
+                    entity: camera.traffic_hwy_42s_fluent
+                    mode: webrtc
+                    media: video
+                    muted: true
+          - type: markdown
+            content: |
+              **Playback check** · Watch for a minute, change tabs and return. Confirm that both streams reconnect and stay silent. If both images are still, wait for movement before judging delay.
+  - title: Stars
+    path: stars
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: markdown
+            content: |
+              ## Stars · Live stream comparison
+              Watch the same moving object on both sides. Check which feed updates first and whether either freezes or plays audio.
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: vertical-stack
+                cards:
+                  - type: markdown
+                    content: "**ONVIF · Current dashboard**"
+                  - type: custom:webrtc-camera
+                    entity: camera.stars_profile001_substream
+                    mode: webrtc
+                    media: video
+                    muted: true
+              - type: vertical-stack
+                cards:
+                  - type: markdown
+                    content: "**Reolink Fluent · Candidate**"
+                  - type: custom:webrtc-camera
+                    entity: camera.traffic_cam_stars_fluent
+                    mode: webrtc
+                    media: video
+                    muted: true
+          - type: markdown
+            content: |
+              **Playback check** · Watch for a minute, change tabs and return. Confirm that both streams reconnect and stay silent. If both images are still, wait for movement before judging delay.
