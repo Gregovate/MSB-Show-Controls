@@ -616,6 +616,9 @@ views:
         entity: camera.polarbear_cam_media_profile2
         name: Polar Bear
       - type: custom:webrtc-camera
+        entity: camera.traffic_cam_to_ra_fluent
+        name: Cam to RA
+      - type: custom:webrtc-camera
         entity: camera.igloo_colunteers_media_profile2
         name: Igloo Volunteers
 - title: Counts
