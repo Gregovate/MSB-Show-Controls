@@ -121,26 +121,57 @@ def install(request, preview=False, home=None):
             if hashlib.sha256(code.encode()).hexdigest() != "f59c91d3b889c60eab97e2c43ff375c70e2464552c71ef2c8d125e29c8d6f3c8":
                 raise RuntimeError("Local inventory edits detected. Nothing overwritten.")
             changes[current["id"]] = dict(current, func=spec["func"])
-        # GAL | Accept only the released report and wiring before adding output 3.
+        # GAL | Validate the actual report path. The Node-RED editor can move
+        # nodes, add defaults and regenerate IDs without changing the report.
+        if len(keyed(live)) != len(live):
+            raise RuntimeError("Duplicate live Node-RED IDs. No changes made.")
         report = next(n for n in target if n.get("name") == "Build report")
         publisher = next(n for n in target if n.get("protocol") == "http")
-        old = keyed(scoped).get(report["id"], {})
+        publisher = dict(publisher, z=tabs[0]["id"])
+        reports = [n for n in scoped if n["type"] == "function" and
+                   (n["id"] == report["id"] or n.get("name") == report["name"])]
+        if len(reports) != 1:
+            raise RuntimeError("Cannot uniquely identify Build report on the audit tab.")
+        old = reports[0]
+        code = old.get("func", "").replace("\r\n", "\n")
+        upgrading = code != report["func"]
+        if upgrading and hashlib.sha256(code.encode()).hexdigest() != (
+                "1ce19265942240479bb9e33a68e61152110bd373b92caee969ecabda5f560232"):
+            raise RuntimeError("Build report: unrecognized function code. Preserved local edits.")
+        wires = old.get("wires", [])
+        count = 2 if upgrading else 3
+        if len(wires) != count or str(old.get("outputs")) != str(count):
+            raise RuntimeError(f"Build report: expected {count} outputs for this version.")
+        for index, kind in enumerate(("file", "debug")):
+            if not any(keyed(scoped).get(dest, {}).get("type") == kind for dest in wires[index]):
+                raise RuntimeError(f"Build report output {index+1}: expected a local {kind} node.")
+
+        # Preserve both existing output lists, including any extra debug taps.
         additions = []
-        if publisher["id"] not in keyed(live):
-            digest = hashlib.sha256(old.get("func", "").replace("\r\n", "\n").encode()).hexdigest()
-            if digest != "1ce19265942240479bb9e33a68e61152110bd373b92caee969ecabda5f560232" or old.get("wires") != report["wires"][:2]:
-                raise RuntimeError("Unknown report or wiring. No changes made.")
-            changes[report["id"]] = dict(old, func=report["func"], outputs=3, wires=report["wires"])
+        pid = publisher["id"]
+        if upgrading:
+            if pid in keyed(live):
+                raise RuntimeError(f"Publish clock health: ID {pid} already in use. Nothing overwritten.")
+            if any(n.get("path") == publisher["path"] or n.get("name") == publisher["name"]
+                   for n in scoped):
+                raise RuntimeError("Publish clock health already exists beside a two-output report.")
+            changes[old["id"]] = dict(old, func=report["func"], outputs=3, wires=wires + [[pid]])
             additions.append(publisher)
+        else:
+            if len(wires[2]) != 1 or wires[2][0] not in keyed(scoped):
+                raise RuntimeError("Build report output 3: expected one publisher on this tab.")
+            current_pub = keyed(scoped)[wires[2][0]]
+            fields = ("type", "name", "protocol", "method", "server", "path", "dataType", "data")
+            conflicts = [k for k in fields if current_pub.get(k) != publisher.get(k)]
+            if conflicts:
+                raise RuntimeError("Publish clock health differs in " + ", ".join(conflicts) +
+                                   ". Preserved local configuration.")
         if tabs[0].get("info") in [tab["info"].replace("v3.2.0", v).replace("all API", "both API")
                                    for v in ("v3.0.0", "v3.1.0")]:
             changes[tabs[0]["id"]] = dict(tabs[0], info=tab["info"])
         expected = [changes.get(n["id"], n) for n in live] + additions
-        audit = [n for n in expected if n["id"] == tab["id"] or n.get("z") == tab["id"]]
-        if keyed(audit) != keyed(target) or len(keyed(expected)) != len(expected):
-            raise RuntimeError("Local audit changes or conflicting IDs. Nothing overwritten.")
         if not changes and not additions:
-            print("Camera clock audit 3.2.0 already installed and verified.")
+            print("Clock publisher and audit server links already verified.")
             return
         print(f"Plan: update {len(changes)} audit objects and add {len(additions)}.")
     else:

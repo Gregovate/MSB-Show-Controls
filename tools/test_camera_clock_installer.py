@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from install_camera_clock_audit import install
+from install_camera_clock_audit import SOURCE, install
 
 
 class InstallerTests(unittest.TestCase):
@@ -35,6 +35,60 @@ class InstallerTests(unittest.TestCase):
             live["views"][1]["cards"] = []
             with self.assertRaises(RuntimeError):
                 overview(call, False, home)
+
+    def test_editor_upgrade(self):
+        # GAL | Released 3.1.0 function with local layout, defaults and a debug tap.
+        nodes = json.loads(SOURCE.read_text(encoding="utf-8"))
+        publisher = nodes.pop()
+        for n in nodes:
+            if n["type"] == "ha-api":
+                n["server"] = "ha"
+        nodes[0]["env"] = []
+        nodes[1]["x"] += 40
+        report = next(n for n in nodes if n.get("name") == "Build report")
+        report.update(outputs=2, wires=report["wires"][:2], func=r"""// GAL | Keep a local CSV per run. Debug displays only the compact result.
+const fields=["Device","Entities","Host","Result","MinSecondsVsHA","MaxSecondsVsHA","Samples","LastAttemptUTC","DeviceOrEntityID"];
+const csv=v=>typeof v==="number"?String(v):'"'+String(v).replace(/^\s*(?=[=+@-])/,"'").replace(/"/g,'""')+'"';
+const filename="/share/msb-clock-audit/MSB-HA-"+msg.started.replace(/[:.]/g,"-")+".csv";
+return [{filename,payload:[fields,...msg.payload].map(r=>r.map(csv).join(",")).join("\r\n")+"\r\n"},
+    {payload:msg.payload.map(r=>r[0]+" | "+r[3]+(r[4]===""?"":" | "+r[4]+" to "+r[5]+" s"))}];
+""")
+        nodes.append(dict(id="tap", type="debug", z=nodes[0]["id"]))
+        report["wires"][1].append("tap")
+        nodes.append(dict(id="ha", type="server", addon=True))
+        live = dict(rev="original", flows=nodes)
+        writes = []
+
+        def request(body=None):
+            if body:
+                writes.append(body)
+                live.update(body)
+            return live
+
+        with TemporaryDirectory() as directory:
+            home = Path(directory)
+            nodes.append(dict(id=publisher["id"], type="tab"))
+            with self.assertRaisesRegex(RuntimeError, "already in use"):
+                install(request, False, home)
+            nodes.pop()
+            code = report["func"]
+            report["func"] += "// edited"
+            with self.assertRaisesRegex(RuntimeError, "unrecognized function"):
+                install(request, False, home)
+            report["func"] = code
+            install(request, True, home)
+            self.assertFalse(writes)
+            before = json.loads(json.dumps(nodes))
+            install(request, False, home)
+            install(request, False, home)
+            self.assertEqual(len(writes), 1)
+            self.assertEqual(nodes, before)
+            for previous, actual in zip(before, live["flows"]):
+                if previous["id"] == report["id"]:
+                    self.assertEqual(actual["wires"][:2], previous["wires"])
+                    self.assertEqual(actual["wires"][2], [publisher["id"]])
+                else:
+                    self.assertEqual(previous, actual)
 
     def test_install(self):
         original = [{"id":"server1", "type":"server", "addon":True},
