@@ -42,13 +42,13 @@ For the brighter laptop and tablet previews on an existing 0.3.2 installation, c
 
 ### Show Administration cameras (GAL 2026-12-18)
 
-From the park laptop with access to the HA config share, run `tools/Install-AdminCameras.ps1`. Sign in as admin, refresh Show Administration and open Cameras. Verify the 11 shared feeds plus Igloo LPR and Cam to RA. Expand Volunteer Trailer - Security to see Parking, Office and Common. Close it to detach all three players. Each browser controls its own card. Dashboard layout alone does not restrict HA entity permissions.
+From the park laptop with access to the HA config share, run `tools/Install-AdminCameras.ps1`. Sign in as admin, refresh Show Administration and open Cameras. Verify the 12 shared feeds (including Cam to RA) plus Igloo LPR. Expand Volunteer Trailer - Security to see Parking, Office and Common. Close it to detach all three players. Each browser controls its own card. Dashboard layout alone does not restrict HA entity permissions.
 
 The installer registers `/local/msb-vt-cameras.js`, backs up the previous dashboard under `~/MSB-Backups` before changing it, and verifies the saved configuration. Restore that JSON in the Show Administration raw editor if needed. Overview, both tablet dashboards and the clock audit are independent.
 
 ### Shared traffic cameras (GAL 2026-12-18)
 
-Run `tools/Install-TrafficViews.ps1` from the Windows checkout. Add `-Preview` for a read-only check. Authorize the park HA in the browser. The installer reports both live rosters and matches the 11 traffic feeds in the tracked order. It removes the dedicated trailer section, known VT and LPR cards from the traffic grid and exact repeats. It restores missing feeds from the other tablet or muted video-only defaults after checking HA. Unknown feeds, conflicting stream settings and other tab layout differences stop the update. Before writing, it saves both originals under `~/MSB-Backups`. Refresh both tablets and verify the same 11 feeds in the same order. For recovery, restore the affected dashboard object from the backup using its URL path as the key in the JSON file.
+Run `tools/Install-TrafficViews.ps1` from the Windows checkout. Add `-Preview` for a read-only check. Authorize the park HA in the browser. The installer reports both live rosters and matches the 12 traffic feeds in the tracked order. It removes the dedicated trailer section, known VT and LPR cards from the traffic grid and exact repeats. It restores missing feeds from the other tablet or muted video-only defaults after checking HA. Unknown feeds, conflicting stream settings and other tab layout differences stop the update. Before writing, it saves both originals under `~/MSB-Backups`. Refresh both tablets and verify the same 12 feeds in the same order. For recovery, restore the affected dashboard object from the backup using its URL path as the key in the JSON file.
 
 Keep both Cameras views identical when editing. The operator roster is curated independently of HA area labels. VT Office, VT Common and VT Parking stay in HA and the clock audit. Test with `python -m unittest discover -s tools -p test_traffic_views.py`.
 
