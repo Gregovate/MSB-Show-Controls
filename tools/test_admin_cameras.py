@@ -108,3 +108,32 @@ class AdminTests(unittest.TestCase):
             backups = list((home / "MSB-Backups").glob("AdminCameras-*.json"))
             self.assertEqual(len(backups), 1)
             self.assertEqual(json.loads(backups[0].read_text(encoding="utf-8")), original)
+
+    def test_dashboard_discovery(self):
+        from install_admin_cameras import select_admin
+        from unittest.mock import patch as mock
+        config = load("show-administration")
+        dashboards = [dict(mode="storage", url_path=p) for p in
+                      [*FILES, "lovelace", "dashboard-overview", "msb-admin", "admin-old"]]
+        reads = []
+        def call(command, **params):
+            if command == "lovelace/dashboards/list":
+                return dashboards
+            self.assertEqual(command, "lovelace/config")
+            path = params["url_path"]
+            reads.append(path)
+            return config if path != "admin-old" else {"views":[]}
+        self.assertEqual(select_admin(call)[0], "msb-admin")
+        self.assertEqual(reads, ["msb-admin", "admin-old"])
+        dashboards.append(dict(mode="storage", url_path="msb-admin-copy"))
+        with mock("builtins.input", return_value=""):
+            with self.assertRaisesRegex(ValueError, "canceled"):
+                select_admin(call)
+        with mock("builtins.input", return_value="2"):
+            self.assertEqual(select_admin(call)[0], "msb-admin-copy")
+        dashboards[:] = [dict(mode="storage", url_path="msb-management")]
+        with mock("builtins.input", return_value="1"):
+            self.assertEqual(select_admin(call)[0], "msb-management")
+        dashboards.clear()
+        with self.assertRaisesRegex(ValueError, "No compatible"):
+            select_admin(call)
