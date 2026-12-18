@@ -259,6 +259,7 @@ def overview(call, preview=False, home=None):
     # GAL | Only upgrade the known released views. Preserve operator edits.
     if matches and (len(matches) != 1 or hashlib.sha256(
             json.dumps(matches[0], sort_keys=True).encode()).hexdigest() not in {
+            "b59c4ac90c537012b33751ba4167f7b73ad1ffb75495bfc44dbb38d96d9846de",
             "ddd08b98a13b74a94f45c564b81d1776bcf04fe1eb0506a2ad811a6e59eed9b4",
             "e862accb29612418329bbf48132d223c37a057e836a899b2ff5abeee535e0bf5",
             "6fd058e6b457ca56e90942199e93edd213a5d902d11f448a43488ab0e3ee8a4a",

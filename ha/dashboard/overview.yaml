@@ -811,10 +811,74 @@ views:
     icon: mdi:clock-check-outline
     type: masonry
     cards:
+      # GAL | Firmware 2026.12.18.6 publishes fresh RTC estimates over MQTT.
+      # The old manual RTC samples use whole seconds and cannot decide this test.
+      - type: markdown
+        title: Recording clocks · Car vs Gate
+        content: |-
+          {% set car = 'sensor.msb_car_counter_time_status' %}
+          {% set gate = 'sensor.msb_gate_counter_time_status' %}
+          {% set local = now().replace(tzinfo=none) %}
+          {% set check = namespace(issues=[], servers=[], offsets=[], errors=[]) %}
+          {% for name, id in [('Car', car), ('Gate', gate)] %}
+            {% set stamp = strptime(state_attr(id, 'system') | string, '%Y-%m-%d %H:%M:%S', none) %}
+            {% set server = state_attr(id, 'active') %}
+            {% set status = state_attr(id, 'rtcHealth') %}
+            {% set offset = state_attr(id, 'rtcOffsetMs') %}
+            {% set error = state_attr(id, 'rtcUncertaintyMs') %}
+            {% set issue = '' %}
+            {% if not has_value(id) %}
+              {% set issue = 'no telemetry' %}
+            {% elif stamp is none or (local - stamp).total_seconds() < -2 or (local - stamp).total_seconds() >= 60 %}
+              {% set issue = 'stale report or invalid system time' %}
+            {% elif status != 'Aligned' %}
+              {% set issue = status or 'missing RTC health' %}
+            {% elif server is not string or server | trim | lower in ['', 'none', 'unknown', 'unavailable'] or state_attr(id, 'source') != 'NTP' or state_attr(id, 'pending') is not sameas false or state_attr(id, 'lastServer') != server %}
+              {% set issue = 'unconfirmed NTP source' %}
+            {% elif offset is not number or offset is boolean or error is not number or error is boolean or error < 0 or not is_number(offset) or not is_number(error) %}
+              {% set issue = 'missing or invalid RTC measurement' %}
+            {% else %}
+              {% set check.servers = check.servers + [server | trim | lower] %}
+              {% set check.offsets = check.offsets + [offset] %}
+              {% set check.errors = check.errors + [error] %}
+            {% endif %}
+            {% if issue %}
+              {% set check.issues = check.issues + [name ~ ' · ' ~ issue] %}
+            {% endif %}
+          {% endfor %}
+          {% if check.issues %}
+          **UNVERIFIED** · {{ check.issues | join(' / ') }}
+          {% elif check.servers[0] != check.servers[1] %}
+          **UNVERIFIED** · Different NTP servers
+          {% else %}
+          {% set delta = check.offsets[0] - check.offsets[1] %}
+          {% set bound = (delta | abs) + check.errors[0] + check.errors[1] %}
+          **{{ 'PASS' if bound < 1000 else 'FAIL' }} · {{ bound }} ms worst-case gap** · Must be below 1,000 ms
+
+          Car minus Gate **{{ delta }} ms** · {{ 'Car ahead' if delta > 0 else 'Gate ahead' if delta < 0 else 'Equal offsets' }}
+
+          {{ delta | abs }} ms difference + {{ check.errors[0] }} ms Car uncertainty + {{ check.errors[1] }} ms Gate uncertainty
+          {% endif %}
+
+          {% macro field(id, key) -%}
+            {% set v = state_attr(id, key) if has_value(id) else none -%}
+            {{ '—' if v is none or v in ['', 'Unavailable'] else v }}
+          {%- endmacro %}
+          | Recording RTC | [Car](http://192.168.3.31/) | [Gate](http://192.168.3.30/) |
+          | :--- | ---: | ---: |
+          | Health | {{ field(car, 'rtcHealth') }} | {{ field(gate, 'rtcHealth') }} |
+          | NTP server | {{ field(car, 'active') }} | {{ field(gate, 'active') }} |
+          | Offset (ms) | {{ field(car, 'rtcOffsetMs') }} | {{ field(gate, 'rtcOffsetMs') }} |
+          | Uncertainty (ms) | {{ field(car, 'rtcUncertaintyMs') }} | {{ field(gate, 'rtcUncertaintyMs') }} |
+          | Last adjustment | {{ field(car, 'rtcLastSync') }} | {{ field(gate, 'rtcLastSync') }} |
+          | Correction (ms) | {{ field(car, 'rtcCorrectionMs') }} | {{ field(gate, 'rtcCorrectionMs') }} |
+          | Report time | {{ field(car, 'system') }} | {{ field(gate, 'system') }} |
+
+          Positive offsets mean ahead of NTP. Both clocks must be Aligned on the same server with reports under 60 seconds old. MQTT updates automatically.
       - type: vertical-stack
         cards:
           - type: button
-            name: Check all clocks
+            name: Check cameras and system clocks
             icon: mdi:clock-check-outline
             icon_height: 36px
             show_state: false
@@ -826,42 +890,25 @@ views:
             hold_action:
               action: none
           - type: markdown
-            title: Clock synchronization
+            title: Manual clock check
             content: |-
               {% set s = 'sensor.msb_camera_clock_health' %}
               {% set a = state_attr(s, 'started') %}
               {% if is_state(s, 'Checking') %}
-              **Checking all clocks…** Results appear here automatically.
+              **Checking cameras and system clocks…** Results appear here automatically.
               {% elif is_state(s, 'Timed out') %}
               **Check timed out.** Tap the button to try again.
-              {% elif not a or not has_value(s) or state_attr(s, 'counters') is none %}
-              Tap **Check all clocks** to measure the counters and cameras together.
+              {% elif not a or not has_value(s) %}
+              Tap the button for a new check. Recording clocks update independently.
               {% else %}
-              {% set rec = state_attr(s, 'recording') %}
               {% set sys = state_attr(s, 'system') %}
-              **Recording clocks · Car vs Gate**
-
-              **{{ rec.pair }}** · Estimated Car minus Gate {{ rec.difference }} s
-              {% if rec.maxGap is not none %}
-              Estimated gap up to {{ rec.maxGap }} ms. Both RTC time and sample age are rounded down to whole seconds.
-              {% else %}
-              Missing, stale or inconsistent RTC data.
-              {% endif %}
-
+              {% if sys %}
               **System clocks · {{ sys.pair }}** · Car minus Gate {{ sys.difference }} s
-
-              NTP adjusts system time. Passage records use the hardware RTC. A positive difference means Car is ahead.
-
-              **All clocks including HA · {{ states(s) }}**
-
-              {{ state_attr(s, 'passed') }} within 1 s of HA · {{ state_attr(s, 'outside') }} outside · {{ state_attr(s, 'borderline') + (state_attr(s, 'counters') | selectattr('result', 'eq', 'BORDERLINE') | list | count) }} borderline
-
-              {{ state_attr(s, 'measured') }}/16 cameras measured · {{ state_attr(s, 'streams') }}/36 streams
-              {% if states(s) == 'Uncertain' %}
-              The ranges allow a gap over one second. This check cannot confirm that every pair agrees.
-              {% elif not state_attr(s, 'full') %}
-              Check for missing samples or an inventory change.
               {% endif %}
+
+              **Cameras** · {{ state_attr(s, 'measured') }}/16 measured · {{ state_attr(s, 'streams') }}/36 streams
+
+              {{ state_attr(s, 'within') }} within 1 s of HA · {{ state_attr(s, 'borderline') }} borderline · {{ state_attr(s, 'other') }} other
 
               Check started {{ as_local(as_datetime(a)).strftime('%b %d · %I:%M:%S %p %Z') }} ({{ relative_time(as_datetime(a)) }} ago).
               {% endif %}
@@ -870,14 +917,14 @@ views:
         content: |-
           {% set s = 'sensor.msb_camera_clock_health' %}
           {% set rows = state_attr(s, 'cameras') %}
-          {% set counters = state_attr(s, 'counters') %}
-          {% if counters and rows and has_value(s) %}
+          {% set counters = (state_attr(s, 'counters') or []) | selectattr('name', 'in', ['Car Counter', 'Gate Counter']) | list %}
+          {% if rows and has_value(s) %}
           Negative means behind park HA. Borderline means the range crosses the one-second limit.
 
           | Device | Seconds vs HA | Samples |
           | :--- | ---: | ---: |
           {% for r in counters + rows -%}
-          | {{ 'FC CarCounter (camera)' if r.host == '192.168.3.53' else r.name ~ (' system' if r in counters and not r.name.endswith('RTC') else '') }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/{{ 12 if r in counters else 5 }} |
+          | {{ 'FC CarCounter (camera)' if r.host == '192.168.3.53' else r.name ~ (' system' if r in counters else '') }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/{{ 12 if r in counters else 5 }} |
           {% endfor %}
 
           Each range includes whole-second precision and network timing. Devices are sampled in sequence.
@@ -903,7 +950,7 @@ views:
           These are configuration values. The camera audit does not test the gateway or configure devices.
       # GAL | Use the firmware timestamp so replayed reports retain their original time.
       - type: markdown
-        title: Counter telemetry · MQTT
+        title: System clocks · MQTT
         content: |-
           {% set car = 'sensor.msb_car_counter_time_status' %}
           {% set gate = 'sensor.msb_gate_counter_time_status' %}
@@ -929,8 +976,6 @@ views:
           | :--- | :--- | :--- |
           | System health | {{ health(car) }} | {{ health(gate) }} |
           | System time | {{ field(car, 'system') }} | {{ field(gate, 'system') }} |
-          | RTC | {{ field(car, 'rtc') }} | {{ field(gate, 'rtc') }} |
-          | RTC age (s) | {{ field(car, 'rtcAgeSec') }} | {{ field(gate, 'rtcAgeSec') }} |
           | Source | {{ field(car, 'source') }} | {{ field(gate, 'source') }} |
           | Last sync | {{ field(car, 'lastSync') }} | {{ field(gate, 'lastSync') }} |
           | Last correction (ms) | {{ field(car, 'correctionMs') }} | {{ field(gate, 'correctionMs') }} |

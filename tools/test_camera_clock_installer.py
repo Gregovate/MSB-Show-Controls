@@ -43,18 +43,19 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(live["views"][0], {"title": "Existing"})
             # Reproduce the released layout and check an in-place upgrade.
             cards = live["views"][1]["cards"]
-            self.assertIn("Check all clocks", str(cards[0]))
-            self.assertIn("counters + rows", cards[1]["content"])
+            self.assertIn("rtcOffsetMs", cards[0]["content"])
+            self.assertIn("Check cameras and system clocks", str(cards[1]))
+            self.assertIn("counters + rows", cards[2]["content"])
             # An operator edit must block an automated overwrite.
-            cards[1]["title"] = "Local title"
+            cards[2]["title"] = "Local title"
             with self.assertRaises(RuntimeError):
                 overview(call, False, home)
-            cards[1]["title"] = "Clock differences from HA"
+            cards[2]["title"] = "Clock differences from HA"
             live["views"].append({"title": "Later tab"})
             overview(call, False, home)
             self.assertEqual(len(writes), 1)
             self.assertEqual(live["views"][2]["title"], "Later tab")
-            self.assertEqual(len(live["views"][1]["cards"]), 4)
+            self.assertEqual(len(live["views"][1]["cards"]), 5)
             live["views"][1]["cards"] = []
             with self.assertRaises(RuntimeError):
                 overview(call, False, home)

@@ -100,7 +100,7 @@ If the flow succeeds but the view fails, resolve the reported conflict and
 rerun. For rollback remove only the added view and restore only this audit
 tab from the matching snapshot, preserving later edits elsewhere.
 
-Refresh /lovelace/clock-health and tap **Check all clocks**. The installer
+Refresh /lovelace/clock-health and tap **Check cameras and system clocks**. The installer
 creates input_button.msb_check_camera_clocks through HA browser authorization.
 No restart is required for the button. Node-RED ignores repeat presses while
 the check runs. After three minutes without a report, the dashboard offers
@@ -118,17 +118,37 @@ clients manually. No time source, device setting or schedule changes.
 Copy `ha/packages/counter_clocks.yaml` to `/config/packages/counter_clocks.yaml`
 on park HA. Check the configuration and restart HA outside show hours.
 Run the PowerShell installer above with -ClockHealth. It can also upgrade
-the unedited 3.2.0 view in place. Tap Check all clocks again after HA restarts.
+the unedited 3.2.0 view in place. Tap Check cameras and system clocks again after HA restarts.
 
 Check sensor.msb_car_counter_time_status and sensor.msb_gate_counter_time_status
 in Developer Tools. Each shows the last firmware health and the original JSON
 attributes. Compare system time with park time before relying on a retained
 report. Firmware 2026.12.18.3 publishes every 30 seconds. Sensors expire after 120 seconds. The view also checks the Wisconsin system timestamp against park HA to flag old retained data or an incorrect clock. Use the linked device pages to change time servers. These subscriptions send no commands.
 
-## Combined clock check · GAL 2026-12-18
+## Vehicle recording clocks · firmware 2026.12.18.6
+
+For an existing Clock Health installation with the counter MQTT package, run
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-CameraClockAudit.ps1 -ViewOnly`.
+The first card updates independently from the manual audit. Each firmware
+report supplies the RTC offset and uncertainty only while the measurement
+is fresh. At each render the dashboard also requires the report to be under
+60 seconds old by park time, allowing up to two seconds of clock lead.
+The regular MQTT period is 30 seconds. Updates follow entity changes and
+Home Assistant minute ticks.
+
+Both RTCs must be Aligned and using the same confirmed active NTP server.
+The absolute offset difference plus both uncertainties must be strictly
+below 1000 ms. Missing evidence yields UNVERIFIED. A FAIL means the bound
+does not meet the requirement. The actual difference could be smaller.
+Last adjustment and correction are historical, independent of the test.
+
+## Manual clock check · GAL 2026-12-18
+
+The legacy RTC estimate below remains in the diagnostic CSV. The dashboard
+excludes it and the legacy aggregate from the recording clock decision.
 
 Run the installer with -ClockHealth to upgrade both the existing audit and
-Overview. Use Check all clocks. Allow the previous pass to finish first.
+Overview. Use Check cameras and system clocks. Allow the previous pass to finish first.
 
 After ONVIF, the flow issues 12 sequential read-only GET /timeStatus requests
 per counter, spaced about 91 ms apart. Each CSV now includes four extra rows
