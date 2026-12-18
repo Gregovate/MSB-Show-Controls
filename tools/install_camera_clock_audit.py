@@ -83,15 +83,43 @@ def install(request, preview=False, home=None):
     ids = {n["id"] for n in target}
     if len(ids) != len(target) or tab["type"] != "tab":
         raise RuntimeError("Invalid audit source.")
-    existing = [n for n in live if n["id"] in ids or n.get("z") == tab["id"]
-                or (n["type"] == "tab" and n.get("label") == tab["label"])]
+    # GAL 2026-12-18 | A manual import may regenerate IDs or omit server links.
+    # Patch only the two known registry readers. Never rewire an unrelated server.
+    tabs = [n for n in live if n["type"] == "tab" and n.get("label") == tab["label"]]
     keyed = lambda nodes: {n["id"]: n for n in nodes}
-    if existing:
-        if keyed(existing) == keyed(target):
-            print("Already installed and verified.")
+    if tabs:
+        if len(tabs) != 1:
+            raise RuntimeError("Duplicate camera audit tabs. No changes made.")
+        scoped = [n for n in live if n.get("z") == tabs[0]["id"]]
+        changes = {}
+        for spec in (n for n in target if n["type"] == "ha-api"):
+            matches = [n for n in scoped if n.get("name") == spec["name"] and n["type"] == "ha-api"]
+            if len(matches) != 1:
+                raise RuntimeError("Cannot identify both registry readers. No changes made.")
+            reader = matches[0]
+            if reader.get("protocol") != "websocket" or reader.get("dataType") != "json" or (
+                    json.loads(reader.get("data") or "{}") != json.loads(spec["data"])):
+                raise RuntimeError("Registry request differs. No changes made.")
+            binding = reader.get("server")
+            if binding == servers[0]:
+                print(reader["name"] + ": linked to existing HA add-on server.")
+            elif not binding or binding not in keyed(live):
+                print(reader["name"] + ": missing server link. Will repair.")
+                changes[reader["id"]] = dict(reader, server=servers[0])
+            else:
+                raise RuntimeError("A different server is selected. Nothing overwritten.")
+        if not changes:
+            if keyed([tabs[0]] + scoped) != keyed(target):
+                raise RuntimeError("Server links are present but the installed tab differs. No changes made.")
+            print("Both server links verified. If still flagged, inspect editor validation before deploying.")
             return
-        raise RuntimeError("Audit tab already exists with differences or IDs overlap. Nothing overwritten.")
-    print(f"Plan: add {tab['label']} with {len(target)-1} nodes. Preserve {len(live)} existing objects.")
+        expected = [changes.get(n["id"], n) for n in live]
+        print(f"Plan: fix {len(changes)} server link(s) only. Keep the existing tab and wiring.")
+    else:
+        if any(n["id"] in ids or n.get("z") == tab["id"] for n in live):
+            raise RuntimeError("Audit IDs overlap existing flows. Nothing overwritten.")
+        expected = live + target
+        print(f"Plan: add {tab['label']} with {len(target)-1} nodes. Preserve {len(live)} existing objects.")
     if preview:
         print("Preview only. No deployment.")
         return
@@ -102,11 +130,10 @@ def install(request, preview=False, home=None):
     with backup.open("x", encoding="utf-8") as out:
         json.dump(snap, out, indent=2)
     print("Local flow backup:", backup, flush=True)
-    expected = live + target
     request({"rev": snap["rev"], "flows": expected})
     if keyed(request()["flows"]) != keyed(expected):
         raise RuntimeError("Readback mismatch. Inspect live flows and backup before retrying.")
-    print("Verified the audit tab and all previous flows. Refresh Node-RED and click Audit now.")
+    print("Verified deployed configuration and server links. Refresh Node-RED and check editor validation.")
 
 
 def main():
