@@ -31,10 +31,20 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual([n["server"] for n in live["flows"]
                               if n["type"] == "ha-api"], ["server1"]*2)
             install(request, False, home)
+            # A blank link and a dangling link reproduce the editor issue.
+            readers = [n for n in live["flows"] if n["type"] == "ha-api"]
+            readers[0]["server"] = ""
+            readers[1]["server"] = "missing"
+            install(request, True, home)
+            self.assertEqual(len(writes), 1)
+            install(request, False, home)
+            self.assertEqual([n["server"] for n in live["flows"]
+                              if n["type"] == "ha-api"], ["server1"]*2)
+            install(request, False, home)
             live["flows"][-1]["name"] = "local edits"
             with self.assertRaises(RuntimeError):
                 install(request, False, home)
-            self.assertEqual(len(writes), 1)
+            self.assertEqual(len(writes), 2)
 
 
 if __name__ == "__main__":
