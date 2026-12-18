@@ -1,0 +1,303 @@
+[
+  {
+    "id": "adc2026121800000",
+    "type": "tab",
+    "label": "MSB Camera Clock Audit",
+    "disabled": false,
+    "info": "GAL 2026-12-18 v3.0.0. Manual audit on the park HAOS Node-RED app. Select the existing HA server on both API nodes. See README."
+  },
+  {
+    "id": "adc2026121800001",
+    "type": "inject",
+    "z": "adc2026121800000",
+    "name": "Audit now",
+    "x": 100,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800002"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "adc2026121800002",
+    "type": "ha-api",
+    "z": "adc2026121800000",
+    "name": "HA devices",
+    "x": 300,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800003"
+      ]
+    ],
+    "server": "",
+    "version": 1,
+    "protocol": "websocket",
+    "method": "get",
+    "path": "",
+    "data": "{\"type\": \"config/device_registry/list\"}",
+    "dataType": "json",
+    "location": "payload",
+    "locationType": "msg",
+    "responseType": "json",
+    "outputProperties": [
+      {
+        "property": "devices",
+        "propertyType": "msg",
+        "value": "",
+        "valueType": "results"
+      }
+    ]
+  },
+  {
+    "id": "adc2026121800003",
+    "type": "ha-api",
+    "z": "adc2026121800000",
+    "name": "HA entities",
+    "x": 530,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800004"
+      ]
+    ],
+    "server": "",
+    "version": 1,
+    "protocol": "websocket",
+    "method": "get",
+    "path": "",
+    "data": "{\"type\": \"config/entity_registry/list\"}",
+    "dataType": "json",
+    "location": "payload",
+    "locationType": "msg",
+    "responseType": "json",
+    "outputProperties": [
+      {
+        "property": "entities",
+        "propertyType": "msg",
+        "value": "",
+        "valueType": "results"
+      }
+    ]
+  },
+  {
+    "id": "adc2026121800004",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Group camera streams",
+    "x": 800,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800005"
+      ]
+    ],
+    "func": "// GAL 2026-12-18 | Rebuild from HA every time. Never persist raw registries.\nconst devices = new Map(msg.devices.map(d => [d.id,d]));\nconst groups = new Map();\nfor (const e of msg.entities) {\n    if (!e.entity_id.startsWith(\"camera.\") || e.disabled_by) continue;\n    const d = devices.get(e.device_id);\n    const id = d?.id || e.entity_id;\n    if (!groups.has(id)) {\n        const onvif = d?.identifiers?.some(pair => pair[0] === \"onvif\");\n        const item = {name:d?.name_by_user || d?.name || e.name || e.entity_id,\n            id, entities:[], ports:[], reason:\"NO ONVIF ADDRESS\"};\n        // Only private IPv4 literals on registered devices. No URL credentials,\n        // remote hosts, discovery, redirects, credentials or write operations.\n        const m = /^http:\\/\\/(\\d+\\.\\d+\\.\\d+\\.\\d+)(?::(\\d+))?(?:[/?#]|$)/i.exec(d?.configuration_url || \"\");\n        if (m && (onvif || e.platform === \"onvif\" || e.platform === \"reolink\")) {\n            const ip = m[1].split(\".\").map(Number);\n            const local = ip[0]===10 || (ip[0]===192 && ip[1]===168) ||\n                (ip[0]===172 && ip[1]>=16 && ip[1]<=31);\n            if (local && ip.every(n=>n<=255) && ip.join(\".\")===m[1]) {\n                item.host=m[1];\n                item.ports=[...new Set(onvif || e.platform===\"onvif\" ?\n                    [Number(m[2] || 80),80,8000] : [8000,80])].filter(n=>n>0 && n<=65535);\n            }\n        }\n        groups.set(id,item);\n    }\n    groups.get(id).entities.push(e.entity_id);\n}\n// Keep non-ONVIF streams visible even if a different integration owns a device.\nconst rows=[...groups.values()];\nif (!rows.length) {node.error(\"No enabled camera entities in HA registry\",{});return;}\nreturn {audit:{rows,index:0,started:new Date().toISOString(),results:[]}};\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800005",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Next HA device",
+    "x": 170,
+    "y": 220,
+    "wires": [
+      [
+        "adc2026121800006"
+      ],
+      [
+        "adc2026121800009"
+      ]
+    ],
+    "func": "// GAL | One request at a time. Use the HA OS clock shared by its Node-RED app.\nconst a=msg.audit;\nwhile (a.index<a.rows.length) {\n    const r=a.rows[a.index];\n    if (!r.ports.length) {\n        a.results.push([r.name,r.entities.join(\" \"),r.host||\"\",r.reason,\"\",\"\",0,\"\",r.id]);\n        a.index++;continue;\n    }\n    node.status({fill:\"blue\",shape:\"dot\",text:(a.index+1)+\" / \"+a.rows.length});\n    return [{audit:a,url:\"http://\"+r.host+\":\"+r.ports[0]+\"/onvif/device_service\",\n        requestTimeout:2000,followRedirects:false,\n        headers:{\"Content-Type\":'application/soap+xml; charset=utf-8; action=\"http://www.onvif.org/ver10/device/wsdl/GetSystemDateAndTime\"'},\n        payload:'<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:d=\"http://www.onvif.org/ver10/device/wsdl\"><s:Body><d:GetSystemDateAndTime/></s:Body></s:Envelope>',\n        sent:Date.now()},null];\n}\nnode.status({fill:\"green\",shape:\"dot\",text:\"Finished \"+a.results.length+\" rows\"});\nreturn [null,{payload:a.results,started:a.started}];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800007",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Measure UTC vs HA",
+    "x": 690,
+    "y": 220,
+    "wires": [
+      [
+        "adc2026121800008"
+      ]
+    ],
+    "func": "// GAL | Bound camera minus HA in seconds. Allow whole-second rounding or\n// truncation and the entire request interval. Never substitute local camera time.\nconst end=Date.now(), a=msg.audit, r=a.rows[a.index];\nconst body=typeof msg.payload===\"string\"?msg.payload:\"\";\nconst auth=[401,403].includes(msg.statusCode)||body.includes(\"NotAuthorized\");\nconst xml=body.replace(/<(\\/?)[\\w.-]+:/g,\"<$1\");\nconst utc=/<UTCDateTime\\b[^>]*>([\\s\\S]*?)<\\/UTCDateTime>/.exec(xml)?.[1]||\"\";\nconst values=[\"Year\",\"Month\",\"Day\",\"Hour\",\"Minute\",\"Second\"].map(key=>\n    Number(new RegExp(\"<\"+key+\"\\\\b[^>]*>\\\\s*(\\\\d+)\\\\s*</\"+key+\">\").exec(utc)?.[1]));\nconst [y,m,d,h,i,s]=values, t=Date.UTC(y,m-1,d,h,i,s);\nconst dt=new Date(t);\nconst valid=msg.statusCode===200 && !auth && end>=msg.sent && Number.isFinite(t) &&\n    [dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate(),dt.getUTCHours(),dt.getUTCMinutes(),dt.getUTCSeconds()].every((n,k)=>n===values[k]);\nif (!valid) {\n    r.reason=auth?\"AUTH REQUIRED\":msg.statusCode===200?\"INVALID UTC\":\"UNVERIFIED\";\n    if (!r.n && !auth && r.ports.length>1) {r.ports.shift();return {audit:a};}\n} else {\n    r.low=Math.max(r.low??-Infinity,t-end-500);\n    r.high=Math.min(r.high??Infinity,t-msg.sent+1000);\n    r.n=(r.n||0)+1;\n    if (r.n<5) return {audit:a};\n}\nconst lo=r.low,hi=r.high;\nconst result=!r.n?r.reason:lo>hi?\"INCONSISTENT\":r.n<5?\"LIMITED\":\n    lo>1000?\"FAST\":hi< -1000?\"SLOW\":lo>=-1000 && hi<=1000?\"WITHIN 1s\":\"BORDERLINE\";\na.results.push([r.name,r.entities.join(\" \"),r.host,result,lo<=hi?lo/1000:\"\",lo<=hi?hi/1000:\"\",\n    r.n||0,new Date(end).toISOString(),r.id]);\na.index++;\nreturn {audit:a};\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800009",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Build report",
+    "x": 180,
+    "y": 400,
+    "wires": [
+      [
+        "adc2026121800010"
+      ],
+      [
+        "adc2026121800011"
+      ]
+    ],
+    "func": "// GAL | Keep a local CSV per run. Debug displays only the compact result.\nconst fields=[\"Device\",\"Entities\",\"Host\",\"Result\",\"MinSecondsVsHA\",\"MaxSecondsVsHA\",\"Samples\",\"LastAttemptUTC\",\"DeviceOrEntityID\"];\nconst csv=v=>typeof v===\"number\"?String(v):'\"'+String(v).replace(/^\\s*(?=[=+@-])/,\"'\").replace(/\"/g,'\"\"')+'\"';\nconst filename=\"/share/msb-clock-audit/MSB-HA-\"+msg.started.replace(/[:.]/g,\"-\")+\".csv\";\nreturn [{filename,payload:[fields,...msg.payload].map(r=>r.map(csv).join(\",\")).join(\"\\r\\n\")+\"\\r\\n\"},\n    {payload:msg.payload.map(r=>r[0]+\" | \"+r[3]+(r[4]===\"\"?\"\":\" | \"+r[4]+\" to \"+r[5]+\" s\"))}];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800006",
+    "type": "http request",
+    "z": "adc2026121800000",
+    "name": "ONVIF read time",
+    "x": 420,
+    "y": 200,
+    "wires": [
+      [
+        "adc2026121800007"
+      ]
+    ],
+    "method": "POST",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "persist": false,
+    "authType": "",
+    "senderr": false,
+    "headers": []
+  },
+  {
+    "id": "adc2026121800008",
+    "type": "delay",
+    "z": "adc2026121800000",
+    "name": "Space requests",
+    "x": 420,
+    "y": 300,
+    "wires": [
+      [
+        "adc2026121800005"
+      ]
+    ],
+    "pauseType": "delay",
+    "timeout": "265",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false
+  },
+  {
+    "id": "adc2026121800010",
+    "type": "file",
+    "z": "adc2026121800000",
+    "name": "Save HA audit CSV",
+    "x": 430,
+    "y": 380,
+    "wires": [
+      [
+        "adc2026121800012"
+      ]
+    ],
+    "filename": "filename",
+    "filenameType": "msg",
+    "appendNewline": false,
+    "createDir": true,
+    "overwriteFile": "true",
+    "encoding": "utf8"
+  },
+  {
+    "id": "adc2026121800011",
+    "type": "debug",
+    "z": "adc2026121800000",
+    "name": "Results vs HA",
+    "x": 440,
+    "y": 450,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "adc2026121800012",
+    "type": "debug",
+    "z": "adc2026121800000",
+    "name": "Saved report",
+    "x": 700,
+    "y": 380,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "filename",
+    "targetType": "msg"
+  },
+  {
+    "id": "adc2026121800014",
+    "type": "debug",
+    "z": "adc2026121800000",
+    "name": "Audit error",
+    "x": 710,
+    "y": 530,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error.message",
+    "targetType": "msg"
+  },
+  {
+    "id": "adc2026121800013",
+    "type": "catch",
+    "z": "adc2026121800000",
+    "name": "Flow errors",
+    "x": 420,
+    "y": 530,
+    "wires": [
+      [
+        "adc2026121800014"
+      ]
+    ],
+    "scope": null,
+    "uncaught": false
+  }
+]
