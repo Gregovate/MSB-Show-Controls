@@ -40,6 +40,12 @@ During an HA overlay, Counts on the office tablet and Signs on the captain table
 
 For the brighter laptop and tablet previews on an existing 0.3.2 installation, copy only the updated JavaScript resource, set its module URL to `/local/msb-sign-message-grid.js?v=10`, and reload the browser. The preview boosts low LED brightness values for readability while preserving pixel positions and RGB proportions.
 
+### Show Administration cameras (GAL 2026-12-18)
+
+From the park laptop with access to the HA config share, run `tools/Install-AdminCameras.ps1`. Sign in as admin, refresh Show Administration and open Cameras. Verify the 11 shared feeds plus Igloo LPR and Cam to RA. Expand Volunteer Trailer - Security to see Parking, Office and Common. Close it to detach all three players. Each browser controls its own card. Dashboard layout alone does not restrict HA entity permissions.
+
+The installer registers `/local/msb-vt-cameras.js`, backs up the previous dashboard under `~/MSB-Backups` before changing it, and verifies the saved configuration. Restore that JSON in the Show Administration raw editor if needed. Overview, both tablet dashboards and the clock audit are independent.
+
 ### Shared traffic cameras (GAL 2026-12-18)
 
 Run `tools/Install-TrafficViews.ps1` from the Windows checkout. Add `-Preview` for a read-only check. Authorize the park HA in the browser. The installer compares both Cameras tabs, removes only the dedicated three-camera Volunteer Trailer security section wherever present, and stops on other differences. Before writing, it saves both originals under `~/MSB-Backups`. Refresh both tablets and verify the same 11 feeds in the same order. For recovery, restore the affected dashboard object from the backup using its URL path as the key in the JSON file.
