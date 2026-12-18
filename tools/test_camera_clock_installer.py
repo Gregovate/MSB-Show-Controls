@@ -24,6 +24,14 @@ class InstallerTests(unittest.TestCase):
             overview(call, False, home)
             self.assertEqual(len(writes), 1)
             self.assertEqual(live["views"][0], {"title": "Existing"})
+            # Reproduce the released camera-only view and check an in-place upgrade.
+            cards = live["views"][1]["cards"]
+            cards.remove(next(c for c in cards if c["title"] == "Counter clocks"))
+            live["views"].append({"title": "Later tab"})
+            overview(call, False, home)
+            self.assertEqual(len(writes), 2)
+            self.assertEqual(live["views"][2]["title"], "Later tab")
+            self.assertEqual(len(live["views"][1]["cards"]), 4)
             live["views"][1]["cards"] = []
             with self.assertRaises(RuntimeError):
                 overview(call, False, home)

@@ -107,3 +107,15 @@ If the view remains empty check Node-RED errors and HA Developer Tools
 for the sensor. CSV output remains independent. Expected inventory is
 16 cameras and 36 streams. NTP settings are a reference for configuring
 clients manually. No time source, device setting or schedule changes.
+
+### Counter clocks after flashing
+
+Copy `ha/packages/counter_clocks.yaml` to `/config/packages/counter_clocks.yaml`
+on park HA. Check the configuration and restart HA outside show hours.
+Run the PowerShell installer above with -ClockHealth. It can also upgrade
+the unedited 3.2.0 view in place. Run Audit now again after HA restarts.
+
+Check sensor.msb_car_counter_time_status and sensor.msb_gate_counter_time_status
+in Developer Tools. Each shows the last firmware health and the original JSON
+attributes. Compare system time with park time before relying on a retained
+report. No reporting cadence is assumed. These subscriptions send no commands.

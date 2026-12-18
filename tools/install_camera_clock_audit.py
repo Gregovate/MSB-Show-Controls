@@ -178,9 +178,12 @@ def overview(call, preview=False, home=None):
     if matches == [view]:
         print("Overview Clock Health already verified.")
         return
-    if matches:
+    # GAL | Only upgrade the exact released 3.2.0 view. Preserve operator edits.
+    if matches and (len(matches) != 1 or hashlib.sha256(
+            json.dumps(matches[0], sort_keys=True).encode()).hexdigest() !=
+            "0f8093d9287bc043f93bd842336a9d943d335e3a4b4c24e524ace4214e7b598e"):
         raise RuntimeError("Existing Clock Health view differs. Preserved local changes.")
-    print("Plan: append Clock Health to Overview.")
+    print("Plan: upgrade Clock Health." if matches else "Plan: append Clock Health to Overview.")
     if preview:
         return
     folder = (home or Path.home()) / "MSB-Backups"
@@ -189,7 +192,12 @@ def overview(call, preview=False, home=None):
     with backup.open("x", encoding="utf-8") as out:
         json.dump(before, out, indent=2)
     print("Overview backup:", backup)
-    after = dict(before, views=before["views"] + [view])
+    views = list(before["views"])
+    if matches:
+        views[views.index(matches[0])] = view
+    else:
+        views.append(view)
+    after = dict(before, views=views)
     if read() != before:
         raise RuntimeError("Overview changed during installation. Stopped before saving.")
     call("lovelace/config/save", config=after)

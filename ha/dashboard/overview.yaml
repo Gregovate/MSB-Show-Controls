@@ -849,6 +849,35 @@ views:
           Enter the gateway address alone in the server field. Set the time zone separately if available.
 
           These are configuration values. The camera audit does not test the gateway or configure devices.
+      # GAL | Use the firmware timestamp so replayed reports retain their original time.
+      - type: markdown
+        title: Counter clocks
+        content: |-
+          {% set car = 'sensor.msb_car_counter_time_status' %}
+          {% set gate = 'sensor.msb_gate_counter_time_status' %}
+          {% macro field(id, key) -%}
+            {% set v = state_attr(id, key) if has_value(id) else none -%}
+            {{ '—' if v is none or v == '' else 'Yes' if v is sameas true else 'No' if v is sameas false else v }}
+          {%- endmacro %}
+          **Last reported status** · Park time {{ now().strftime('%H:%M') }}
+
+          | Reading | Car | Gate |
+          | :--- | :--- | :--- |
+          | Health | {{ states(car) if has_value(car) else 'Waiting' }} | {{ states(gate) if has_value(gate) else 'Waiting' }} |
+          | System time | {{ field(car, 'system') }} | {{ field(gate, 'system') }} |
+          | RTC | {{ field(car, 'rtc') }} | {{ field(gate, 'rtc') }} |
+          | RTC age (s) | {{ field(car, 'rtcAgeSec') }} | {{ field(gate, 'rtcAgeSec') }} |
+          | Source | {{ field(car, 'source') }} | {{ field(gate, 'source') }} |
+          | Last sync | {{ field(car, 'lastSync') }} | {{ field(gate, 'lastSync') }} |
+          | Last correction (ms) | {{ field(car, 'correctionMs') }} | {{ field(gate, 'correctionMs') }} |
+          | Active server | {{ field(car, 'active') }} | {{ field(gate, 'active') }} |
+          | Last sync server | {{ field(car, 'lastServer') }} | {{ field(gate, 'lastServer') }} |
+          | Primary | {{ field(car, 'primary') }} | {{ field(gate, 'primary') }} |
+          | Backup | {{ field(car, 'backup') }} | {{ field(gate, 'backup') }} |
+          | Pending | {{ field(car, 'pending') }} | {{ field(gate, 'pending') }} |
+          | Saved | {{ field(car, 'saved') }} | {{ field(gate, 'saved') }} |
+
+          Compare system time with park time to spot old reports. Last correction is the previous adjustment, not current drift.
       - type: markdown
         title: Camera minus HA
         content: |-

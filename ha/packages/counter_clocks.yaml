@@ -1,0 +1,17 @@
+# GAL 2026-12-18 | Read-only firmware reports. No clock or configuration commands.
+mqtt:
+  sensor:
+    - name: MSB Car Counter Time Status
+      unique_id: msb_car_counter_time_status
+      default_entity_id: sensor.msb_car_counter_time_status
+      icon: mdi:clock-check-outline
+      state_topic: msb/traffic/CarCounter/System/timeStatus
+      json_attributes_topic: msb/traffic/CarCounter/System/timeStatus
+      value_template: "{{ value_json.health | default('unknown', true) }}"
+    - name: MSB Gate Counter Time Status
+      unique_id: msb_gate_counter_time_status
+      default_entity_id: sensor.msb_gate_counter_time_status
+      icon: mdi:clock-check-outline
+      state_topic: msb/traffic/GateCounter/System/timeStatus
+      json_attributes_topic: msb/traffic/GateCounter/System/timeStatus
+      value_template: "{{ value_json.health | default('unknown', true) }}"
