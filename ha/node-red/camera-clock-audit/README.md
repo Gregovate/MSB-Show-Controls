@@ -1,6 +1,6 @@
 # Camera clocks relative to park Home Assistant
 
-GAL • 2026-12-18 • 3.0.0
+GAL • 2026-12-18 • 3.1.0
 
 The park Home Assistant OS Node-RED app runs this manual check. It shares the
 HA host clock. The Show PC can be off. Compare its Windows clock separately
@@ -24,8 +24,10 @@ a private flow snapshot under `%USERPROFILE%\MSB-Backups`, adds the tracked
 [camera-clock-audit.json](camera-clock-audit.json) with a revision check,
 and verifies the live flows. The snapshot excludes credential secrets and
 does not replace a full HA backup. A second run leaves matching flows alone.
-For a deployed tab with missing server references, rerun the installer.
-It reconnects only the two known registry readers with blank or dangling
+Rerun the same installer to upgrade 3.0.0 in place. It checks the old
+inventory function against the released source before replacing that code.
+Local function edits stop the upgrade. Existing positions and wires are kept.
+It also reconnects the two known registry readers with blank or dangling
 links to the single existing HA add-on server. It preserves all other fields.
 The installer stops on ambiguous connections or a different selected server.
 Changes that exist only in an editor session are invisible to the installer.
@@ -47,19 +49,21 @@ deploy modified flows. Saved reports stay in /share/msb-clock-audit/.
 
 ## Inventory and interpretation
 
-Every run reads enabled camera entities from the two HA registries and groups
-them by HA device ID. Unavailable entities remain eligible. Disabled entities
-and unregistered streams are outside scope. Separate HA device IDs remain
-separate. An NVR appears only if represented by an eligible camera entity.
-An NVR channel measures the responding endpoint, which may be the recorder.
-The ESP32 counters are separate from the cameras.
+Each run groups enabled camera entities by HA device, then combines records
+with the same private IPv4 address for a single clock measurement. Names,
+device IDs and entities stay in the local CSV. This groups endpoints, not
+physical channels. Camera streams behind a recorder can share its clock.
+Separate unaddressed devices stay separate. Registered enabled recorder
+models starting with NVR and a digit, space or hyphen are included even
+without a camera entity. Unregistered equipment cannot be inferred.
+ESP32 counters are separate from cameras.
 
-The flow accepts private IPv4 HTTP configuration URLs for ONVIF and Reolink.
-It tries the registered ONVIF port and common HTTP ONVIF ports 80 and 8000,
-without credentials or redirects. It stops on an authentication refusal.
-NO ONVIF ADDRESS includes HTTPS-only URLs, hostnames, missing device links
-and unsupported integrations. Add or correct the ONVIF integration in HA
-where appropriate. Never enter camera passwords in this flow.
+The flow reads the host from HTTP and HTTPS management URLs. Time queries
+use credential-free ONVIF HTTP on the registered ONVIF HTTP port or ports
+80 and 8000. It does not send requests to a management HTTPS port. No
+redirects, discovery or logins. For missing HA configuration URLs, hostname
+URLs or unsupported integrations, check the HA device and its ONVIF entry.
+An unresolved address does not establish that a camera is offline.
 
 Each timestamped CSV records device minus HA UTC. Positive is ahead.
 For five successful samples the interval accounts for the request duration
@@ -74,6 +78,8 @@ Older Windows reports used a different reference.
 
 Run `node test.cjs` here. Tested offline with simulated registry data and
 clock replies. Verify live registry access and addressing after deployment.
+
+- 2026-12-18 • 3.1.0 • Combine shared addresses, support HTTPS management URLs and report unresolved addresses. Upgrade existing tabs in place.
 
 - 2026-12-18 • Added in-place repair and regression tests for missing HA API server links.
 - 2026-12-18 • Added the browser-login PowerShell installer, preview, backup and verification.
