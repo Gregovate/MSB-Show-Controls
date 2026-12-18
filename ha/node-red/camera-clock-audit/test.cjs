@@ -35,4 +35,19 @@ for (const [offset,expected] of [[11,'FAST'],[-3,'SLOW'],[0,'WITHIN 1s']]) {
  assert.equal(output.payload[1][3],'NO ONVIF ADDRESS');
  assert.match(execute('Build report',output)[0].payload,/MinSecondsVsHA/);
 }
+// Two distinct HA records at one IP must retain all streams and identities.
+const rows=execute('Group camera streams',{
+ devices:[{id:'a',name:'North',configuration_url:'https://10.1.2.3:443'},
+ {id:'b',name:'North ONVIF',configuration_url:'http://10.1.2.3:8000'},
+ {id:'c',name:'Recorder',model:'NVR304-16X',configuration_url:'http://10.1.2.4'},
+ {id:'d',name:'No URL'}],
+ entities:[{entity_id:'camera.a',device_id:'a',platform:'reolink'},
+ {entity_id:'camera.b',device_id:'b',platform:'onvif'},
+ {entity_id:'camera.d',device_id:'d',platform:'reolink'}]}).audit.rows;
+assert.equal(rows.length,3);
+assert.deepEqual(rows[0].entities,['camera.a','camera.b']);
+assert.equal(rows[0].id,'a b');
+assert.deepEqual(rows[0].ports,[8000,80]);
+assert.equal(rows[1].reason,'NO HA CONFIG URL');
+assert.equal(rows[2].host,'10.1.2.4');
 console.log('Camera clock tests passed');
