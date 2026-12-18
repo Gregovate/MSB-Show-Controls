@@ -40,6 +40,12 @@ During an HA overlay, Counts on the office tablet and Signs on the captain table
 
 For the brighter laptop and tablet previews on an existing 0.3.2 installation, copy only the updated JavaScript resource, set its module URL to `/local/msb-sign-message-grid.js?v=10`, and reload the browser. The preview boosts low LED brightness values for readability while preserving pixel positions and RGB proportions.
 
+### Shared traffic cameras (GAL 2026-12-18)
+
+Run `tools/Install-TrafficViews.ps1` from the Windows checkout. Add `-Preview` for a read-only check. Authorize the park HA in the browser. The installer compares both Cameras tabs, removes only the dedicated three-camera Volunteer Trailer security section wherever present, and stops on other differences. Before writing, it saves both originals under `~/MSB-Backups`. Refresh both tablets and verify the same 11 feeds in the same order. For recovery, restore the affected dashboard object from the backup using its URL path as the key in the JSON file.
+
+Keep both Cameras views identical when editing. The operator roster is curated independently of HA area labels. VT Office, VT Common and VT Parking stay in HA and the clock audit. Test with `python -m unittest discover -s tools -p test_traffic_views.py`.
+
 ### Volunteer Trailer Tablet (tablet-05)
 
 Install [Kiosk Mode](https://github.com/NemesisRE/kiosk-mode) through HACS as a dashboard frontend resource. On the existing user-managed **Kiosk Dashboard**, open **Edit dashboard → ⋮ → Raw configuration editor**, apply the versioned volunteer trailer dashboard above, save, and refresh Fully on the tablet. Home Assistant ignores this configuration on automatically managed default dashboards.
