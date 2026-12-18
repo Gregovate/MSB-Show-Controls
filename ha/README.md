@@ -42,7 +42,7 @@ For the brighter laptop and tablet previews on an existing 0.3.2 installation, c
 
 ### Show Administration cameras (GAL 2026-12-18)
 
-From the park laptop with access to the HA config share, run `tools/Install-AdminCameras.ps1`. Sign in as admin, refresh Show Administration and open Cameras. Verify the 12 shared feeds (including Cam to RA) plus Igloo LPR. Expand Volunteer Trailer - Security to see Parking, Office and Common. Close it to detach all three players. Each browser controls its own card. Dashboard layout alone does not restrict HA entity permissions.
+From the park laptop with access to the HA config share, run `tools/Install-AdminCameras.ps1`. Sign in as admin. The installer lists HA dashboard paths, checks Counts controls and validates the traffic and VT camera grids. If prompted, choose the number for Show Administration or press Enter to cancel. Refresh Show Administration and open Cameras. Verify the 12 shared feeds (including Cam to RA) plus Igloo LPR. Expand Volunteer Trailer - Security to see Parking, Office and Common. Close it to detach all three players. Each browser controls its own card. Dashboard layout alone does not restrict HA entity permissions.
 
 The installer registers `/local/msb-vt-cameras.js`, backs up the previous dashboard under `~/MSB-Backups` before changing it, and verifies the saved configuration. Restore that JSON in the Show Administration raw editor if needed. Overview, both tablet dashboards and the clock audit are independent.
 
