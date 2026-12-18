@@ -24,13 +24,18 @@ def roster(config):
     return [c["entity"] for c in video_cards(view(config))]
 
 
+def restricted(card):
+    # GAL 2026-12-18 | Keep trailer security and plate recognition off both tablets.
+    return card["entity"] in VT or "lpr" in card["entity"].lower()
+
+
 def templates():
     folder = Path(__file__).resolve().parents[1] / "ha/dashboard"
     a, b = [yaml.safe_load((folder / (name + ".yaml")).read_text(encoding="utf-8"))
             for name in FILES.values()]
     ids = roster(a)
     if (view(a) != view(b) or not ids or len(ids) != len(set(ids))
-            or any(c["entity"] in VT for d in (a, b) for c in video_cards(d))):
+            or any(restricted(c) for d in (a, b) for c in video_cards(d))):
         raise RuntimeError("Repository traffic views differ or contain duplicate or trailer feeds.")
     return ids
 
@@ -66,7 +71,7 @@ def manage(call, preview=False, home=None):
             raise RuntimeError("Missing or ambiguous storage dashboard " + path)
         before[path] = read(path)
         after[path] = clean(before[path])
-        if roster(after[path]) != ids or any(c["entity"] in VT for c in video_cards(after[path])):
+        if roster(after[path]) != ids or any(restricted(c) for c in video_cards(after[path])):
             raise RuntimeError("Unexpected camera roster on " + path + ". No changes made.")
     a, b = after.values()
     if view(a) != view(b):
