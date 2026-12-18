@@ -849,6 +849,48 @@ views:
               {{ state_attr(s, 'streams') }} streams · Reference is park HA at `192.168.3.20`. This snapshot excludes counter firmware and event delays.
               {% endif %}
       - type: markdown
+        title: Counter and camera clocks
+        content: |-
+          {% set car = 'sensor.msb_car_counter_time_status' %}
+          {% set gate = 'sensor.msb_gate_counter_time_status' %}
+          {% macro field(id, key) -%}
+            {% set v = state_attr(id, key) if has_value(id) else none -%}
+            {{ '—' if v is none or v == '' else 'Yes' if v is sameas true else 'No' if v is sameas false else v }}
+          {%- endmacro %}
+          {% macro health(id) -%}
+            {% set stamp = strptime(state_attr(id, 'system') | string, '%Y-%m-%d %H:%M:%S', none) -%}
+            {% if not has_value(id) -%}
+              {{ 'No updates' if states(id) == 'unavailable' else 'Waiting' }}
+            {%- elif stamp is none -%}
+              Check timestamp
+            {%- elif ((now().replace(tzinfo=none) - stamp).total_seconds() | abs) > 120 -%}
+              Stale or clock off
+            {%- else -%}
+              {{ states(id) }}
+            {%- endif %}
+          {%- endmacro %}
+          **Traffic counters** · Updated by MQTT every 30 seconds
+
+          | Device | Health | Reported time |
+          | :--- | :--- | :--- |
+          | [Car Counter](http://192.168.3.31/)<br>192.168.3.31 | {{ health(car) }} | {{ field(car, 'system') }} |
+          | [Gate Counter](http://192.168.3.30/)<br>192.168.3.30 | {{ health(gate) }} | {{ field(gate, 'system') }} |
+
+          **Camera minus HA** · Last manual check
+
+          {% set rows = state_attr('sensor.msb_camera_clock_health', 'cameras') %}
+          {% if rows and has_value('sensor.msb_camera_clock_health') %}
+          Negative means behind HA. Borderline intervals cross the one-second limit. A dash means no usable interval.
+
+          | Camera | Seconds | Samples |
+          | :--- | ---: | ---: |
+          {% for r in rows -%}
+          | {{ 'FC CarCounter (camera)' if r.host == '192.168.3.53' else r.name }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/5 |
+          {% endfor %}
+          {% else %}
+          No camera measurements available.
+          {% endif %}
+      - type: markdown
         title: Park NTP settings
         content: |-
           Use these values on devices with a configurable time client.
@@ -867,7 +909,7 @@ views:
           These are configuration values. The camera audit does not test the gateway or configure devices.
       # GAL | Use the firmware timestamp so replayed reports retain their original time.
       - type: markdown
-        title: Counter clocks
+        title: Counter clock details
         content: |-
           {% set car = 'sensor.msb_car_counter_time_status' %}
           {% set gate = 'sensor.msb_gate_counter_time_status' %}
@@ -910,18 +952,3 @@ views:
           **Time servers** · [Car settings](http://192.168.3.31/) · [Gate settings](http://192.168.3.30/)
 
           Park primary `192.168.3.1` · Backup `time.cloudflare.com`
-      - type: markdown
-        title: Camera minus HA
-        content: |-
-          {% set rows = state_attr('sensor.msb_camera_clock_health', 'cameras') %}
-          {% if rows and has_value('sensor.msb_camera_clock_health') %}
-          Negative means behind HA. Borderline intervals cross the one-second limit. A dash means no usable interval.
-
-          | Camera | Seconds | Samples |
-          | :--- | ---: | ---: |
-          {% for r in rows -%}
-          | {{ r.name }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/5 |
-          {% endfor %}
-          {% else %}
-          No camera measurements available.
-          {% endif %}

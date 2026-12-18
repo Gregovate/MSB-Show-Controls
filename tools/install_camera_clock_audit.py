@@ -235,6 +235,7 @@ def overview(call, preview=False, home=None):
     # GAL | Only upgrade the known released views. Preserve operator edits.
     if matches and (len(matches) != 1 or hashlib.sha256(
             json.dumps(matches[0], sort_keys=True).encode()).hexdigest() not in {
+            "e862accb29612418329bbf48132d223c37a057e836a899b2ff5abeee535e0bf5",
             "6fd058e6b457ca56e90942199e93edd213a5d902d11f448a43488ab0e3ee8a4a",
             "a9db2ee5eab97822aa22aed0faf02806c835a7a9e72a522f9bbad5434c68360b",
             "0f8093d9287bc043f93bd842336a9d943d335e3a4b4c24e524ace4214e7b598e"}):
@@ -286,6 +287,11 @@ def main():
         ws = websocket.create_connection(HA.replace("http:", "ws:").replace("https:", "wss:") +
                                          "/api/websocket", timeout=20, suppress_origin=True)
         try:
+            # GAL | A layout-only update needs no Node-RED access or helper changes.
+            if "--view-only" in sys.argv:
+                from install_camera_comparison import connect
+                overview(connect(ws, creds["access_token"]), "--preview" in sys.argv)
+                return
             base, session = ingress(ws, creds["access_token"])
         finally:
             ws.close()
