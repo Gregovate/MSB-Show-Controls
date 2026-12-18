@@ -46,3 +46,32 @@ class TrafficTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             manage(self.call)
         self.assertFalse(self.saved)
+
+    def test_repair(self):
+        from install_traffic_views import grid
+        expected = deepcopy(self.data)
+        cards = grid(self.data["kiosk-dashboard"])
+        cards.reverse()
+        cards.pop()
+        cards.append(deepcopy(cards[0]))
+        cards.append(dict(type="custom:webrtc-camera",entity="camera.lpr_media_profile1"))
+        def call(command, **kw):
+            if command == "get_states":
+                return [dict(entity_id=e) for e in templates()]
+            return self.call(command, **kw)
+        with tempfile.TemporaryDirectory() as tmp:
+            manage(call, home=Path(tmp))
+            self.assertEqual(self.data,expected)
+            self.assertEqual(self.saved,["kiosk-dashboard"])
+
+    def test_url_and_unknown(self):
+        from install_traffic_views import grid
+        for dashboard in self.data.values():
+            card = grid(dashboard)[0]
+            card.pop("entity")
+            card.update(url="camera.traffic_hwy_42n_fluent", muted=True)
+        manage(self.call, preview=True)
+        card["url"] = "camera.unexpected"
+        with self.assertRaisesRegex(RuntimeError,"camera.unexpected"):
+            manage(self.call)
+        self.assertFalse(self.saved)
