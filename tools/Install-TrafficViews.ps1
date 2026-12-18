@@ -1,4 +1,4 @@
-# GAL 2026-12-18 | Verify traffic views and remove the dedicated trailer grid.
+# GAL 2026-12-18 | Compare both live rosters and repair the operator camera grids.
 [CmdletBinding()]
 param([switch]$Preview)
 $ErrorActionPreference = 'Stop'
@@ -13,4 +13,4 @@ if ($LASTEXITCODE -ne 0) {
 $arguments = @((Join-Path $PSScriptRoot 'install_traffic_views.py'))
 if ($Preview) { $arguments += '--preview' }
 & $python @arguments
-if ($LASTEXITCODE -ne 0) { throw 'Traffic dashboard operation incomplete. See the message above.' }
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
