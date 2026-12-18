@@ -4,7 +4,8 @@ Pull the main branch on each computer before copying files. Run `git branch --sh
 
 | File or folder in this directory | Park HA destination |
 | --- | --- |
-| [Camera clock audit](node-red/camera-clock-audit/README.md) | Import into the park HAOS Node-RED app to compare camera clocks against HA using the live HA registries. |
+| [Temporary camera comparison](dashboard/camera-comparison.md) | Run `tools/Install-CameraComparison.ps1` to compare ONVIF and Reolink Fluent in an isolated admin dashboard. |
+| [Camera clock audit](node-red/camera-clock-audit/README.md) | Run `tools/Install-CameraClockAudit.ps1` for the park HAOS Node-RED app to compare camera clocks against HA using the live HA registries. |
 | `automations.yaml` | `/config/automations.yaml` (complete park automation list) |
 | `packages/signs.yaml` | `/config/packages/signs.yaml` |
 | [`packages/audit_timing.yaml`](packages/audit_timing.yaml) | `/config/packages/audit_timing.yaml` (debug switch, passage event and accepted overlap) |
