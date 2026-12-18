@@ -24,8 +24,14 @@ a private flow snapshot under `%USERPROFILE%\MSB-Backups`, adds the tracked
 [camera-clock-audit.json](camera-clock-audit.json) with a revision check,
 and verifies the live flows. The snapshot excludes credential secrets and
 does not replace a full HA backup. A second run leaves matching flows alone.
-The installer stops on ambiguous connections, ID conflicts or a different
-installed version. It requests a modified-flows deployment only.
+For a deployed tab with missing server references, rerun the installer.
+It reconnects only the two known registry readers with blank or dangling
+links to the single existing HA add-on server. It preserves all other fields.
+The installer stops on ambiguous connections or a different selected server.
+Changes that exist only in an editor session are invisible to the installer.
+If there are unsaved edits, preserve them before refreshing the editor.
+A successful readback confirms the saved configuration. Check both node
+properties in the editor if validation warnings persist. It requests a modified-flows deployment only.
 
 Refresh the Node-RED editor after installation. Click **Audit now** once.
 Watch Debug for the summary and the saved file path. Allow about a minute.
@@ -69,6 +75,7 @@ Older Windows reports used a different reference.
 Run `node test.cjs` here. Tested offline with simulated registry data and
 clock replies. Verify live registry access and addressing after deployment.
 
+- 2026-12-18 • Added in-place repair and regression tests for missing HA API server links.
 - 2026-12-18 • Added the browser-login PowerShell installer, preview, backup and verification.
 - 2026-12-18 • 3.0.0 • Moved camera audit to HAOS Node-RED, refreshed the
   inventory from HA on demand, and separated LOR timing from camera checks.
