@@ -40,11 +40,11 @@ During an HA overlay, Counts on the office tablet and Signs on the captain table
 
 For the brighter laptop and tablet previews on an existing 0.3.2 installation, copy only the updated JavaScript resource, set its module URL to `/local/msb-sign-message-grid.js?v=10`, and reload the browser. The preview boosts low LED brightness values for readability while preserving pixel positions and RGB proportions.
 
-### Show Administration cameras (GAL 2026-12-18)
+### Overview cameras (GAL 2026-12-18)
 
-From the park laptop with access to the HA config share, run `tools/Install-AdminCameras.ps1`. Sign in as admin. The installer lists HA dashboard paths, checks Counts controls and validates the traffic and VT camera grids. If prompted, choose the number for Show Administration or press Enter to cancel. Refresh Show Administration and open Cameras. Verify the 12 shared feeds (including Cam to RA) plus Igloo LPR. Expand Volunteer Trailer - Security to see Parking, Office and Common. Close it to detach all three players. Each browser controls its own card. Dashboard layout alone does not restrict HA entity permissions.
+The park uses Overview at `/lovelace` as its administration screen. Run `tools/Install-AdminCameras.ps1` from the park laptop with access to the HA config share. Sign in as admin. The installer validates the existing Cameras, Counts and Car Count Audit tabs, registers `/local/msb-vt-cameras.js`, backs up Overview under `~/MSB-Backups` before saving, and verifies the entire dashboard. Restore the saved JSON in the Overview raw editor if needed. No separate Show Administration dashboard is required.
 
-The installer registers `/local/msb-vt-cameras.js`, backs up the previous dashboard under `~/MSB-Backups` before changing it, and verifies the saved configuration. Restore that JSON in the Show Administration raw editor if needed. Overview, both tablet dashboards and the clock audit are independent.
+Refresh Overview → Cameras. Verify 12 traffic cameras with Cam to RA immediately before Igloo Volunteers, then Igloo LPR. Expand Volunteer Trailer - Security for Parking, Office and Common. Closing the card detaches those players. Dashboard layout alone does not restrict HA entity permissions. Neither tablet dashboard is a target.
 
 ### Shared traffic cameras (GAL 2026-12-18)
 
