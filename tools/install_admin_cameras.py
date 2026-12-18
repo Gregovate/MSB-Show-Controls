@@ -15,8 +15,8 @@ RA = "camera.traffic_cam_to_ra_fluent"
 
 
 def patch(before):
-    # Derive the two new cards from the tracked YAML. Retain live video settings.
-    source = yaml.safe_load((ROOT / "ha/dashboard/show-administration.yaml").read_text(encoding="utf-8"))
+    # Derive missing cards from the tracked YAML. Retain live video settings.
+    source = yaml.safe_load((ROOT / "ha/dashboard/overview.yaml").read_text(encoding="utf-8"))
     expected = templates() + EXTRA
     after = deepcopy(before)
     sections = view(after)["sections"]
@@ -33,10 +33,10 @@ def patch(before):
     for card in feeds:
         entity = card.get("entity")
         if card.get("type") != "custom:webrtc-camera" or entity not in expected or entity in live:
-            raise ValueError("Unknown or duplicate admin camera. Review Show Administration.")
+            raise ValueError("Unknown or duplicate admin camera. Review Overview > Cameras.")
         live[entity] = card
     if set(expected) - set(live) - {RA, *EXTRA}:
-        raise ValueError("Missing existing admin traffic feeds. Review Show Administration.")
+        raise ValueError("Missing existing admin traffic feeds. Review Overview > Cameras.")
     default_cards = view(source)["sections"][0]["cards"][1]["cards"]
     if [c["entity"] for c in default_cards] != expected:
         raise ValueError("Admin template differs from the shared traffic roster.")
@@ -57,67 +57,41 @@ def patch(before):
 
 
 def select_admin(call):
-    # GAL 2026-12-18 | HA dashboard titles and URL slugs can change independently.
-    # Identify the live layout before publishing resources or touching any dashboard.
-    import re
-    dashboards = call("lovelace/dashboards/list")
-    print("HA dashboards (mode | URL path | title)")
-    for item in dashboards:
-        print(" ", item.get("mode"), "|", item.get("url_path"), "|", item.get("title"))
-    matches = []
-    for item in dashboards:
-        path = item.get("url_path")
-        label = (str(path) + " " + str(item.get("title") or "")).lower()
-        if (item.get("mode") != "storage" or not path or path == "lovelace"
-                or any(word in label for word in ("overview", "kiosk", "captain", "comparison"))):
-            continue
-        try:
-            config = call("lovelace/config", url_path=path, force=True)
-            views = config.get("views", [])
-            names = [v.get("path") for v in views]
-            if "cameras" not in names or "counts" not in names:
-                print(" ", path, "skipped. View paths", names)
-                continue
-            if any(name in names for name in ("car-count-audit", "cash-entry", "show-control")):
-                print(" ", path, "skipped. Overview or operator views present.")
-                continue
-            headings = {card.get("heading") for v in views if v.get("path") == "counts"
-                        for section in v.get("sections", []) for card in section.get("cards", [])}
-            if not ({"Admin / Danger Zone", "Show Time Setup", "Device Health"} & headings):
-                print(" ", path, "skipped. No recognized admin heading in Counts.")
-                continue
-            # Verify the feed list and VT section on a deep copy.
-            updated = patch(config)
-            matches.append((path, config, updated, bool(re.search(r"admin", label))))
-            print(" ", path, "verified admin controls and camera layout.")
-        except (ValueError, RuntimeError, KeyError, TypeError, AttributeError) as error:
-            print(" ", path, "skipped.", error)
-    if not matches:
-        raise ValueError("No compatible Show Administration dashboard. No changes made.")
-    if len(matches) == 1 and matches[0][3]:
-        chosen = matches[0]
-    else:
-        # Never guess between compatible dashboards or an unfamiliar title.
-        print("Select Show Administration only. Press Enter to cancel.")
-        for i, candidate in enumerate(matches, 1):
-            print(i, candidate[0])
-        try:
-            answer = input("Dashboard number > ").strip()
-        except EOFError:
-            answer = ""
-        if answer not in {str(i) for i in range(1, len(matches) + 1)}:
-            raise ValueError("Selection canceled. No changes made.")
-        chosen = matches[int(answer) - 1]
-    print("Selected Show Administration", chosen[0])
-    return chosen[:3]
+    # GAL 2026-12-18 | The park uses Overview for administration. Never
+    # infer another target from its title or copy a complete YAML dashboard.
+    items = [d for d in call("lovelace/dashboards/list") if d.get("url_path") == "lovelace"]
+    if len(items) != 1 or items[0].get("mode") != "storage":
+        raise ValueError("Expected one stored Overview at /lovelace. No changes made.")
+    route = {"url_path": "lovelace"}
+    try:
+        config = call("lovelace/config", force=True, **route)
+    except RuntimeError as error:
+        # Older HA APIs represent Overview by omitting url_path.
+        if "not_found" not in str(error):
+            raise
+        route = {}
+        config = call("lovelace/config", force=True)
+    names = [v.get("path") for v in config.get("views", [])]
+    print("Overview view paths", names)
+    if not {"cameras", "counts", "car-count-audit"}.issubset(names) or "show-control" in names:
+        raise ValueError("Unexpected Overview layout. No changes made.")
+    camera_view = view(config)
+    print("Overview camera entities", [c.get("entity") for c in video_cards(camera_view)])
+    updated = patch(config)
+    # Restoring this one view must reproduce the entire original dashboard.
+    check = deepcopy(updated)
+    check["views"][names.index("cameras")] = camera_view
+    if check != config:
+        raise RuntimeError("Unexpected edit outside Cameras. No changes made.")
+    return route, config, updated
 
 
 def manage(call, share):
     if not call("auth/current_user").get("is_admin"):
         raise ValueError("Use the park HA administrator account.")
-    path, before, after = select_admin(call)
+    route, before, after = select_admin(call)
     def read():
-        return call("lovelace/config", url_path=path, force=True)
+        return call("lovelace/config", force=True, **route)
     if read() != before:
         raise RuntimeError("Dashboard changed during discovery. No changes made.")
     states = {s["entity_id"] for s in call("get_states")}
@@ -143,10 +117,10 @@ def manage(call, share):
         print("Backup:", file)
         if read() != before:
             raise RuntimeError("Dashboard changed during installation. Stopped.")
-        call("lovelace/config/save", url_path=path, config=after)
+        call("lovelace/config/save", config=after, **route)
     if read() != after:
         raise RuntimeError("Admin dashboard readback failed.")
-    print("Verified Show Administration. Refresh", HA + "/" + path + "/cameras")
+    print("Verified Overview and all other tabs. Refresh", HA + "/lovelace/cameras")
 
 
 def run(token, share):
