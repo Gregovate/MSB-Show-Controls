@@ -16,7 +16,7 @@ class AdminTests(unittest.TestCase):
             ids = {c["entity"] for c in video_cards(load(name))}
             self.assertFalse(ids & VT)
             self.assertFalse(any("lpr" in entity for entity in ids))
-        admin = load("show-administration")
+        admin = load("overview")
         ids = [c["entity"] for c in video_cards(view(admin))]
         self.assertEqual(len(ids), 16)
         self.assertEqual(len(set(ids)), 16)
@@ -26,7 +26,7 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(set(ids[13:]), VT)
 
     def test_upgrade(self):
-        admin = load("show-administration")
+        admin = load("overview")
         old = deepcopy(admin)
         traffic, security = view(old)["sections"]
         feeds = traffic["cards"][1]["cards"]
@@ -41,7 +41,7 @@ class AdminTests(unittest.TestCase):
 
     def test_existing_ra_preserved(self):
         for layout in ("tablet", "previous_admin"):
-            old = load("show-administration")
+            old = load("overview")
             cards = view(old)["sections"][0]["cards"][1]["cards"]
             cards[10]["muted"] = True
             if layout == "tablet":
@@ -63,8 +63,8 @@ class AdminTests(unittest.TestCase):
         import json
         from install_admin_cameras import manage, MODULE
 
-        target = "dashboard-show-administration"
-        expected = load("show-administration")
+        target = "lovelace"
+        expected = load("overview")
         original = deepcopy(expected)
         traffic, security = view(original)["sections"]
         traffic["cards"][1]["cards"].pop()  # 12 live traffic feeds already present
@@ -78,7 +78,7 @@ class AdminTests(unittest.TestCase):
             if command == "auth/current_user":
                 return {"is_admin": True}
             if command == "lovelace/dashboards/list":
-                return [dict(mode="storage", url_path=p) for p in [*FILES, target]]
+                return [dict(mode="storage", url_path=p) for p in [*FILES, target, "map", "dashboard-signs"]]
             if command == "get_states":
                 return [dict(entity_id=c["entity"]) for c in video_cards(view(expected))]
             if command == "lovelace/resources/list":
@@ -111,29 +111,29 @@ class AdminTests(unittest.TestCase):
 
     def test_dashboard_discovery(self):
         from install_admin_cameras import select_admin
-        from unittest.mock import patch as mock
-        config = load("show-administration")
+        config = load("overview")
         dashboards = [dict(mode="storage", url_path=p) for p in
-                      [*FILES, "lovelace", "dashboard-overview", "msb-admin", "admin-old"]]
-        reads = []
+                      ["map", "kiosk-dashboard", "lovelace", "dashboard-signs", "park-captain-dashboard"]]
         def call(command, **params):
             if command == "lovelace/dashboards/list":
                 return dashboards
             self.assertEqual(command, "lovelace/config")
-            path = params["url_path"]
-            reads.append(path)
-            return config if path != "admin-old" else {"views":[]}
-        self.assertEqual(select_admin(call)[0], "msb-admin")
-        self.assertEqual(reads, ["msb-admin", "admin-old"])
-        dashboards.append(dict(mode="storage", url_path="msb-admin-copy"))
-        with mock("builtins.input", return_value=""):
-            with self.assertRaisesRegex(ValueError, "canceled"):
-                select_admin(call)
-        with mock("builtins.input", return_value="2"):
-            self.assertEqual(select_admin(call)[0], "msb-admin-copy")
-        dashboards[:] = [dict(mode="storage", url_path="msb-management")]
-        with mock("builtins.input", return_value="1"):
-            self.assertEqual(select_admin(call)[0], "msb-management")
-        dashboards.clear()
-        with self.assertRaisesRegex(ValueError, "No compatible"):
+            self.assertEqual(params["url_path"], "lovelace")
+            return config
+        self.assertEqual(select_admin(call)[0], {"url_path": "lovelace"})
+        config = load("park-captain-kiosk")
+        with self.assertRaisesRegex(ValueError, "Unexpected Overview"):
             select_admin(call)
+        dashboards.pop(2)
+        with self.assertRaisesRegex(ValueError, "stored Overview"):
+            select_admin(call)
+
+    def test_legacy_overview_route(self):
+        from install_admin_cameras import select_admin
+        def call(command, **params):
+            if command == "lovelace/dashboards/list":
+                return [dict(mode="storage", url_path="lovelace")]
+            if "url_path" in params:
+                raise RuntimeError("lovelace/config failed (not_found).")
+            return load("overview")
+        self.assertEqual(select_admin(call)[0], {})
