@@ -56,20 +56,70 @@ def patch(before):
     return after
 
 
+def select_admin(call):
+    # GAL 2026-12-18 | HA dashboard titles and URL slugs can change independently.
+    # Identify the live layout before publishing resources or touching any dashboard.
+    import re
+    dashboards = call("lovelace/dashboards/list")
+    print("HA dashboards (mode | URL path | title)")
+    for item in dashboards:
+        print(" ", item.get("mode"), "|", item.get("url_path"), "|", item.get("title"))
+    matches = []
+    for item in dashboards:
+        path = item.get("url_path")
+        label = (str(path) + " " + str(item.get("title") or "")).lower()
+        if (item.get("mode") != "storage" or not path or path == "lovelace"
+                or any(word in label for word in ("overview", "kiosk", "captain", "comparison"))):
+            continue
+        try:
+            config = call("lovelace/config", url_path=path, force=True)
+            views = config.get("views", [])
+            names = [v.get("path") for v in views]
+            if "cameras" not in names or "counts" not in names:
+                print(" ", path, "skipped. View paths", names)
+                continue
+            if any(name in names for name in ("car-count-audit", "cash-entry", "show-control")):
+                print(" ", path, "skipped. Overview or operator views present.")
+                continue
+            headings = {card.get("heading") for v in views if v.get("path") == "counts"
+                        for section in v.get("sections", []) for card in section.get("cards", [])}
+            if not ({"Admin / Danger Zone", "Show Time Setup", "Device Health"} & headings):
+                print(" ", path, "skipped. No recognized admin heading in Counts.")
+                continue
+            # Verify the feed list and VT section on a deep copy.
+            updated = patch(config)
+            matches.append((path, config, updated, bool(re.search(r"admin", label))))
+            print(" ", path, "verified admin controls and camera layout.")
+        except (ValueError, RuntimeError, KeyError, TypeError, AttributeError) as error:
+            print(" ", path, "skipped.", error)
+    if not matches:
+        raise ValueError("No compatible Show Administration dashboard. No changes made.")
+    if len(matches) == 1 and matches[0][3]:
+        chosen = matches[0]
+    else:
+        # Never guess between compatible dashboards or an unfamiliar title.
+        print("Select Show Administration only. Press Enter to cancel.")
+        for i, candidate in enumerate(matches, 1):
+            print(i, candidate[0])
+        try:
+            answer = input("Dashboard number > ").strip()
+        except EOFError:
+            answer = ""
+        if answer not in {str(i) for i in range(1, len(matches) + 1)}:
+            raise ValueError("Selection canceled. No changes made.")
+        chosen = matches[int(answer) - 1]
+    print("Selected Show Administration", chosen[0])
+    return chosen[:3]
+
+
 def manage(call, share):
     if not call("auth/current_user").get("is_admin"):
         raise ValueError("Use the park HA administrator account.")
-    paths = [d["url_path"] for d in call("lovelace/dashboards/list")
-             if d.get("mode") == "storage" and
-             (str(d.get("title")).strip().lower() in ("show administration", "show administration dashboard")
-              or d["url_path"] in ("show-administration", "dashboard-show-administration"))]
-    if len(paths) != 1 or not paths[0] or paths[0] in ("kiosk-dashboard", "park-captain-dashboard", "lovelace"):
-        raise ValueError("Could not uniquely identify Show Administration.")
-    path = paths[0]
+    path, before, after = select_admin(call)
     def read():
         return call("lovelace/config", url_path=path, force=True)
-    before = read()
-    after = patch(before)
+    if read() != before:
+        raise RuntimeError("Dashboard changed during discovery. No changes made.")
     states = {s["entity_id"] for s in call("get_states")}
     missing = {c["entity"] for c in video_cards(view(after))} - states
     if missing:
