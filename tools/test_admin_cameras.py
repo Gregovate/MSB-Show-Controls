@@ -2,7 +2,7 @@
 import unittest
 from copy import deepcopy
 import yaml
-from install_admin_cameras import ROOT, EXTRA, RA, VT, patch, view, video_cards
+from install_admin_cameras import ROOT, EXTRA, RA, VT, camera_key, PROFILE_KEYS, patch, view, video_cards
 from install_traffic_views import FILES, templates
 
 
@@ -20,8 +20,8 @@ class AdminTests(unittest.TestCase):
         ids = [c["entity"] for c in video_cards(view(admin))]
         self.assertEqual(len(ids), 16)
         self.assertEqual(len(set(ids)), 16)
-        self.assertEqual(ids[:12], templates())
-        self.assertEqual(ids[10], RA)
+        self.assertEqual(list(map(camera_key, ids[:12])), templates())
+        self.assertEqual(ids[10], "camera.cam_to_ra_clear")
         self.assertEqual(ids[12:13], EXTRA)
         self.assertEqual(set(ids[13:]), VT)
 
@@ -30,7 +30,7 @@ class AdminTests(unittest.TestCase):
         old = deepcopy(admin)
         traffic, security = view(old)["sections"]
         feeds = traffic["cards"][1]["cards"]
-        feeds[:] = [c for c in feeds if c["entity"] not in {RA, *EXTRA}]
+        feeds[:] = [c for c in feeds if camera_key(c["entity"]) not in {RA, *EXTRA}]
         wrapper = security["cards"][0]
         security["cards"] = [dict(type="heading", heading=wrapper["title"]), wrapper["card"]]
         self.assertEqual(patch(old), admin)
@@ -43,6 +43,7 @@ class AdminTests(unittest.TestCase):
         for layout in ("tablet", "previous_admin"):
             old = load("overview")
             cards = view(old)["sections"][0]["cards"][1]["cards"]
+            cards[10]["entity"] = RA  # preserve a preexisting Fluent card too
             cards[10]["muted"] = True
             if layout == "tablet":
                 cards.pop()
@@ -137,3 +138,18 @@ class AdminTests(unittest.TestCase):
                 raise RuntimeError("lovelace/config failed (not_found).")
             return load("overview")
         self.assertEqual(select_admin(call)[0], {})
+
+    def test_preserve_admin_profiles(self):
+        original = load("overview")
+        for profile, key in PROFILE_KEYS.items():
+            config = deepcopy(original)
+            card, = [c for c in video_cards(view(config)) if camera_key(c["entity"]) == key]
+            card.update(entity=profile, muted=True, mode="webrtc")
+            self.assertEqual(patch(config), config, profile)
+
+    def test_duplicate_profiles_blocked(self):
+        original = load("overview")
+        view(original)["sections"][0]["cards"][1]["cards"].append(
+            dict(type="custom:webrtc-camera", entity=RA))
+        with self.assertRaisesRegex(ValueError, "Two cards for one camera"):
+            patch(original)
