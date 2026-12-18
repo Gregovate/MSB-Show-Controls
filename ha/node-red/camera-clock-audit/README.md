@@ -86,7 +86,7 @@ clock replies. Verify live registry access and addressing after deployment.
 - 2026-12-18 • 3.0.0 • Moved camera audit to HAOS Node-RED, refreshed the
   inventory from HA on demand, and separated LOR timing from camera checks.
 
-## Overview · Clock Health (3.2.0)
+## Overview · Clock Health with dashboard button
 
 From the repository root, save outstanding editor changes and run
 
@@ -100,7 +100,12 @@ If the flow succeeds but the view fails, resolve the reported conflict and
 rerun. For rollback remove only the added view and restore only this audit
 tab from the matching snapshot, preserving later edits elsewhere.
 
-Refresh Node-RED, click Audit now once and open /lovelace/clock-health.
+Refresh /lovelace/clock-health and tap **Check camera clocks**. The installer
+creates input_button.msb_check_camera_clocks through HA browser authorization.
+No restart is required for the button. Node-RED ignores repeat presses while
+the check runs. After three minutes without a report, the dashboard offers
+a retry. The original Node-RED inject remains available for diagnostics.
+During rollback, remove the new helper only if unused elsewhere.
 The third API node posts sensor.msb_camera_clock_health to HA after each
 manual run. This is a temporary state. Run again after HA restarts.
 If the view remains empty check Node-RED errors and HA Developer Tools
@@ -113,7 +118,7 @@ clients manually. No time source, device setting or schedule changes.
 Copy `ha/packages/counter_clocks.yaml` to `/config/packages/counter_clocks.yaml`
 on park HA. Check the configuration and restart HA outside show hours.
 Run the PowerShell installer above with -ClockHealth. It can also upgrade
-the unedited 3.2.0 view in place. Run Audit now again after HA restarts.
+the unedited 3.2.0 view in place. Tap Check camera clocks again after HA restarts.
 
 Check sensor.msb_car_counter_time_status and sensor.msb_gate_counter_time_status
 in Developer Tools. Each shows the last firmware health and the original JSON

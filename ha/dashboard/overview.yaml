@@ -811,27 +811,43 @@ views:
     icon: mdi:clock-check-outline
     type: masonry
     cards:
-      - type: markdown
-        title: Camera clocks
-        content: |-
-          {% set s = 'sensor.msb_camera_clock_health' %}
-          {% set a = state_attr(s, 'started') %}
-          {% if not a or not has_value(s) %}
-          **Waiting for an audit**
+      - type: vertical-stack
+        cards:
+          - type: button
+            name: Check camera clocks
+            icon: mdi:clock-check-outline
+            icon_height: 36px
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.msb_check_camera_clocks
+            hold_action:
+              action: none
+          - type: markdown
+            title: Camera clocks
+            content: |-
+              {% set s = 'sensor.msb_camera_clock_health' %}
+              {% set a = state_attr(s, 'started') %}
+              {% if is_state(s, 'Checking') %}
+              **Checking camera clocks…** Results appear here automatically.
+              {% elif is_state(s, 'Timed out') %}
+              **Check timed out.** Tap the button to try again.
+              {% elif not a or not has_value(s) %}
+              Tap **Check camera clocks** to run the first audit.
+              {% else %}
+              **{{ states(s) }}** · {{ state_attr(s, 'measured') }} of {{ state_attr(s, 'total') }} measured
 
-          In Node-RED, open MSB Camera Clock Audit and click **Audit now**.
-          {% else %}
-          **{{ states(s) }}** · {{ state_attr(s, 'measured') }} of {{ state_attr(s, 'total') }} measured
+              {{ state_attr(s, 'within') }} within 1 s · {{ state_attr(s, 'borderline') }} borderline · {{ state_attr(s, 'other') }} other
 
-          {{ state_attr(s, 'within') }} within 1 s · {{ state_attr(s, 'borderline') }} borderline · {{ state_attr(s, 'other') }} other
+              Last manual audit · {{ as_local(as_datetime(a)).strftime('%b %d, %Y · %I:%M:%S %p %Z') }} ({{ relative_time(as_datetime(a)) }} ago)
+              {% if state_attr(s, 'total') != 16 or state_attr(s, 'streams') != 36 %}
+              **Inventory changed** · Expected 16 cameras and 36 streams.
+              {% endif %}
 
-          Last manual audit · {{ as_local(as_datetime(a)).strftime('%b %d, %Y · %I:%M:%S %p %Z') }} ({{ relative_time(as_datetime(a)) }} ago)
-          {% if state_attr(s, 'total') != 16 or state_attr(s, 'streams') != 36 %}
-          **Inventory changed** · Expected 16 cameras and 36 streams.
-          {% endif %}
-
-          {{ state_attr(s, 'streams') }} streams · Reference is park HA at `192.168.3.20`. This snapshot excludes counter firmware and event delays.
-          {% endif %}
+              {{ state_attr(s, 'streams') }} streams · Reference is park HA at `192.168.3.20`. This snapshot excludes counter firmware and event delays.
+              {% endif %}
       - type: markdown
         title: Park NTP settings
         content: |-

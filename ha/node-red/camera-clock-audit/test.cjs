@@ -60,3 +60,27 @@ assert.equal(publish().state,"Borderline");
 checks[1].splice(3,4,"NO HA CONFIG URL","","",0);
 assert.equal(publish().state,"Incomplete");
 assert.equal(publish().attributes.measured,15);
+
+// GAL | Simulate button presses, result feedback and the watchdog without HA.
+{
+    const src=flow.find(n=>n.name==="One camera check at a time");
+    const run=new Function("msg","context","node","Date","setTimeout",src.func);
+    const memory=new Map(), timers=[],sent=[];
+    let now=Date.now();
+    const tick=payload=>run({payload},memory,{send:m=>sent.push(m)},class extends Date {
+        static now(){return now}
+    },fn=>timers.push(fn));
+    const press=()=>tick(new Date(now).toISOString());
+    assert.equal(tick(new Date(now-60000).toISOString()),null);
+    assert.equal(press()[1].payload.data.state,"Checking");
+    now+=1000;
+    assert.equal(press(),null);
+    tick({data:{attributes:{started:new Date(now).toISOString()}}});
+    assert.ok(press()[0]);
+    timers.shift()();
+    assert.equal(sent.length,0);
+    now+=180000;
+    timers.shift()();
+    assert.equal(sent[0][1].payload.data.state,"Timed out");
+    assert.ok(press()[0]);
+}

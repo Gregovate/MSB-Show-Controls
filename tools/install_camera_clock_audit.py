@@ -79,7 +79,7 @@ def install(request, preview=False, home=None):
     if len(servers) != 1:
         raise RuntimeError("Cannot select a unique existing HA add-on server. No changes made.")
     for node in target:
-        if node["type"] == "ha-api":
+        if node["type"] in ("ha-api", "server-state-changed"):
             node["server"] = servers[0]
     ids = {n["id"] for n in target}
     if len(ids) != len(target) or tab["type"] != "tab":
@@ -158,14 +158,37 @@ def install(request, preview=False, home=None):
             changes[old["id"]] = dict(old, func=report["func"], outputs=3, wires=wires + [[pid]])
             additions.append(publisher)
         else:
-            if len(wires[2]) != 1 or wires[2][0] not in keyed(scoped):
-                raise RuntimeError("Build report output 3: expected one publisher on this tab.")
+            if not wires[2] or wires[2][0] not in keyed(scoped):
+                raise RuntimeError("Build report output 3: expected a publisher on this tab.")
             current_pub = keyed(scoped)[wires[2][0]]
             fields = ("type", "name", "protocol", "method", "server", "path", "dataType", "data")
             conflicts = [k for k in fields if current_pub.get(k) != publisher.get(k)]
             if conflicts:
                 raise RuntimeError("Publish clock health differs in " + ", ".join(conflicts) +
                                    ". Preserved local configuration.")
+        # GAL | Attach the helper to the existing reader and publisher, even
+        # when import regenerated their IDs. Leave the manual inject in place.
+        if not upgrading:
+            pid = current_pub["id"]
+        devices, = [n for n in scoped if n.get("name") == "HA devices" and n["type"] == "ha-api"]
+        listener, guard = [dict(n, z=tabs[0]["id"]) for n in target[-2:]]
+        guard["wires"] = [[devices["id"]], [pid]]
+        for spec in (listener, guard):
+            existing = keyed(live).get(spec["id"])
+            if existing is None:
+                if any(n.get("name") == spec["name"] for n in scoped):
+                    raise RuntimeError(spec["name"] + " already exists with another ID.")
+                additions.append(spec)
+            else:
+                mismatches = [k for k in spec if k not in ("x", "y", "name")
+                              and existing.get(k) != spec[k]]
+                if mismatches:
+                    raise RuntimeError(spec["name"] + " conflict: " + ", ".join(mismatches))
+        if not upgrading and wires[2] not in ([pid], [pid, guard["id"]]):
+            raise RuntimeError("Unexpected connections on report output 3. Preserved local wiring.")
+        if upgrading or wires[2] == [pid]:
+            changes[old["id"]] = dict(changes.get(old["id"], old),
+                                      wires=wires[:2] + [[pid, guard["id"]]])
         if tabs[0].get("info") in [tab["info"].replace("v3.2.0", v).replace("all API", "both API")
                                    for v in ("v3.0.0", "v3.1.0")]:
             changes[tabs[0]["id"]] = dict(tabs[0], info=tab["info"])
@@ -212,6 +235,7 @@ def overview(call, preview=False, home=None):
     # GAL | Only upgrade the known released views. Preserve operator edits.
     if matches and (len(matches) != 1 or hashlib.sha256(
             json.dumps(matches[0], sort_keys=True).encode()).hexdigest() not in {
+            "6fd058e6b457ca56e90942199e93edd213a5d902d11f448a43488ab0e3ee8a4a",
             "a9db2ee5eab97822aa22aed0faf02806c835a7a9e72a522f9bbad5434c68360b",
             "0f8093d9287bc043f93bd842336a9d943d335e3a4b4c24e524ace4214e7b598e"}):
         raise RuntimeError("Existing Clock Health view differs. Preserved local changes.")
@@ -238,6 +262,23 @@ def overview(call, preview=False, home=None):
     print("Verified Clock Health and all existing Overview views.")
 
 
+def ensure_button(call, preview):
+    """Create a storage helper once. Never press it during installation."""
+    name = "MSB Check Camera Clocks"
+    key = "msb_check_camera_clocks"
+    def present():
+        return any(b["id"] == key for b in call("input_button/list"))
+    if present():
+        return
+    if any(e["entity_id"] == "input_button." + key for e in call("get_states")):
+        raise RuntimeError("Button entity already exists outside the helper list.")
+    print("Plan: create Check camera clocks helper.")
+    if not preview:
+        result = call("input_button/create", name=name, icon="mdi:clock-check-outline")
+        if result.get("id") != key or not present():
+            raise RuntimeError("Unexpected button ID. Check Helpers before retrying.")
+
+
 def main():
     import websocket
     creds = login()
@@ -256,6 +297,7 @@ def main():
             try:
                 call = connect(with_dash, creds["access_token"])
                 overview(call, True)
+                ensure_button(call, preview)
                 install(transport(base, session), preview=preview)
                 if not preview:
                     overview(call)

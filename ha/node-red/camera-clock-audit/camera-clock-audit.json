@@ -169,7 +169,8 @@
         "adc2026121800011"
       ],
       [
-        "adc2026121800015"
+        "adc2026121800015",
+        "adc2026121800017"
       ]
     ],
     "func": "// GAL | Keep a local CSV per run. Debug displays only the compact result.\nconst fields=[\"Device\",\"Entities\",\"Host\",\"Result\",\"MinSecondsVsHA\",\"MaxSecondsVsHA\",\"Samples\",\"LastAttemptUTC\",\"DeviceOrEntityID\"];\nconst csv=v=>typeof v===\"number\"?String(v):'\"'+String(v).replace(/^\\s*(?=[=+@-])/,\"'\").replace(/\"/g,'\"\"')+'\"';\nconst filename=\"/share/msb-clock-audit/MSB-HA-\"+msg.started.replace(/[:.]/g,\"-\")+\".csv\";\n// GAL | Keep the CSV independent of HA publishing. Show exceptions first.\nconst clean=v=>String(v||\"\").replace(/[^a-zA-Z0-9 ._:/()-]/g,\" \").trim();\nconst cameras=msg.payload.map(([name,entities,host,result,lo,hi,samples])=>{\n    const valid=Number.isFinite(lo)&&Number.isFinite(hi)&&lo<=hi&&samples>0;\n    return {name:clean(name),host:clean(host),result:clean(result),samples,\n        interval:valid?lo.toFixed(3)+\" to \"+hi.toFixed(3):\"—\"};\n}).sort((a,b)=>Number(a.result===\"WITHIN 1s\")-Number(b.result===\"WITHIN 1s\")||a.name.localeCompare(b.name));\nconst total=cameras.length, measured=cameras.filter(c=>c.interval!==\"—\"&&c.samples===5).length;\nconst within=cameras.filter(c=>c.result===\"WITHIN 1s\").length;\nconst borderline=cameras.filter(c=>c.result===\"BORDERLINE\").length;\nconst streams=new Set(msg.payload.flatMap(r=>r[1].split(\" \").filter(Boolean))).size;\nconst other=total-within-borderline;\nconst state=total!==16||streams!==36||measured!==total?\"Incomplete\":other?\"Check clocks\":borderline?\"Borderline\":\"Within 1 s\";\nconst attributes={friendly_name:\"MSB Camera Clock Health\",icon:\"mdi:clock-check-outline\",\n    started:msg.started,total,streams,within,borderline,other,measured,cameras};\nreturn [{filename,payload:[fields,...msg.payload].map(r=>r.map(csv).join(\",\")).join(\"\\r\\n\")+\"\\r\\n\"},\n    {payload:msg.payload.map(r=>r[0]+\" | \"+r[3]+(r[4]===\"\"?\"\":\" | \"+r[4]+\" to \"+r[5]+\" s\"))},\n    {payload:{data:{state,attributes}}}];\n",
@@ -324,5 +325,74 @@
     "locationType": "msg",
     "responseType": "json",
     "outputProperties": []
+  },
+  {
+    "id": "adc2026121800016",
+    "type": "server-state-changed",
+    "z": "adc2026121800000",
+    "name": "Clock Health button",
+    "server": "",
+    "version": 6,
+    "outputs": 1,
+    "exposeAsEntityConfig": "",
+    "entities": {
+      "entity": [
+        "input_button.msb_check_camera_clocks"
+      ],
+      "substring": [],
+      "regex": []
+    },
+    "outputInitially": false,
+    "stateType": "str",
+    "ifState": "",
+    "ifStateType": "str",
+    "ifStateOperator": "is",
+    "outputOnlyOnStateChange": true,
+    "forType": "num",
+    "forUnits": "minutes",
+    "ignorePrevStateNull": true,
+    "ignorePrevStateUnknown": false,
+    "ignorePrevStateUnavailable": false,
+    "ignoreCurrentStateUnknown": true,
+    "ignoreCurrentStateUnavailable": true,
+    "outputProperties": [
+      {
+        "property": "payload",
+        "propertyType": "msg",
+        "value": "string",
+        "valueType": "entityState"
+      }
+    ],
+    "x": 130,
+    "y": 140,
+    "wires": [
+      [
+        "adc2026121800017"
+      ]
+    ],
+    "for": "0"
+  },
+  {
+    "id": "adc2026121800017",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "One camera check at a time",
+    "x": 420,
+    "y": 140,
+    "wires": [
+      [
+        "adc2026121800002"
+      ],
+      [
+        "adc2026121800015"
+      ]
+    ],
+    "func": "// GAL | Report output 3 also reaches this node to release the button lock.\nconst now = Date.now();\nconst lock = context.get(\"started\") || 0;\nif (msg.payload?.data?.attributes) {\n    if (Date.parse(msg.payload.data.attributes.started) >= lock) context.set(\"started\", 0);\n    return null;\n}\n// Only recent presses qualify. Ignore restored helper state and repeat taps.\nconst pressed = Date.parse(msg.payload);\nif (!Number.isFinite(pressed) || Math.abs(now - pressed) > 30000 ||\n    (lock && now - lock < 180000)) return null;\ncontext.set(\"started\", now);\nconst status = state => ({payload:{data:{state,attributes:{\n    friendly_name:\"MSB Camera Clock Health\",icon:\"mdi:clock-check-outline\"\n}}}});\nsetTimeout(() => {\n    if (context.get(\"started\") !== now) return;\n    context.set(\"started\", 0);\n    node.send([null, status(\"Timed out\")]);\n}, 180000);\nreturn [{payload:{}}, status(\"Checking\")];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "context.set(\"started\", 0);",
+    "finalize": "",
+    "libs": []
   }
 ]
