@@ -1,0 +1,38 @@
+// GAL 2026-12-18 | Offline regression checks. No camera or HA connection.
+const assert = require('node:assert/strict');
+const flow = require('./camera-clock-audit.json');
+function execute(name, msg, now=0) {
+    const f = flow.find(n => n.name === name);
+    return new Function('msg','node','Date',f.func)(msg,
+        {status(){},error(e){throw Error(e)}},class extends Date {static now(){return now}});
+}
+const input = {
+ devices:[{id:'x',name:'Lobby',configuration_url:'http://10.0.0.5:8888', identifiers:[['onvif','example']]}],
+ entities:[{entity_id:'camera.primary',device_id:'x'},{entity_id:'camera.sub',device_id:'x'},
+ {entity_id:'camera.unresolved'},{entity_id:'camera.off',disabled_by:'user'},{entity_id:'light.lobby'}]
+};
+function inventory(){return execute('Group camera streams',input)}
+const first=inventory();
+assert.equal(first.audit.rows.length,2);
+assert.equal(first.audit.rows[0].entities.length,2);
+assert.equal(first.audit.rows[0].ports[0],8888);
+input.entities.push({entity_id:'camera.new'});
+assert.equal(inventory().audit.rows.length,3);
+input.devices[0].configuration_url='http://example.org';
+assert.equal(inventory().audit.rows[0].ports.length,0);
+for (const [offset,expected] of [[11,'FAST'],[-3,'SLOW'],[0,'WITHIN 1s']]) {
+ let state=structuredClone(first);
+ for(let n=0;n<5;n++){
+  const t=Date.UTC(2026,11,18,12,0,10)+265*n;
+  const [q]=execute('Next HA device',state,t);
+  assert.equal(q.followRedirects,false);
+  const second=Math.floor(t/1000)%60+offset;
+  state=execute('Measure UTC vs HA',{...q,statusCode:200,payload:
+  '<tt:UTCDateTime><Year>2026</Year><Month>12</Month><Day>18</Day><Hour>12</Hour><Minute>0</Minute><Second>'+second+'</Second></tt:UTCDateTime>'},t+5);
+ }
+ const [,output]=execute('Next HA device',state);
+ assert.equal(output.payload[0][3],expected);
+ assert.equal(output.payload[1][3],'NO ONVIF ADDRESS');
+ assert.match(execute('Build report',output)[0].payload,/MinSecondsVsHA/);
+}
+console.log('Camera clock tests passed');
