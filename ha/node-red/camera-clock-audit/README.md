@@ -118,4 +118,4 @@ the unedited 3.2.0 view in place. Run Audit now again after HA restarts.
 Check sensor.msb_car_counter_time_status and sensor.msb_gate_counter_time_status
 in Developer Tools. Each shows the last firmware health and the original JSON
 attributes. Compare system time with park time before relying on a retained
-report. No reporting cadence is assumed. These subscriptions send no commands.
+report. Firmware 2026.12.18.3 publishes every 30 seconds. Sensors expire after 120 seconds. The view also checks the Wisconsin system timestamp against park HA to flag old retained data or an incorrect clock. Use the linked device pages to change time servers. These subscriptions send no commands.

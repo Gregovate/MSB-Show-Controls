@@ -859,11 +859,23 @@ views:
             {% set v = state_attr(id, key) if has_value(id) else none -%}
             {{ '—' if v is none or v == '' else 'Yes' if v is sameas true else 'No' if v is sameas false else v }}
           {%- endmacro %}
+          {% macro health(id) -%}
+            {% set stamp = strptime(state_attr(id, 'system') | string, '%Y-%m-%d %H:%M:%S', none) -%}
+            {% if not has_value(id) -%}
+              {{ 'No updates' if states(id) == 'unavailable' else 'Waiting' }}
+            {%- elif stamp is none -%}
+              Check timestamp
+            {%- elif ((now().replace(tzinfo=none) - stamp).total_seconds() | abs) > 120 -%}
+              Stale or clock off
+            {%- else -%}
+              {{ states(id) }}
+            {%- endif %}
+          {%- endmacro %}
           **Last reported status** · Park time {{ now().strftime('%H:%M') }}
 
           | Reading | Car | Gate |
           | :--- | :--- | :--- |
-          | Health | {{ states(car) if has_value(car) else 'Waiting' }} | {{ states(gate) if has_value(gate) else 'Waiting' }} |
+          | Health | {{ health(car) }} | {{ health(gate) }} |
           | System time | {{ field(car, 'system') }} | {{ field(gate, 'system') }} |
           | RTC | {{ field(car, 'rtc') }} | {{ field(gate, 'rtc') }} |
           | RTC age (s) | {{ field(car, 'rtcAgeSec') }} | {{ field(gate, 'rtcAgeSec') }} |
@@ -877,7 +889,11 @@ views:
           | Pending | {{ field(car, 'pending') }} | {{ field(gate, 'pending') }} |
           | Saved | {{ field(car, 'saved') }} | {{ field(gate, 'saved') }} |
 
-          Compare system time with park time to spot old reports. Last correction is the previous adjustment, not current drift.
+          Reports arrive every 30 seconds. A difference over two minutes can mean an old report or an incorrect clock. Last correction shows the previous adjustment.
+
+          **Time servers** · [Car settings](http://192.168.3.31/) · [Gate settings](http://192.168.3.30/)
+
+          Park primary `192.168.3.1` · Backup `time.cloudflare.com`
       - type: markdown
         title: Camera minus HA
         content: |-

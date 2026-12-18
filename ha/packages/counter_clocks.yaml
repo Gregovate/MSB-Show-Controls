@@ -5,6 +5,8 @@ mqtt:
       unique_id: msb_car_counter_time_status
       default_entity_id: sensor.msb_car_counter_time_status
       icon: mdi:clock-check-outline
+      # Allow four 30-second periods before marking telemetry unavailable.
+      expire_after: 120
       state_topic: msb/traffic/CarCounter/System/timeStatus
       json_attributes_topic: msb/traffic/CarCounter/System/timeStatus
       value_template: "{{ value_json.health | default('unknown', true) }}"
@@ -12,6 +14,8 @@ mqtt:
       unique_id: msb_gate_counter_time_status
       default_entity_id: sensor.msb_gate_counter_time_status
       icon: mdi:clock-check-outline
+      # Allow four 30-second periods before marking telemetry unavailable.
+      expire_after: 120
       state_topic: msb/traffic/GateCounter/System/timeStatus
       json_attributes_topic: msb/traffic/GateCounter/System/timeStatus
       value_template: "{{ value_json.health | default('unknown', true) }}"

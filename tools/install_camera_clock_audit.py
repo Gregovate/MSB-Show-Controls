@@ -178,10 +178,11 @@ def overview(call, preview=False, home=None):
     if matches == [view]:
         print("Overview Clock Health already verified.")
         return
-    # GAL | Only upgrade the exact released 3.2.0 view. Preserve operator edits.
+    # GAL | Only upgrade the known released views. Preserve operator edits.
     if matches and (len(matches) != 1 or hashlib.sha256(
-            json.dumps(matches[0], sort_keys=True).encode()).hexdigest() !=
-            "0f8093d9287bc043f93bd842336a9d943d335e3a4b4c24e524ace4214e7b598e"):
+            json.dumps(matches[0], sort_keys=True).encode()).hexdigest() not in {
+            "a9db2ee5eab97822aa22aed0faf02806c835a7a9e72a522f9bbad5434c68360b",
+            "0f8093d9287bc043f93bd842336a9d943d335e3a4b4c24e524ace4214e7b598e"}):
         raise RuntimeError("Existing Clock Health view differs. Preserved local changes.")
     print("Plan: upgrade Clock Health." if matches else "Plan: append Clock Health to Overview.")
     if preview:
