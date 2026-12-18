@@ -4,7 +4,7 @@
     "type": "tab",
     "label": "MSB Camera Clock Audit",
     "disabled": false,
-    "info": "GAL 2026-12-18 v3.1.0. Manual audit on the park HAOS Node-RED app. Select the existing HA server on both API nodes. See README."
+    "info": "GAL 2026-12-18 v3.2.0. Manual audit on the park HAOS Node-RED app. Select the existing HA server on all API nodes. See README."
   },
   {
     "id": "adc2026121800001",
@@ -167,10 +167,13 @@
       ],
       [
         "adc2026121800011"
+      ],
+      [
+        "adc2026121800015"
       ]
     ],
-    "func": "// GAL | Keep a local CSV per run. Debug displays only the compact result.\nconst fields=[\"Device\",\"Entities\",\"Host\",\"Result\",\"MinSecondsVsHA\",\"MaxSecondsVsHA\",\"Samples\",\"LastAttemptUTC\",\"DeviceOrEntityID\"];\nconst csv=v=>typeof v===\"number\"?String(v):'\"'+String(v).replace(/^\\s*(?=[=+@-])/,\"'\").replace(/\"/g,'\"\"')+'\"';\nconst filename=\"/share/msb-clock-audit/MSB-HA-\"+msg.started.replace(/[:.]/g,\"-\")+\".csv\";\nreturn [{filename,payload:[fields,...msg.payload].map(r=>r.map(csv).join(\",\")).join(\"\\r\\n\")+\"\\r\\n\"},\n    {payload:msg.payload.map(r=>r[0]+\" | \"+r[3]+(r[4]===\"\"?\"\":\" | \"+r[4]+\" to \"+r[5]+\" s\"))}];\n",
-    "outputs": 2,
+    "func": "// GAL | Keep a local CSV per run. Debug displays only the compact result.\nconst fields=[\"Device\",\"Entities\",\"Host\",\"Result\",\"MinSecondsVsHA\",\"MaxSecondsVsHA\",\"Samples\",\"LastAttemptUTC\",\"DeviceOrEntityID\"];\nconst csv=v=>typeof v===\"number\"?String(v):'\"'+String(v).replace(/^\\s*(?=[=+@-])/,\"'\").replace(/\"/g,'\"\"')+'\"';\nconst filename=\"/share/msb-clock-audit/MSB-HA-\"+msg.started.replace(/[:.]/g,\"-\")+\".csv\";\n// GAL | Keep the CSV independent of HA publishing. Show exceptions first.\nconst clean=v=>String(v||\"\").replace(/[^a-zA-Z0-9 ._:/()-]/g,\" \").trim();\nconst cameras=msg.payload.map(([name,entities,host,result,lo,hi,samples])=>{\n    const valid=Number.isFinite(lo)&&Number.isFinite(hi)&&lo<=hi&&samples>0;\n    return {name:clean(name),host:clean(host),result:clean(result),samples,\n        interval:valid?lo.toFixed(3)+\" to \"+hi.toFixed(3):\"—\"};\n}).sort((a,b)=>Number(a.result===\"WITHIN 1s\")-Number(b.result===\"WITHIN 1s\")||a.name.localeCompare(b.name));\nconst total=cameras.length, measured=cameras.filter(c=>c.interval!==\"—\"&&c.samples===5).length;\nconst within=cameras.filter(c=>c.result===\"WITHIN 1s\").length;\nconst borderline=cameras.filter(c=>c.result===\"BORDERLINE\").length;\nconst streams=new Set(msg.payload.flatMap(r=>r[1].split(\" \").filter(Boolean))).size;\nconst other=total-within-borderline;\nconst state=total!==16||streams!==36||measured!==total?\"Incomplete\":other?\"Check clocks\":borderline?\"Borderline\":\"Within 1 s\";\nconst attributes={friendly_name:\"MSB Camera Clock Health\",icon:\"mdi:clock-check-outline\",\n    started:msg.started,total,streams,within,borderline,other,measured,cameras};\nreturn [{filename,payload:[fields,...msg.payload].map(r=>r.map(csv).join(\",\")).join(\"\\r\\n\")+\"\\r\\n\"},\n    {payload:msg.payload.map(r=>r[0]+\" | \"+r[3]+(r[4]===\"\"?\"\":\" | \"+r[4]+\" to \"+r[5]+\" s\"))},\n    {payload:{data:{state,attributes}}}];\n",
+    "outputs": 3,
     "timeout": 0,
     "noerr": 0,
     "initialize": "",
@@ -299,5 +302,27 @@
     ],
     "scope": null,
     "uncaught": false
+  },
+  {
+    "id": "adc2026121800015",
+    "type": "ha-api",
+    "z": "adc2026121800000",
+    "name": "Publish clock health",
+    "x": 450,
+    "y": 490,
+    "wires": [
+      []
+    ],
+    "server": "",
+    "version": 1,
+    "protocol": "http",
+    "method": "post",
+    "path": "/api/states/sensor.msb_camera_clock_health",
+    "data": "payload.data",
+    "dataType": "jsonata",
+    "location": "payload",
+    "locationType": "msg",
+    "responseType": "json",
+    "outputProperties": []
   }
 ]

@@ -51,3 +51,12 @@ assert.deepEqual(rows[0].ports,[8000,80]);
 assert.equal(rows[1].reason,'NO HA CONFIG URL');
 assert.equal(rows[2].host,'10.1.2.4');
 console.log('Camera clock tests passed');
+// GAL | An incomplete clock must not appear healthy even with a full inventory.
+const checks=Array.from({length:16},(_,i)=>["Cam "+i,"a"+i+" b"+i+(i<4?" c"+i:""),"host"+i,"WITHIN 1s",-0.7,0.1,5,"",""]);
+const publish=()=>execute('Build report',{started:"2026-12-18T16:19:59.901Z",payload:checks})[2].payload.data;
+assert.equal(publish().state,"Within 1 s");
+checks[1][3]="BORDERLINE";
+assert.equal(publish().state,"Borderline");
+checks[1].splice(3,4,"NO HA CONFIG URL","","",0);
+assert.equal(publish().state,"Incomplete");
+assert.equal(publish().attributes.measured,15);

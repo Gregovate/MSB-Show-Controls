@@ -1,6 +1,6 @@
 # Camera clocks relative to park Home Assistant
 
-GAL • 2026-12-18 • 3.1.0
+GAL • 2026-12-18 • 3.2.0
 
 The park Home Assistant OS Node-RED app runs this manual check. It shares the
 HA host clock. The Show PC can be off. Compare its Windows clock separately
@@ -32,7 +32,7 @@ links to the single existing HA add-on server. It preserves all other fields.
 The installer stops on ambiguous connections or a different selected server.
 Changes that exist only in an editor session are invisible to the installer.
 If there are unsaved edits, preserve them before refreshing the editor.
-A successful readback confirms the saved configuration. Check both node
+A successful readback confirms the saved configuration. Check all API node
 properties in the editor if validation warnings persist. It requests a modified-flows deployment only.
 
 Refresh the Node-RED editor after installation. Click **Audit now** once.
@@ -50,8 +50,8 @@ deploy modified flows. Saved reports stay in /share/msb-clock-audit/.
 ## Inventory and interpretation
 
 Each run groups enabled camera entities by HA device, then combines records
-with the same private IPv4 address for a single clock measurement. Names,
-device IDs and entities stay in the local CSV. This groups endpoints, not
+with the same private IPv4 address for a single clock measurement. Device
+IDs and entities stay in the local CSV. This groups endpoints, not
 physical channels. Camera streams behind a recorder can share its clock.
 Separate unaddressed devices stay separate. Registered enabled recorder
 models starting with NVR and a digit, space or hyphen are included even
@@ -85,3 +85,25 @@ clock replies. Verify live registry access and addressing after deployment.
 - 2026-12-18 • Added the browser-login PowerShell installer, preview, backup and verification.
 - 2026-12-18 • 3.0.0 • Moved camera audit to HAOS Node-RED, refreshed the
   inventory from HA on demand, and separated LOR timing from camera checks.
+
+## Overview · Clock Health (3.2.0)
+
+From the repository root, save outstanding editor changes and run
+
+```powershell
+.\tools\Install-CameraClockAudit.ps1 -ClockHealth
+```
+
+Use -Preview for a dry run. Browser approval covers the flow and the optional
+Overview tab. The installer backs up each changed component in MSB-Backups.
+If the flow succeeds but the view fails, resolve the reported conflict and
+rerun. For rollback remove only the added view and restore only this audit
+tab from the matching snapshot, preserving later edits elsewhere.
+
+Refresh Node-RED, click Audit now once and open /lovelace/clock-health.
+The third API node posts sensor.msb_camera_clock_health to HA after each
+manual run. This is a temporary state. Run again after HA restarts.
+If the view remains empty check Node-RED errors and HA Developer Tools
+for the sensor. CSV output remains independent. Expected inventory is
+16 cameras and 36 streams. NTP settings are a reference for configuring
+clients manually. No time source, device setting or schedule changes.

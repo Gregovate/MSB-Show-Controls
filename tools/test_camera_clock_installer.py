@@ -7,6 +7,27 @@ from install_camera_clock_audit import install
 
 
 class InstallerTests(unittest.TestCase):
+    def test_view(self):
+        from install_camera_clock_audit import overview
+        live = {"views": [{"title": "Existing"}], "other": True}
+        writes = []
+        def call(command, **args):
+            if command == "lovelace/config/save":
+                writes.append(command)
+                live.update(args["config"])
+            return dict(live)
+        with TemporaryDirectory() as directory:
+            home = Path(directory)
+            overview(call, True, home)
+            self.assertFalse(writes)
+            overview(call, False, home)
+            overview(call, False, home)
+            self.assertEqual(len(writes), 1)
+            self.assertEqual(live["views"][0], {"title": "Existing"})
+            live["views"][1]["cards"] = []
+            with self.assertRaises(RuntimeError):
+                overview(call, False, home)
+
     def test_install(self):
         original = [{"id":"server1", "type":"server", "addon":True},
                     {"id":"existing", "type":"tab", "label":"Production"}]
@@ -29,7 +50,7 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(json.loads(backup.read_text())["flows"], original)
             self.assertEqual(live["flows"][:2], original)
             self.assertEqual([n["server"] for n in live["flows"]
-                              if n["type"] == "ha-api"], ["server1"]*2)
+                              if n["type"] == "ha-api"], ["server1"]*3)
             install(request, False, home)
             # A blank link and a dangling link reproduce the editor issue.
             readers = [n for n in live["flows"] if n["type"] == "ha-api"]
@@ -39,7 +60,7 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(len(writes), 1)
             install(request, False, home)
             self.assertEqual([n["server"] for n in live["flows"]
-                              if n["type"] == "ha-api"], ["server1"]*2)
+                              if n["type"] == "ha-api"], ["server1"]*3)
             install(request, False, home)
             live["flows"][-1]["name"] = "local edits"
             with self.assertRaises(RuntimeError):

@@ -93,7 +93,7 @@ def install(request, preview=False, home=None):
             raise RuntimeError("Duplicate camera audit tabs. No changes made.")
         scoped = [n for n in live if n.get("z") == tabs[0]["id"]]
         changes = {}
-        for spec in (n for n in target if n["type"] == "ha-api"):
+        for spec in (n for n in target if n["type"] == "ha-api" and n["protocol"] == "websocket"):
             matches = [n for n in scoped if n.get("name") == spec["name"] and n["type"] == "ha-api"]
             if len(matches) != 1:
                 raise RuntimeError("Cannot identify both registry readers. No changes made.")
@@ -121,15 +121,28 @@ def install(request, preview=False, home=None):
             if hashlib.sha256(code.encode()).hexdigest() != "f59c91d3b889c60eab97e2c43ff375c70e2464552c71ef2c8d125e29c8d6f3c8":
                 raise RuntimeError("Local inventory edits detected. Nothing overwritten.")
             changes[current["id"]] = dict(current, func=spec["func"])
-        if tabs[0].get("info") == tab["info"].replace("v3.1.0", "v3.0.0"):
+        # GAL | Accept only the released report and wiring before adding output 3.
+        report = next(n for n in target if n.get("name") == "Build report")
+        publisher = next(n for n in target if n.get("protocol") == "http")
+        old = keyed(scoped).get(report["id"], {})
+        additions = []
+        if publisher["id"] not in keyed(live):
+            digest = hashlib.sha256(old.get("func", "").replace("\r\n", "\n").encode()).hexdigest()
+            if digest != "1ce19265942240479bb9e33a68e61152110bd373b92caee969ecabda5f560232" or old.get("wires") != report["wires"][:2]:
+                raise RuntimeError("Unknown report or wiring. No changes made.")
+            changes[report["id"]] = dict(old, func=report["func"], outputs=3, wires=report["wires"])
+            additions.append(publisher)
+        if tabs[0].get("info") in [tab["info"].replace("v3.2.0", v).replace("all API", "both API")
+                                   for v in ("v3.0.0", "v3.1.0")]:
             changes[tabs[0]["id"]] = dict(tabs[0], info=tab["info"])
-        if not changes:
-            if keyed([tabs[0]] + scoped) != keyed(target):
-                raise RuntimeError("Server links are present but the installed tab differs. No changes made.")
-            print("Camera clock audit 3.1.0 already installed and verified.")
+        expected = [changes.get(n["id"], n) for n in live] + additions
+        audit = [n for n in expected if n["id"] == tab["id"] or n.get("z") == tab["id"]]
+        if keyed(audit) != keyed(target) or len(keyed(expected)) != len(expected):
+            raise RuntimeError("Local audit changes or conflicting IDs. Nothing overwritten.")
+        if not changes and not additions:
+            print("Camera clock audit 3.2.0 already installed and verified.")
             return
-        expected = [changes.get(n["id"], n) for n in live]
-        print(f"Plan: update {len(changes)} audit objects. Keep the existing tab and wiring.")
+        print(f"Plan: update {len(changes)} audit objects and add {len(additions)}.")
     else:
         if any(n["id"] in ids or n.get("z") == tab["id"] for n in live):
             raise RuntimeError("Audit IDs overlap existing flows. Nothing overwritten.")
@@ -151,6 +164,40 @@ def install(request, preview=False, home=None):
     print("Verified deployed configuration and server links. Refresh Node-RED and check editor validation.")
 
 
+def overview(call, preview=False, home=None):
+    """GAL | Append one view to live Overview. Never upload the tracked dashboard wholesale."""
+    import yaml
+    source = SOURCE.parents[2] / "dashboard/overview.yaml"
+    view, = [v for v in yaml.safe_load(source.read_text(encoding="utf-8"))["views"]
+             if v.get("path") == "clock-health"]
+    def read():
+        return call("lovelace/config", force=True)
+    before = read()
+    matches = [v for v in before["views"] if v.get("path") == view["path"]
+               or v.get("title") == view["title"]]
+    if matches == [view]:
+        print("Overview Clock Health already verified.")
+        return
+    if matches:
+        raise RuntimeError("Existing Clock Health view differs. Preserved local changes.")
+    print("Plan: append Clock Health to Overview.")
+    if preview:
+        return
+    folder = (home or Path.home()) / "MSB-Backups"
+    folder.mkdir(exist_ok=True)
+    backup = folder / datetime.now().strftime("Overview-before-clock-%Y%m%d-%H%M%S-%f.json")
+    with backup.open("x", encoding="utf-8") as out:
+        json.dump(before, out, indent=2)
+    print("Overview backup:", backup)
+    after = dict(before, views=before["views"] + [view])
+    if read() != before:
+        raise RuntimeError("Overview changed during installation. Stopped before saving.")
+    call("lovelace/config/save", config=after)
+    if read() != after:
+        raise RuntimeError("Overview readback mismatch. Inspect backup.")
+    print("Verified Clock Health and all existing Overview views.")
+
+
 def main():
     import websocket
     creds = login()
@@ -161,7 +208,21 @@ def main():
             base, session = ingress(ws, creds["access_token"])
         finally:
             ws.close()
-        install(transport(base, session), preview="--preview" in sys.argv)
+        preview = "--preview" in sys.argv
+        if "--clock-health" in sys.argv:
+            from install_camera_comparison import connect
+            with_dash = websocket.create_connection(HA.replace("http:", "ws:").replace("https:", "wss:") +
+                                                     "/api/websocket", timeout=30, suppress_origin=True)
+            try:
+                call = connect(with_dash, creds["access_token"])
+                overview(call, True)
+                install(transport(base, session), preview=preview)
+                if not preview:
+                    overview(call)
+            finally:
+                with_dash.close()
+        else:
+            install(transport(base, session), preview=preview)
     finally:
         post("/auth/token", dict(action="revoke", token=creds["refresh_token"]))
 
