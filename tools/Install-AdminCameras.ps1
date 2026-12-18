@@ -1,4 +1,4 @@
-# GAL 2026-12-18 | Install the Show Administration camera grid and VT card.
+# GAL 2026-12-18 | Install the Overview camera grid and VT card.
 [CmdletBinding()]
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
