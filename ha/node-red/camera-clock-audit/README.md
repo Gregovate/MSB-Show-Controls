@@ -8,19 +8,32 @@ when investigating the Light-O-Rama player or control panel.
 
 ## Install once
 
-1. Open Node-RED on the park HAOS host. Use Import and select
-   [camera-clock-audit.json](camera-clock-audit.json). Import the full tab.
-2. In **HA devices** and **HA entities**, select the existing park Home
-   Assistant server connection. Both nodes use the HA WebSocket API.
-   The account must be able to list the device and entity registries.
-3. Deploy **Modified Flows**. Click **Audit now** once. Watch the Debug
-   sidebar for the summary and the saved file path. Allow about a minute.
-   Check the app can write to /share if the file node reports an error.
-4. Verify Front Entrance and Car Counter against the physical camera names.
-   Check that main and substreams with one HA device ID appear on one row.
-   Check any missing devices in HA before using the report as evidence.
+Run from the Show Controls checkout in Windows PowerShell on a computer with
+browser access to park HA. Save any pending Node-RED editor changes first.
 
-No PC launcher, inventory CSV, inbound HTTP endpoint, manual token, or
+```powershell
+# GAL | Install on the park HAOS Node-RED app via Home Assistant login.
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-CameraClockAudit.ps1
+```
+
+Append `-Preview` to check access and inspect the plan without deploying.
+Use the park administrator login in the browser. The installer uses the same
+browser login helper as the audit dashboard installer and requires Python
+and websocket-client. It selects the existing HA add-on connection, saves
+a private flow snapshot under `%USERPROFILE%\MSB-Backups`, adds the tracked
+[camera-clock-audit.json](camera-clock-audit.json) with a revision check,
+and verifies the live flows. The snapshot excludes credential secrets and
+does not replace a full HA backup. A second run leaves matching flows alone.
+The installer stops on ambiguous connections, ID conflicts or a different
+installed version. It requests a modified-flows deployment only.
+
+Refresh the Node-RED editor after installation. Click **Audit now** once.
+Watch Debug for the summary and the saved file path. Allow about a minute.
+Verify the Front Entrance and Car Counter rows against the camera names.
+Confirm that streams with the same HA device ID appear together.
+Check any missing devices in HA before using the report as evidence.
+
+After installation, no PC launcher, inventory CSV, inbound HTTP endpoint, manual token, or
 clock changes are required. If installed, the earlier standalone MSB Clock
 Audit endpoint tab is unnecessary for this flow. Retire it only after checking
 for other users. To roll back, remove the MSB Camera Clock Audit tab and
@@ -56,5 +69,6 @@ Older Windows reports used a different reference.
 Run `node test.cjs` here. Tested offline with simulated registry data and
 clock replies. Verify live registry access and addressing after deployment.
 
+- 2026-12-18 • Added the browser-login PowerShell installer, preview, backup and verification.
 - 2026-12-18 • 3.0.0 • Moved camera audit to HAOS Node-RED, refreshed the
   inventory from HA on demand, and separated LOR timing from camera checks.
