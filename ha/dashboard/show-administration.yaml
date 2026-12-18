@@ -253,7 +253,6 @@ views:
                     name: Exit Daily Total
               - type: custom:msb-counter-timers
                 counter: gate
-            columns: 1
             column_span: 1
       - type: grid
         cards:
