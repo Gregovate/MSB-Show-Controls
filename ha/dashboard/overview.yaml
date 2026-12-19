@@ -719,6 +719,14 @@ views:
                 name: MQTT
               - entity: sensor.msb_gate_counter_msb_gate_counter_alarm
                 name: Beam alarm
+          # Keep the two beam panels aligned above this extra video-only feed.
+          - type: custom:webrtc-camera
+            name: Igloo → RA
+            entity: camera.traffic_cam_to_ra_fluent
+            media: video
+            muted: true
+            grid_options:
+              columns: full
       - type: grid
         cards:
           - type: heading
@@ -744,6 +752,15 @@ views:
               {% endif %}
             grid_options:
               columns: 6
+          # Follow the same live balance through the evening and Gate drain.
+          - type: history-graph
+            title: Cars in park · last 6 hours
+            hours_to_show: 6
+            entities:
+              - entity: sensor.msb_in_park_cars_canonical
+                name: Cars in park
+            grid_options:
+              columns: full
           - type: glance
             columns: 3
             show_icon: false
