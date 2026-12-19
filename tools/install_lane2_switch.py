@@ -145,10 +145,17 @@ def run():
                         path.write_bytes(after)
                 if api("config/core/check_config", {}).get("result") != "valid":
                     raise RuntimeError("New HA configuration failed validation.")
-                for route, before, after in changes:
-                    if call("lovelace/config", **route) != before:
-                        raise RuntimeError("Dashboard changed during preparation.")
-                    saved.append((route, before))
+                for route, _, _ in changes:
+                    # Read the current dashboard immediately before patching. The default
+                    # route can alias a named dashboard; prior saves may change it.
+                    before = call("lovelace/config", **route)
+                    after = patch(before)
+                    if after == before:
+                        print("Already current:", route.get("url_path", "Overview"))
+                        continue
+                    (backup / f"{route.get('url_path', 'overview')}-before-save.json").write_text(
+                        json.dumps(before, indent=2), encoding="utf-8")
+                    saved.append((route, before, after))
                     call("lovelace/config/save", config=after, **route)
                     if call("lovelace/config", **route) != after:
                         raise RuntimeError("Dashboard readback mismatch.")
@@ -157,13 +164,21 @@ def run():
                 print("Lane 2 migration applied; refresh dashboards.")
                 print("Old helper retained for rollback; no relay command was sent.")
             except Exception:
-                for route, before in reversed(saved):
+                for route, before, after in reversed(saved):
                     try:
-                        call("lovelace/config/save", config=before, **route)
+                        current = call("lovelace/config", **route)
+                        if current == after:
+                            call("lovelace/config/save", config=before, **route)
+                        elif current != before:
+                            print("Dashboard changed externally; rollback skipped:", route)
+                        if call("lovelace/config", **route) == before:
+                            print("Rollback verified:", route.get("url_path", "Overview"))
                     except Exception as error:
                         print("Dashboard rollback failed:", error)
                 for path in written:
                     path.write_bytes(files[path][0])
+                    if path.read_bytes() != files[path][0]:
+                        raise RuntimeError(f"Package rollback verification failed: {path}")
                 if written:
                     api("services/template/reload", {})
                 raise
