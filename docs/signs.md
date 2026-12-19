@@ -88,7 +88,7 @@ across restarts rather than resetting to defaults.
   not a 2025 measured queue-spacing calibration.
 - Free-flow speed initially 5 mph, giving 807/(5*88) = 1.83 minutes, rounded to 2.
 - Equivalent queued vehicles = ceil(807 * lanes / pitch): 31 in one lane, 62 in two.
-  lane_2_open supplies lane state. Two lanes across the full segment is an upper-biased
+  `switch.lane_2_switch` supplies actual Lane 2 relay state. Two lanes across the full segment is an upper-biased
   capacity assumption because the actual split location was not supplied. This is
   deliberately documented rather than claimed as surveyed two-lane geometry.
 - Existing five-minute HA derivative entry/exit rates supply throughput. With at least

@@ -258,7 +258,21 @@ class TestHAContract(unittest.TestCase):
   import hashlib
   expected=json.loads((ROOT/'tests/analytics_preservation.json').read_text())
   actual={s['unique_id']:hashlib.sha256(json.dumps(s,sort_keys=True).encode()).hexdigest() for g in ANALYTICS['template'] for s in g.get('sensor',[])}
+  # GAL 2026-12-19: preserve the old reviewed compliance baseline after
+  # removing only the intentional Lane 2 hardware migration changes.
+  compliance=next(s for g in ANALYTICS['template'] for s in g.get('sensor',[]) if s['unique_id']=='msb_lane_2_compliance')
+  normalized=dict(compliance)
+  normalized['state']=normalized['state'].replace('switch.lane_2_switch','input_boolean.lane_2_open')
+  normalized['availability']=normalized['availability'].replace("{{ (is_state(","{{ is_state(").replace(") and states('switch.lane_2_switch') in ['on','off']",'')
+  actual['msb_lane_2_compliance']=hashlib.sha256(json.dumps(normalized,sort_keys=True).encode()).hexdigest()
   for uid,digest in expected.items():self.assertEqual(actual[uid],digest,uid)
+ def test_lane_2_compliance_unavailable(self):
+  sensor=next(s for g in ANALYTICS['template'] for s in g.get('sensor',[]) if s['unique_id']=='msb_lane_2_compliance')
+  data={'binary_sensor.msb_show_open':'on','sensor.msb_in_park_cars_canonical':'90','switch.lane_2_switch':'unavailable'}
+  env=Environment();env.globals.update(states=lambda k:data.get(k,'unknown'),is_state=lambda k,v:data.get(k)==v)
+  render=lambda:env.from_string(sensor['availability']).render().strip()
+  self.assertEqual(render(),'False')
+  data['switch.lane_2_switch']='off';self.assertEqual(render(),'True')
  def test_package_generation_is_reproducible(self):
   import subprocess
   p=ROOT.parent/'ha/packages/signs.yaml';before=p.read_bytes()
@@ -269,7 +283,7 @@ class TestQueueEstimator(unittest.TestCase):
  def setUp(self):
   self.state={'input_boolean.msb_sign2_wait_estimator_enabled':'on',
    'binary_sensor.msb_show_open':'on','binary_sensor.msb_car_counter_online':'on',
-   'binary_sensor.msb_gate_counter_online':'on','input_boolean.lane_2_open':'off',
+   'binary_sensor.msb_gate_counter_online':'on','switch.lane_2_switch':'off',
    'sensor.msb_in_park_cars_canonical':'90','sensor.msb_enter_rate_cars_s':str(5/60),
    'sensor.msb_exit_rate_cars_s':str(5/60),'sensor.msb_traffic_status':'moderate',
    'input_number.msb_sign2_vehicle_pitch_ft':'26.4','input_number.msb_sign2_free_flow_mph':'5'}
@@ -284,7 +298,7 @@ class TestQueueEstimator(unittest.TestCase):
   self.state.update({'sensor.msb_in_park_cars_canonical':'150','sensor.msb_exit_rate_cars_s':str(2/60)})
   self.assertEqual(self.estimate(),16)
  def test_two_lane_upper_bias(self):
-  self.state['input_boolean.lane_2_open']='on';self.assertEqual(self.estimate(),13)
+  self.state['switch.lane_2_switch']='on';self.assertEqual(self.estimate(),13)
  def test_light_load_free_flow(self):
   self.state.update({'sensor.msb_in_park_cars_canonical':'45','sensor.msb_traffic_status':'light'})
   self.assertEqual(self.estimate(),2)
@@ -293,7 +307,7 @@ class TestQueueEstimator(unittest.TestCase):
   self.assertIsNone(self.estimate())
  def test_bad_data_offline_closed_or_disabled(self):
   for key,value in [('input_boolean.msb_sign2_wait_estimator_enabled','off'),('binary_sensor.msb_show_open','off'),
-   ('binary_sensor.msb_gate_counter_online','off'),('input_boolean.lane_2_open','unknown'),
+   ('binary_sensor.msb_gate_counter_online','off'),('switch.lane_2_switch','unknown'),('switch.lane_2_switch','unavailable'),
    ('sensor.msb_in_park_cars_canonical','-5'),('sensor.msb_enter_rate_cars_s','0'),
    ('sensor.msb_enter_rate_cars_s','unknown'),('sensor.msb_exit_rate_cars_s','-0.1')]:
    before=dict(self.state);self.state[key]=value

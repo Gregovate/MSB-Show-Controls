@@ -276,7 +276,7 @@ views:
               - color: '#b00020'
           size: 22px
         - type: custom:button-card
-          entity: input_boolean.lane_2_open
+          entity: switch.lane_2_switch
           name: Lane 2
           icon: mdi:road
           layout: icon_name_state2nd

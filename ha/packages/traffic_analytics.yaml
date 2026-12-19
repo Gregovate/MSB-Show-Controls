@@ -359,8 +359,8 @@ template:
       gatecounter_active: '{{ is_state(''binary_sensor.msb_gatecounter_analytics_active'',''on'') }}'
   - name: MSB Lane 2 Compliance
     unique_id: msb_lane_2_compliance
-    availability: "{{ is_state('binary_sensor.msb_show_open', 'off') or states('sensor.msb_in_park_cars_canonical') | float(-1) >= 0 }}"
-    state: "{% set advised = states('sensor.msb_lane_2_advisory') %} {% set open = is_state('input_boolean.lane_2_open','on')\
+    availability: "{{ (is_state('binary_sensor.msb_show_open', 'off') or states('sensor.msb_in_park_cars_canonical') | float(-1) >= 0) and states('switch.lane_2_switch') in ['on','off'] }}"
+    state: "{% set advised = states('sensor.msb_lane_2_advisory') %} {% set open = is_state('switch.lane_2_switch','on')\
       \ %}\n{% if advised == 'Open Lane 2' and not open %}\n  Action Needed\n{% elif advised == 'Close Lane 2' and\
       \ open %}\n  Action Needed\n{% else %}\n  OK\n{% endif %}\n"
 - sensor:

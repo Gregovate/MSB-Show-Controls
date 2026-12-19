@@ -791,7 +791,7 @@ views:
                 name: Park traffic rating
               - entity: sensor.msb_sign2_queue_wait_minutes
                 name: Sign 2 → entrance · experimental wait
-              - entity: input_boolean.lane_2_open
+              - entity: switch.lane_2_switch
                 type: simple-entity
                 name: Lane 2
               - entity: sensor.msb_kiosk_counter_alert

@@ -249,7 +249,7 @@ views:
             columns: 2
             cards:
               - type: custom:mushroom-template-card
-                entity: input_boolean.lane_2_open
+                entity: switch.lane_2_switch
                 primary: Lane 2
                 icon: mdi:road
                 secondary: >-
