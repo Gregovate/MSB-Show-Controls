@@ -11,7 +11,14 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(gate["cards"][-1]["entity"], CAMERA)
         self.assertEqual(gate["cards"][-1]["media"], "video")
         self.assertTrue(gate["cards"][-1]["muted"])
-        self.assertEqual(traffic["cards"][3]["hours_to_show"], 6)
+        self.assertEqual(traffic["cards"][3]["type"], "custom:msb-show-occupancy")
+        fixed = traffic["cards"][3]
+        traffic["cards"][3] = {"type": "history-graph", "title": "Cars in park · last 6 hours",
+                                "hours_to_show": 6, "grid_options": {"columns": "full"},
+                                "entities": [{"entity": fixed["entity"], "name": "Cars in park"}]}
+        upgraded = patch(expected)
+        traffic["cards"][3] = fixed
+        self.assertEqual(upgraded, expected)
         for section, index in [(gate, -1), (traffic, 3)]:
             card = section["cards"].pop(index)
             updated = patch(expected)

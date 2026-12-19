@@ -4,7 +4,8 @@ from copy import deepcopy
 from pathlib import Path
 
 import yaml
-from install_audit_warning import HA, install, login, post
+from install_dashboard_module import DEFAULT_SHARE, authorize, install_module
+from install_counter_timers import check_share
 
 OVERVIEW = Path(__file__).resolve().parents[1] / "ha/dashboard/overview.yaml"
 BALANCE = "sensor.msb_in_park_cars_canonical"
@@ -22,7 +23,8 @@ def patch(config):
     source = audit(yaml.safe_load(OVERVIEW.read_text(encoding="utf-8")))
     # Use entity anchors so local card order and unrelated edits survive.
     def graph(c):
-        return c.get("type") == "history-graph" and BALANCE in str(c.get("entities"))
+        return c.get("type") == "custom:msb-show-occupancy" or (
+            c.get("type") == "history-graph" and BALANCE in str(c.get("entities")))
 
     def camera(c):
         return c.get("entity") == CAMERA
@@ -31,6 +33,14 @@ def patch(config):
         card, = [c for s in source for c in s["cards"] if match(c)]
         existing = [c for s in sections for c in s["cards"] if match(c)]
         if existing:
+            # Upgrade only the exact six-hour card shipped with the first installer.
+            old = {"type": "history-graph", "title": "Cars in park · last 6 hours",
+                   "hours_to_show": 6, "grid_options": {"columns": "full"},
+                   "entities": [{"entity": BALANCE, "name": "Cars in park"}]}
+            if match is graph and existing == [old]:
+                existing[0].clear()
+                existing[0].update(card)
+                continue
             if existing != [card]:
                 raise ValueError("An existing audit card differs. Review before updating.")
             continue
@@ -51,12 +61,15 @@ def next_anchor(sections, matches):
     return hits[0]
 
 
+def run(token, share):
+    def matches(config):
+        return any(v.get("path") == "car-count-audit" for v in config.get("views", []))
+    install_module(token, share, "msb-show-occupancy.js", matches, patch)
+
+
 if __name__ == "__main__":
-    import websocket
-    credentials = login()
     try:
-        with closing(websocket.create_connection(HA.replace("http:", "ws:") + "/api/websocket",
-                                                  timeout=20, suppress_origin=True)) as ws:
-            install(ws, credentials["access_token"], patch)
-    finally:
-        post("/auth/token", dict(action="revoke", token=credentials["refresh_token"]))
+        check_share(DEFAULT_SHARE)
+    except OSError as error:
+        raise SystemExit(f"Check park config share access before installing. {error}") from None
+    authorize(run)

@@ -753,12 +753,8 @@ views:
             grid_options:
               columns: 6
           # Follow the same live balance through the evening and Gate drain.
-          - type: history-graph
-            title: Cars in park · last 6 hours
-            hours_to_show: 6
-            entities:
-              - entity: sensor.msb_in_park_cars_canonical
-                name: Cars in park
+          - type: custom:msb-show-occupancy
+            entity: sensor.msb_in_park_cars_canonical
             grid_options:
               columns: full
           - type: glance
