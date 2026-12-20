@@ -71,3 +71,16 @@ reported and skipped. The undated-by-season CC261123.zip stays intact under
 2026/Traffic/historical-recovery/CarCounter pending review. The report shows
 date strings found in CSVs and lists nested ZIPs without extracting them.
 These dates may include non-event fields. No SD files are removed.
+
+### December 2026 SD root cleanup
+
+Run outside the show with both counter file managers closed and no other jobs
+accessing the SD cards. The firmware shares its current folder across clients.
+Preview with `python .\tools\cleanup_counter_zips.py`. Adding `--apply` repeats
+verification and removes only root CC261123.zip, GC2024.zip and GC2025.zip.
+Each must match its archived G: copy and independently verified cloud SHA-256.
+A failure can leave a partial cleanup. Inspect and preview again before retrying.
+
+Leave 2026-TEST in place. The journal uses it for records below the production
+floor. The firmware protects prior years. Preserve root logs, archive folders,
+settings, checkpoints, closed counts, system folders and active season data.
