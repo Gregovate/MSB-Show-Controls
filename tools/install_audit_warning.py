@@ -23,7 +23,7 @@ def post(path, fields):
         return response.read()
 
 
-def login():
+def login(*, include_client=False):
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -57,8 +57,12 @@ def login():
             server.handle_request()
     if code is None:
         raise RuntimeError("Home Assistant browser authorization timed out.")
-    return json.loads(post("/auth/token", dict(grant_type="authorization_code", code=code,
+    credentials = json.loads(post("/auth/token", dict(grant_type="authorization_code", code=code,
                                                client_id=client, code_verifier=verifier)))
+    # A session lasting several hours must refresh with the original client ID.
+    if include_client:
+        credentials['client_id'] = client
+    return credentials
 
 
 def update(config):
