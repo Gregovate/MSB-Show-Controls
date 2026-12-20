@@ -70,8 +70,7 @@ content: |
   {%- set margin = left - ([count,n] | max) / r -%}
   {%- set eta = base + timedelta(minutes=duration) -%}
   {%- set up = timedelta(seconds=59, microseconds=999999) %}
-  ## Estimated empty {{ (eta + up).strftime('%I:%M %p').lstrip('0') }}
-
+  {%- set finish = (eta + up).strftime('%I:%M %p').lstrip('0') %}
   {% if trend %}
   **{{ count | round(0) | int }} cars** projected at cutoff. If still {{ n }} cars, **{{ (base + timedelta(minutes=n/r) + up).strftime('%I:%M %p').lstrip('0') }}**.
   {% elif pre %}
@@ -80,7 +79,9 @@ content: |
   **{{ n }} cars** remaining now. Assumes no further entries.
   {% endif %}
 
-  Drain **{{ duration | round(0,'ceil') | int }} min** | {{ 'Prepare show extension' if margin < 10 else 'Monitor final vehicles' }} | {{ margin | round(0,'floor') | int }} min margin{{ ' (later estimate)' if trend else '' }}
+  **Estimated empty {{ finish }}** | Drain **{{ duration | round(0,'ceil') | int }} min**
+
+  {{ 'Prepare show extension' if margin < 10 else 'Monitor final vehicles' }} | {{ margin | round(0,'floor') | int }} min margin{{ ' (later estimate)' if trend else '' }}
   {% endif %}
   {% if left > 0 %}
   Need **{{ (n / left) | round(2,'ceil') }}/min** for {{ n }} cars by 9:30.
