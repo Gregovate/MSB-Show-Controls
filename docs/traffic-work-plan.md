@@ -50,6 +50,39 @@ Compare entry and exit rates separately, in cars per minute. Net drain is exits 
 - Once validated, consider **In-Park Drive Time** for public signs. Predict the entrance-counter to exit-counter duration for a vehicle entering now. Score predictions against later matched trips before publishing. Suppress stale or unreliable estimates.
 - Bridge-to-entrance queue time remains unknown. Collect timed observations and test its dependence on lane configuration, intake and in-park conditions separately. Exclude it from the in-park estimate.
 
+## Draft procedure for Park Captains and volunteers
+
+### Before opening and throughout the shift
+
+**Keep the counter beams clear at all times.** Remind volunteers at the shift briefing, at each change of personnel and again during closing. Repeat the reminder whenever someone approaches the beams.
+
+> Please walk around the counters. Never cross between the sensors at the entrance or exit, even between cars. Keep clear until the last vehicle has passed and continue to use the route around the sensors afterward.
+
+Someone crossing while a vehicle passes can interfere with the count. The timing of a crossing can affect both the estimated number of cars remaining and the predicted last guest exit. Tell the Park Captain immediately if a crossing occurs, including which counter and approximately when.
+
+### Volunteers leaving the park
+
+**Never drive against the direction of guest traffic while the show is running or guests remain in the park.** Drive through the park with traffic or take the shortcut through the woods and merge with traffic by the Snow Storm display. This still applies after admissions close while guests are finishing the route.
+
+### At closing
+
+1. Keep the existing radio check. Radio the make, model and color of the last guest vehicle entering the park to the Igloo. Update the description if another guest enters afterward.
+2. Use the estimated last guest exit to plan staffing. Compare the vehicle seen leaving with the radio description. A vehicle can stop or fall behind the last one admitted.
+3. If the count, radio report or observations disagree, alert the Park Captain. Keep Igloo volunteers in place while the captain checks for stragglers. If guest clearance remains uncertain, arrange a drive-through with the flow of traffic.
+4. The Park Captain confirms clearance and releases the Igloo volunteers. A forecast time or zero count alone cannot confirm clearance.
+
+### Feedback and purpose
+
+The estimates are under development and will be refined as observations come in. Email Greg about unusual results. Include the date, approximate time, location, what the display showed and what actually happened. Mention any known beam crossing or late vehicle.
+
+The system helps Park Captains see how the park is clearing and reduces guesswork for Igloo volunteers. A longer-term goal is to give guests waiting in line better information about the drive through the park. Highway queue time remains a separate measurement.
+
+## Development and rollout notes
+
+1. Prioritize the Car Count Audit decision about extending the LOR player independently of admissions.
+2. Give the Park Captain and kiosk the estimated last guest exit. Develop a drive-through advisory for unexplained discrepancies. Validate against December 18 stragglers and December 19 apparent clearance before setting numerical thresholds. Keep volunteer release manual.
+3. For the later procedure rollout, verify the feedback address, add the final procedure to the Seasonal Files procedures folders and email the Park Captains. The draft above has not been distributed.
+
 ## Separate maintenance
 
 Confirm both overnight HA ZIPs for December 19 after the December 20 verification run. Manual copies passed. Track automation UI migration separately. Reopen firmware work only for a reproducible counter issue.
