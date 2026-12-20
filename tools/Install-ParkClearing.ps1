@@ -51,53 +51,55 @@ content: |
   {%- set ir = states('sensor.msb_enter_rate_cars_s') | float(-1) * 60 -%}
   {%- set base = as_local(close) if pre else t -%}
   {%- set left = (stop - base).total_seconds() / 60 -%}
-  ### Park clearing | 9:30 PM target
-  {% if not (pre or closed) %}
-  **Check admission schedule and actual gate status.** Projection paused.
-  {% elif n is none or n < 0 %}
-  **Occupancy unreliable.** Check counters and cameras.
-  {% elif n == 0 %}
-  **Count is zero.** Confirm the last guest has exited with the captain.
-  {% else %}
-  {% if age > 120 or age < 0 or r <= 0 %}
-  **Estimated empty unavailable.** Check exits now. ETA withheld.
-  {% else %}
-  {# Stop projecting arrivals at cutoff. Keep the fixed-count scenario for comparison. #}
-  {%- set projected = n + (ir - r) * (base - t).total_seconds() / 60 -%}
-  {%- set trend = pre and 0 <= ea <= 120 and ir >= 0 and projected > 0 -%}
-  {%- set count = projected if trend else n -%}
-  {%- set duration = count / r -%}
-  {%- set margin = left - ([count,n] | max) / r -%}
-  {%- set eta = base + timedelta(minutes=duration) -%}
-  {%- set up = timedelta(seconds=59, microseconds=999999) %}
-  {%- set finish = (eta + up).strftime('%I:%M %p').lstrip('0') %}
-  {% if trend %}
-  **{{ count | round(0) | int }} cars** projected at cutoff. If still {{ n }} cars, **{{ (base + timedelta(minutes=n/r) + up).strftime('%I:%M %p').lstrip('0') }}**.
-  {% elif pre %}
-  Trend unavailable. Assuming **{{ n }} cars** at cutoff.
-  {% else %}
-  **{{ n }} cars** remaining now. Assumes no further entries.
-  {% endif %}
+  {%- set usable = (pre or closed) and n is not none and n > 0 and 0 <= age <= 120 and r > 0 -%}
+  {# Before cutoff, compare projected occupancy with an unchanged count. #}
+  {%- if usable -%}
+    {%- set projected = n + (ir - r) * (base - t).total_seconds() / 60 -%}
+    {%- set trend = pre and 0 <= ea <= 120 and ir >= 0 and projected > 0 -%}
+    {%- set count = projected if trend else n -%}
+    {%- set up = timedelta(seconds=59, microseconds=999999) -%}
+    {%- set finish = (base + timedelta(minutes=count/r) + up).strftime('%I:%M %p').lstrip('0') -%}
+    {%- set margin = (left - ([count,n] | max) / r) | round(0,'floor') | int -%}
+  {%- endif -%}
+  ### Park clearing
 
-  **Estimated empty {{ finish }}** | Drain **{{ duration | round(0,'ceil') | int }} min**
+  ## Estimated empty {{ finish if usable else 'unavailable' }}
 
-  {{ 'Prepare show extension' if margin < 10 else 'Monitor final vehicles' }} | {{ margin | round(0,'floor') | int }} min margin{{ ' (later estimate)' if trend else '' }}
+  | Park status | Estimate |
+  |:--|--:|
+  | Cars remaining | **{{ n if n is not none and n >= 0 else 'Unknown' }}** |
+  | Scheduled shutdown | 9:30 PM |
+  {% if usable -%}
+  {% if trend -%}
+  | At {{ base.strftime('%I:%M %p').lstrip('0') }} | {{ count | round(0) | int }} cars projected |
+  | If count stays at {{ n }} | {{ (base + timedelta(minutes=n/r) + up).strftime('%I:%M %p').lstrip('0') }} |
+  {% elif pre -%}
+  | At {{ base.strftime('%I:%M %p').lstrip('0') }} | Assuming {{ n }} cars |
+  {% endif -%}
+  | {{ 'Later estimate' if trend else 'Timing' }} | {{ (margin ~ ' min ahead of schedule') if margin > 0 else (((-margin) ~ ' min past shutdown') if margin < 0 else 'No time to spare') }} |
+  | Show extension | **{{ 'Extend show' if margin <= 0 else ('Prepare to extend' if margin < 10 else 'Currently unnecessary') }}** |
+  {% else -%}
+  | Show extension | **Verify with captain** |
   {% endif %}
-  {% if left > 0 %}
-  Need **{{ (n / left) | round(2,'ceil') }}/min** for {{ n }} cars by 9:30.
-  {% else %}
-  **No time left by 9:30. Check show extension now.**
+  {% if not (pre or closed) -%}
+  Check admission schedule.
+  {% elif n is none or n < 0 -%}
+  Occupancy unreliable. Check counters.
+  {% elif n == 0 -%}
+  Count is zero. Confirm the park is clear.
+  {% elif not usable -%}
+  Check exits now. ETA withheld.
   {% endif %}
+  {% if 0 <= ea < 86400 and as_local(e.last_changed).date() == t.date() -%}
+  Last entry **{{ as_local(e.last_changed).strftime('%I:%M:%S %p').lstrip('0') }}** ({{ (ea / 60) | int ~ ' min ago' if ea >= 60 else 'under a minute ago' }})
   {% endif %}
-
-  Admissions **{{ as_local(close).strftime('%I:%M %p').lstrip('0') if valid else 'Check schedule' }}** | HA **{{ {'on':'open','off':'closed'}.get(gate,'unknown') }}**
 
   | Live counts | Cars | 5 min avg | Last change |
   |:--|--:|--:|--:|
   | In | {{ e.state if ea != 99999 else '--' }} | {{ ((ir | round(2)) ~ '/min') if 0 <= ea <= 120 and ir >= 0 else '--' }} | {{ as_local(e.last_changed).strftime('%I:%M:%S %p').lstrip('0') if ea != 99999 else '--' }} |
   | Out | {{ x.state if age != 99999 else '--' }} | {{ ((r | round(2)) ~ '/min') if 0 <= age <= 120 and r > 0 else '--' }} | {{ as_local(x.last_changed).strftime('%I:%M:%S %p').lstrip('0') if age != 99999 else '--' }} |
 
-  Steady exits assumed. Times round up. Verify the final guest exit.
+  Verify the final guest exit before shutdown.
 """)
 
 def patch(config):
