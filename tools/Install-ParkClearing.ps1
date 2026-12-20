@@ -56,8 +56,8 @@ content: |
 
   | Live counts | Cars | 5 min avg | Last change |
   |:--|--:|--:|--:|
-  | In | {{ e.state if ea != 99999 else '--' }} | {{ ((ir | round(2)) ~ '/min') if 0 <= ea <= 120 and ir >= 0 else '--' }} | {{ as_local(e.last_changed).strftime('%H:%M:%S') if ea != 99999 else '--' }} |
-  | Out | {{ x.state if age != 99999 else '--' }} | {{ ((r | round(2)) ~ '/min') if 0 <= age <= 120 and r > 0 else '--' }} | {{ as_local(x.last_changed).strftime('%H:%M:%S') if age != 99999 else '--' }} |
+  | In | {{ e.state if ea != 99999 else '--' }} | {{ ((ir | round(2)) ~ '/min') if 0 <= ea <= 120 and ir >= 0 else '--' }} | {{ as_local(e.last_changed).strftime('%I:%M:%S %p').lstrip('0') if ea != 99999 else '--' }} |
+  | Out | {{ x.state if age != 99999 else '--' }} | {{ ((r | round(2)) ~ '/min') if 0 <= age <= 120 and r > 0 else '--' }} | {{ as_local(x.last_changed).strftime('%I:%M:%S %p').lstrip('0') if age != 99999 else '--' }} |
 
   {% if not (pre or closed) %}
   **Check admission schedule and actual gate status.** Projection paused.
