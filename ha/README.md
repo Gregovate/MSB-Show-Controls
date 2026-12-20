@@ -4,6 +4,8 @@ Pull the main branch on each computer before copying files. Run `git branch --sh
 
 | File or folder in this directory | Park HA destination |
 | --- | --- |
+| [Temporary camera comparison](dashboard/camera-comparison.md) | Run `tools/Install-CameraComparison.ps1` to compare ONVIF and Reolink Fluent in an isolated admin dashboard. |
+| [Camera clock audit](node-red/camera-clock-audit/README.md) | Run `tools/Install-CameraClockAudit.ps1` for the park HAOS Node-RED app to compare camera clocks against HA using the live HA registries. |
 | `automations.yaml` | `/config/automations.yaml` (complete park automation list) |
 | `packages/signs.yaml` | `/config/packages/signs.yaml` |
 | [`packages/audit_timing.yaml`](packages/audit_timing.yaml) | `/config/packages/audit_timing.yaml` (debug switch, passage event and accepted overlap) |
@@ -37,6 +39,20 @@ Copy the updated signs package, bridge app files and existing JavaScript resourc
 During an HA overlay, Counts on the office tablet and Signs on the captain tablet show the two rendered 80 × 34 RGB frames. During a release they show “Light-O-Rama has control”. Confirm both signs during a normally scheduled rotation.
 
 For the brighter laptop and tablet previews on an existing 0.3.2 installation, copy only the updated JavaScript resource, set its module URL to `/local/msb-sign-message-grid.js?v=10`, and reload the browser. The preview boosts low LED brightness values for readability while preserving pixel positions and RGB proportions.
+
+### Overview cameras (GAL 2026-12-18)
+
+The park uses Overview at `/lovelace` as its administration screen. Run `tools/Install-AdminCameras.ps1` from the park laptop with access to the HA config share. Sign in as admin. The installer validates the existing Cameras, Counts and Car Count Audit tabs, registers `/local/msb-vt-cameras.js`, backs up Overview under `~/MSB-Backups` before saving, and verifies the entire dashboard. Restore the saved JSON in the Overview raw editor if needed. No separate Show Administration dashboard is required.
+
+Overview deliberately keeps its own higher-resolution stream selections. Cam to RA uses Clear on Overview and Fluent on the tablets. The installer matches known profiles to compare camera identity and preserves existing live cards, including their media settings. Two profiles for one camera in the same grid stop the update.
+
+Refresh Overview → Cameras. Verify 12 traffic cameras with Cam to RA immediately before Igloo Volunteers, then Igloo LPR. Expand Volunteer Trailer - Security for Parking, Office and Common. Closing the card detaches those players. Dashboard layout alone does not restrict HA entity permissions. Neither tablet dashboard is a target.
+
+### Shared traffic cameras (GAL 2026-12-18)
+
+Run `tools/Install-TrafficViews.ps1` from the Windows checkout. Add `-Preview` for a read-only check. Authorize the park HA in the browser. The installer reports both live rosters and matches the 12 traffic feeds in the tracked order. It removes the dedicated trailer section, known VT and LPR cards from the traffic grid and exact repeats. It restores missing feeds from the other tablet or muted video-only defaults after checking HA. Unknown feeds, conflicting stream settings and other tab layout differences stop the update. Before writing, it saves both originals under `~/MSB-Backups`. Refresh both tablets and verify the same 12 feeds in the same order. For recovery, restore the affected dashboard object from the backup using its URL path as the key in the JSON file.
+
+Keep both Cameras views identical when editing. The operator roster is curated independently of HA area labels. VT Office, VT Common and VT Parking stay in HA and the clock audit. Test with `python -m unittest discover -s tools -p test_traffic_views.py`.
 
 ### Volunteer Trailer Tablet (tablet-05)
 
@@ -152,3 +168,9 @@ if ($LASTEXITCODE -eq 0) { powershell -NoProfile -ExecutionPolicy Bypass -File .
 Sign in with the park HA administrator account. The installer copies one dashboard module to the config share, registers it and adds one card to the existing Show Administration Counts view. It also updates the same administration view on Overview when present. It backs up each changed dashboard and reads back the saved configuration. Refresh the browser to load the card. Installation takes effect without restarting HA or either counter.
 
 Open **Show Administration → Counts → Device Health → Counter SD recovery**. Each counter reports its own reason and free journal records. The card listens while it is open. Allow one heartbeat interval for a live report. For a held incident, inspect the card and back up the affected passage CSV, show summaries and closing snapshot. Overnight verification runs from midnight to 6 a.m. park time. After reviewing the evidence, select **Acknowledge Gate recovery** or **Acknowledge Car recovery**, then **Confirm**. Home Assistant sends that counter’s current acknowledgement once with QoS 0 and retain off. The card reports success after the device reports that its recovery reason has cleared. It shows a timeout if confirmation never arrives. Journal space returns during eligible overnight cleanup. Existing HA storage notifications remain available when this dashboard is closed.
+
+### Car Count Audit occupancy and video — December 18
+
+Run `python tools/install_audit_occupancy.py` with PyYAML and websocket-client on the park network. Browser sign-in, a local Overview backup and readback verification use the existing audit installer. Refresh Overview after installation. No HA restart or firmware change is required.
+
+The installer upgrades the original rolling graph, using the park config share to register msb-show-occupancy.js. Hard-refresh after installation. The chart switches to today at 5 PM Wisconsin time, refreshes every 30 seconds until 10 PM and retains that evening until the following opening. Its fixed axis only changes what is displayed. The graph uses Recorder history for the same live Gate-validated balance shown above it, including drain time. Missing history cannot be reconstructed by the card. The muted video-only Igloo → RA feed uses the Park Captain Cam to RA fluent stream below Gate diagnostics. This update leaves the closing-time rate and trip logic unchanged.

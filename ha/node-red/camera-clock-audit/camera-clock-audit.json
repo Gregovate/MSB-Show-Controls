@@ -1,0 +1,442 @@
+[
+  {
+    "id": "adc2026121800000",
+    "type": "tab",
+    "label": "MSB Camera Clock Audit",
+    "disabled": false,
+    "info": "GAL 2026-12-18 v3.2.0. Manual audit on the park HAOS Node-RED app. Select the existing HA server on all API nodes. See README."
+  },
+  {
+    "id": "adc2026121800001",
+    "type": "inject",
+    "z": "adc2026121800000",
+    "name": "Audit now",
+    "x": 100,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800002"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "{}",
+    "payloadType": "json",
+    "once": false,
+    "repeat": "",
+    "crontab": ""
+  },
+  {
+    "id": "adc2026121800002",
+    "type": "ha-api",
+    "z": "adc2026121800000",
+    "name": "HA devices",
+    "x": 300,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800003"
+      ]
+    ],
+    "server": "",
+    "version": 1,
+    "protocol": "websocket",
+    "method": "get",
+    "path": "",
+    "data": "{\"type\": \"config/device_registry/list\"}",
+    "dataType": "json",
+    "location": "payload",
+    "locationType": "msg",
+    "responseType": "json",
+    "outputProperties": [
+      {
+        "property": "devices",
+        "propertyType": "msg",
+        "value": "",
+        "valueType": "results"
+      }
+    ]
+  },
+  {
+    "id": "adc2026121800003",
+    "type": "ha-api",
+    "z": "adc2026121800000",
+    "name": "HA entities",
+    "x": 530,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800004"
+      ]
+    ],
+    "server": "",
+    "version": 1,
+    "protocol": "websocket",
+    "method": "get",
+    "path": "",
+    "data": "{\"type\": \"config/entity_registry/list\"}",
+    "dataType": "json",
+    "location": "payload",
+    "locationType": "msg",
+    "responseType": "json",
+    "outputProperties": [
+      {
+        "property": "entities",
+        "propertyType": "msg",
+        "value": "",
+        "valueType": "results"
+      }
+    ]
+  },
+  {
+    "id": "adc2026121800004",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Group camera streams",
+    "x": 800,
+    "y": 80,
+    "wires": [
+      [
+        "adc2026121800005"
+      ]
+    ],
+    "func": "// GAL 2026-12-18 v3.1.0 | Refresh HA inventory. Measure a LAN clock once,\n// keeping all HA device IDs and aliases. A recorder clock is not a channel clock.\nconst devices = new Map(msg.devices.map(d => [d.id,d]));\nconst streams = new Map();\nfor (const e of msg.entities) {\n    if (!e.entity_id.startsWith(\"camera.\") || e.disabled_by) continue;\n    const id=e.device_id || e.entity_id;\n    if (!streams.has(id)) streams.set(id,[]);\n    streams.get(id).push(e);\n}\n// Include an enabled NVR model registered in HA even without a camera entity.\nconst recorder=d=>/^NVR[0-9 -]/i.test(d?.model || \"\");\nfor (const d of msg.devices) {\n    if (recorder(d) && !d.disabled_by && !streams.has(d.id)) streams.set(d.id,[]);\n}\nconst hosts=new Map();\nfor (const [id,entries] of streams) {\n    const d=devices.get(id);\n    const platforms=new Set([...(d?.identifiers||[]).map(p=>p[0]),...entries.map(e=>e.platform)]);\n    const onvif=platforms.has(\"onvif\"), reolink=platforms.has(\"reolink\");\n    const name=d?.name_by_user || d?.name || entries[0]?.name || entries[0]?.entity_id || d.model;\n    const item={name,id,entities:entries.map(e=>e.entity_id),ports:[],reason:\"NO ONVIF ADDRESS\"};\n    // HTTPS describes the management page only. Do not send SOAP to its TLS port.\n    // No redirects, DNS lookups, full URLs in reports, credentials or guessed IPs.\n    const url=d?.configuration_url || \"\";\n    const m=/^(https?):\\/\\/(\\d+\\.\\d+\\.\\d+\\.\\d+)(?::(\\d+))?(?:[/?#]|$)/i.exec(url);\n    if (d && !url) item.reason=\"NO HA CONFIG URL\";\n    else if (d && !m) item.reason=\"NO IPv4 IN HA URL\";\n    else if (d && !onvif && !reolink && !recorder(d)) item.reason=\"UNSUPPORTED INTEGRATION\";\n    else if (d && m) {\n        const ip=m[2].split(\".\").map(Number);\n        const local=ip[0]===10 || (ip[0]===192 && ip[1]===168) ||\n            (ip[0]===172 && ip[1]>=16 && ip[1]<=31);\n        if (local && ip.every(n=>n<=255) && ip.join(\".\")===m[2]) {\n            item.host=m[2];\n            const ports=onvif && m[1].toLowerCase()===\"http\" ? [Number(m[3]||80),80,8000] :\n                reolink ? [8000,80] : [80,8000];\n            item.ports=[...new Set(ports)].filter(n=>n>0 && n<=65535);\n        } else item.reason=\"NONLOCAL OR INVALID IP\";\n    }\n    const key=item.host || \"missing:\"+id;\n    const prior=hosts.get(key);\n    if (!prior) hosts.set(key,item);\n    else {\n        prior.name+=\" / \"+item.name;\n        prior.id+=\" \"+id;\n        prior.entities.push(...item.entities);\n        prior.ports=[...new Set([...prior.ports,...item.ports])];\n    }\n}\nconst rows=[...hosts.values()];\nif (!rows.length) {node.error(\"No camera or recorder records in HA\",{});return;}\nreturn {audit:{rows,index:0,started:new Date().toISOString(),results:[]}};\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800005",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Next HA device",
+    "x": 170,
+    "y": 220,
+    "wires": [
+      [
+        "adc2026121800006"
+      ],
+      [
+        "adc2026121800018"
+      ]
+    ],
+    "func": "// GAL | One request at a time. Use the HA OS clock shared by its Node-RED app.\nconst a=msg.audit;\nwhile (a.index<a.rows.length) {\n    const r=a.rows[a.index];\n    if (!r.ports.length) {\n        a.results.push([r.name,r.entities.join(\" \"),r.host||\"\",r.reason,\"\",\"\",0,\"\",r.id]);\n        a.index++;continue;\n    }\n    node.status({fill:\"blue\",shape:\"dot\",text:(a.index+1)+\" / \"+a.rows.length});\n    return [{audit:a,url:\"http://\"+r.host+\":\"+r.ports[0]+\"/onvif/device_service\",\n        requestTimeout:2000,followRedirects:false,\n        headers:{\"Content-Type\":'application/soap+xml; charset=utf-8; action=\"http://www.onvif.org/ver10/device/wsdl/GetSystemDateAndTime\"'},\n        payload:'<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\" xmlns:d=\"http://www.onvif.org/ver10/device/wsdl\"><s:Body><d:GetSystemDateAndTime/></s:Body></s:Envelope>',\n        sent:Date.now()},null];\n}\nnode.status({fill:\"green\",shape:\"dot\",text:\"Finished \"+a.results.length+\" rows\"});\nreturn [null,{payload:a.results,started:a.started}];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800007",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Measure UTC vs HA",
+    "x": 690,
+    "y": 220,
+    "wires": [
+      [
+        "adc2026121800008"
+      ]
+    ],
+    "func": "// GAL | Bound camera minus HA in seconds. Allow whole-second rounding or\n// truncation and the entire request interval. Never substitute local camera time.\nconst end=Date.now(), a=msg.audit, r=a.rows[a.index];\nconst body=typeof msg.payload===\"string\"?msg.payload:\"\";\nconst auth=[401,403].includes(msg.statusCode)||body.includes(\"NotAuthorized\");\nconst xml=body.replace(/<(\\/?)[\\w.-]+:/g,\"<$1\");\nconst utc=/<UTCDateTime\\b[^>]*>([\\s\\S]*?)<\\/UTCDateTime>/.exec(xml)?.[1]||\"\";\nconst values=[\"Year\",\"Month\",\"Day\",\"Hour\",\"Minute\",\"Second\"].map(key=>\n    Number(new RegExp(\"<\"+key+\"\\\\b[^>]*>\\\\s*(\\\\d+)\\\\s*</\"+key+\">\").exec(utc)?.[1]));\nconst [y,m,d,h,i,s]=values, t=Date.UTC(y,m-1,d,h,i,s);\nconst dt=new Date(t);\nconst valid=msg.statusCode===200 && !auth && end>=msg.sent && Number.isFinite(t) &&\n    [dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate(),dt.getUTCHours(),dt.getUTCMinutes(),dt.getUTCSeconds()].every((n,k)=>n===values[k]);\nif (!valid) {\n    r.reason=auth?\"AUTH REQUIRED\":msg.statusCode===200?\"INVALID UTC\":\"UNVERIFIED\";\n    if (!r.n && !auth && r.ports.length>1) {r.ports.shift();return {audit:a};}\n} else {\n    r.low=Math.max(r.low??-Infinity,t-end-500);\n    r.high=Math.min(r.high??Infinity,t-msg.sent+1000);\n    r.n=(r.n||0)+1;\n    if (r.n<5) return {audit:a};\n}\nconst lo=r.low,hi=r.high;\nconst result=!r.n?r.reason:lo>hi?\"INCONSISTENT\":r.n<5?\"LIMITED\":\n    lo>1000?\"FAST\":hi< -1000?\"SLOW\":lo>=-1000 && hi<=1000?\"WITHIN 1s\":\"BORDERLINE\";\na.results.push([r.name,r.entities.join(\" \"),r.host,result,lo<=hi?lo/1000:\"\",lo<=hi?hi/1000:\"\",\n    r.n||0,new Date(end).toISOString(),r.id]);\na.index++;\nreturn {audit:a};\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800009",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Build report",
+    "x": 180,
+    "y": 400,
+    "wires": [
+      [
+        "adc2026121800010"
+      ],
+      [
+        "adc2026121800011"
+      ],
+      [
+        "adc2026121800015",
+        "adc2026121800017"
+      ]
+    ],
+    "func": "// GAL | Keep a local CSV per run. Debug displays only the compact result.\nconst fields=[\"Device\",\"Entities\",\"Host\",\"Result\",\"MinSecondsVsHA\",\"MaxSecondsVsHA\",\"Samples\",\"LastAttemptUTC\",\"DeviceOrEntityID\"];\nconst csv=v=>typeof v===\"number\"?String(v):'\"'+String(v).replace(/^\\s*(?=[=+@-])/,\"'\").replace(/\"/g,'\"\"')+'\"';\nconst filename=\"/share/msb-clock-audit/MSB-HA-\"+msg.started.replace(/[:.]/g,\"-\")+\".csv\";\n// GAL | Keep the CSV independent of HA publishing. Show exceptions first.\nconst clean=v=>String(v||\"\").replace(/[^a-zA-Z0-9 ._:/()-]/g,\" \").trim();\nconst cameras=msg.payload.map(([name,entities,host,result,lo,hi,samples])=>{\n    const valid=Number.isFinite(lo)&&Number.isFinite(hi)&&lo<=hi&&samples>0;\n    return {name:clean(name),host:clean(host),result:clean(result),samples,\n        interval:valid?lo.toFixed(3)+\" to \"+hi.toFixed(3):\"—\"};\n}).sort((a,b)=>Number(a.result===\"WITHIN 1s\")-Number(b.result===\"WITHIN 1s\")||a.name.localeCompare(b.name));\nconst total=cameras.length, measured=cameras.filter(c=>c.interval!==\"—\"&&c.samples===5).length;\nconst within=cameras.filter(c=>c.result===\"WITHIN 1s\").length;\nconst borderline=cameras.filter(c=>c.result===\"BORDERLINE\").length;\nconst streams=new Set(msg.payload.flatMap(r=>r[1].split(\" \").filter(Boolean))).size;\nconst other=total-within-borderline;\n// GAL | Compare intervals from this pass only. Keep camera inventory separate.\nconst raw=msg.counters||[];\nconst rtc=msg.recordings||[];\nconst counters=[...rtc,...raw].map(([name,,host,result,lo,hi,samples])=>({name,host,result,samples,\n    interval:Number.isFinite(lo)&&Number.isFinite(hi)?lo.toFixed(3)+\" to \"+hi.toFixed(3):\"—\"}));\nconst complete=r=>r[6]===(raw.includes(r)||rtc.includes(r)?12:5)&&Number.isFinite(r[4])&&Number.isFinite(r[5])&&r[4]<=r[5];\nfunction comparePair(raw) {\nconst paired=raw.length===2&&raw.every(complete);\nlet pair=\"Not measured\",difference=\"—\",maxGap=null;\nif (paired) {\n    const lo=Math.round(1000*(raw[0][4]-raw[1][5]));\n    const hi=Math.round(1000*(raw[0][5]-raw[1][4]));\n    maxGap=Math.max(Math.abs(lo),Math.abs(hi));\n    difference=(lo/1000).toFixed(3)+\" to \"+(hi/1000).toFixed(3);\n    pair=lo>1000||hi< -1000?\"Over 1 s apart\":lo>=-1000&&hi<=1000?\"Within 1 s\":\"Uncertain\";\n}\nreturn {pair,difference,maxGap};\n}\nconst recording=comparePair(rtc),system=comparePair(raw);\nconst paired=rtc.length===2&&raw.length===2;\nconst all=[...rtc,...raw,...msg.payload];\nconst full=paired&&total===16&&streams===36&&all.every(complete);\nconst passed=all.filter(r=>r[3]===\"WITHIN 1s\"&&complete(r)).length;\nconst outside=all.filter(r=>[\"FAST\",\"SLOW\"].includes(r[3])).length;\n// Worst possible spread and minimum required spread across every pair, including HA.\nconst bounds=[[0,0],...all.filter(complete).map(r=>[Math.round(1000*r[4]),Math.round(1000*r[5])])];\nlet worst=0,minimum=0;\nfor (const a of bounds) for (const b of bounds) if (a!==b) {\n    worst=Math.max(worst,a[1]-b[0]);\n    minimum=Math.max(minimum,a[0]-b[1]);\n}\nconst state=minimum>1000?\"Over 1 s apart\":!full?\"Incomplete\":worst<=1000?\"All within 1 s\":\"Uncertain\";\n\nconst attributes={friendly_name:\"MSB Camera Clock Health\",icon:\"mdi:clock-check-outline\",\n    counters,recording,system,passed,outside,full,started:msg.started,total,streams,within,borderline,other,measured,cameras};\nreturn [{filename,payload:[fields,...all].map(r=>r.map(csv).join(\",\")).join(\"\\r\\n\")+\"\\r\\n\"},\n    {payload:all.map(r=>r[0]+\" | \"+r[3]+(r[4]===\"\"?\"\":\" | \"+r[4]+\" to \"+r[5]+\" s\"))},\n    {payload:{data:{state,attributes}}}];\n",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800006",
+    "type": "http request",
+    "z": "adc2026121800000",
+    "name": "ONVIF read time",
+    "x": 420,
+    "y": 200,
+    "wires": [
+      [
+        "adc2026121800007"
+      ]
+    ],
+    "method": "POST",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "persist": false,
+    "authType": "",
+    "senderr": false,
+    "headers": []
+  },
+  {
+    "id": "adc2026121800008",
+    "type": "delay",
+    "z": "adc2026121800000",
+    "name": "Space requests",
+    "x": 420,
+    "y": 300,
+    "wires": [
+      [
+        "adc2026121800005"
+      ]
+    ],
+    "pauseType": "delay",
+    "timeout": "265",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false
+  },
+  {
+    "id": "adc2026121800010",
+    "type": "file",
+    "z": "adc2026121800000",
+    "name": "Save HA audit CSV",
+    "x": 430,
+    "y": 380,
+    "wires": [
+      [
+        "adc2026121800012"
+      ]
+    ],
+    "filename": "filename",
+    "filenameType": "msg",
+    "appendNewline": false,
+    "createDir": true,
+    "overwriteFile": "true",
+    "encoding": "utf8"
+  },
+  {
+    "id": "adc2026121800011",
+    "type": "debug",
+    "z": "adc2026121800000",
+    "name": "Results vs HA",
+    "x": 440,
+    "y": 450,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "adc2026121800012",
+    "type": "debug",
+    "z": "adc2026121800000",
+    "name": "Saved report",
+    "x": 700,
+    "y": 380,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "filename",
+    "targetType": "msg"
+  },
+  {
+    "id": "adc2026121800014",
+    "type": "debug",
+    "z": "adc2026121800000",
+    "name": "Audit error",
+    "x": 710,
+    "y": 530,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error.message",
+    "targetType": "msg"
+  },
+  {
+    "id": "adc2026121800013",
+    "type": "catch",
+    "z": "adc2026121800000",
+    "name": "Flow errors",
+    "x": 420,
+    "y": 530,
+    "wires": [
+      [
+        "adc2026121800014"
+      ]
+    ],
+    "scope": null,
+    "uncaught": false
+  },
+  {
+    "id": "adc2026121800018",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "Measure counter clocks",
+    "x": 180,
+    "y": 660,
+    "wires": [
+      [
+        "adc2026121800019"
+      ],
+      [
+        "adc2026121800009"
+      ]
+    ],
+    "func": "// GAL | After the ONVIF pass, read each ESP clock twelve times. No writes.\n// Firmware localStamp truncates epoch milliseconds to whole Wisconsin seconds.\nconst end = Date.now();\nconst devices = [[\"Car Counter\",\"192.168.3.31\"],[\"Gate Counter\",\"192.168.3.30\"]];\nconst run = msg.clockRun || {started:msg.started, cameras:msg.payload, counters:[], recordings:[], n:0};\nconst [name,host] = devices[run.counters.length];\nif (msg.clockRun) {\n    let error = \"NO REPLY\";\n    try {\n        if (msg.statusCode !== 200 || end < msg.sent) throw Error();\n        error = \"INVALID TIME\";\n        const data=JSON.parse(msg.payload);\n        function decode(stamp) {\n            if (!/^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d$/.test(stamp)) throw Error();\n            // Round-trip both Central offsets. Reject invalid and repeated DST hours.\n            const fmt = new Intl.DateTimeFormat(\"en-US\",{timeZone:\"America/Chicago\",\n                year:\"numeric\",month:\"2-digit\",day:\"2-digit\",hour:\"2-digit\",hourCycle:\"h23\",\n                minute:\"2-digit\",second:\"2-digit\"});\n            const candidates = [\"-05:00\",\"-06:00\"].map(z=>Date.parse(stamp.replace(\" \",\"T\")+z))\n                .filter(t=>{\n                    if (!Number.isFinite(t)) return false;\n                    const p=Object.fromEntries(fmt.formatToParts(t).map(x=>[x.type,x.value]));\n                    return [p.year,p.month,p.day].join(\"-\")+\" \"+[p.hour,p.minute,p.second].join(\":\")===stamp;\n                });\n            if (candidates.length===2) throw Error(\"AMBIGUOUS DST\");\n            if (candidates.length!==1) throw Error();\n            return candidates[0];\n        }\n        // GAL | countEventTime uses the RTC, not the ESP NTP clock.\n        // RTC stamp and elapsed sample age are BOTH truncated to seconds.\n        // Estimate only, assuming steady clocks and negligible RTC read latency.\n        try {\n            const age=data.rtcAgeSec;\n            if (!Number.isInteger(age)||age<0||age>=15) throw Error();\n            const base=decode(data.rtc)+age*1000;\n            run.rlo=Math.max(run.rlo??-Infinity,base-end);\n            run.rhi=Math.min(run.rhi??Infinity,base+2000-msg.sent);\n            run.rn=(run.rn||0)+1;\n        } catch (_) { /* Fail closed if the RTC sample is stale or ambiguous. */ }\n        const instant=decode(data.system);\n        run.lo=Math.max(run.lo ?? -Infinity,instant-end);\n        run.hi=Math.min(run.hi ?? Infinity,instant+1000-msg.sent);\n        run.n++;\n        error=\"\";\n    } catch (_) { /* Preserve the reason and continue to the next device. */ }\n    if (error || run.n===12) {\n        const {lo,hi,n}=run;\n        const result=error || (lo>hi?\"INCONSISTENT\":lo>1000?\"FAST\":hi< -1000?\"SLOW\":\n            lo>=-1000&&hi<=1000?\"WITHIN 1s\":\"BORDERLINE\");\n        const ok=!error && lo<=hi;\n        run.counters.push([name,\"\",host,result,ok?lo/1000:\"\",ok?hi/1000:\"\",n,\n            new Date(end).toISOString(),name.split(\" \")[0]+\"Counter\"]);\n        const good=run.rn===12 && run.rlo<=run.rhi;\n        const health=!good?\"UNVERIFIED\":run.rlo>1000?\"FAST\":run.rhi< -1000?\"SLOW\":\n            run.rlo>=-1000&&run.rhi<=1000?\"WITHIN 1s\":\"BORDERLINE\";\n        run.recordings.push([name+\" RTC\",\"\",host,health,good?run.rlo/1000:\"\",good?run.rhi/1000:\"\",\n            run.rn||0,new Date(end).toISOString(),name.split(\" \")[0]+\"RTC\"]);\n        run.rn=0; delete run.rlo; delete run.rhi;\n        run.n=0; delete run.lo; delete run.hi;\n    }\n}\nif (run.counters.length===2)\n    return [null,{started:run.started,payload:run.cameras,counters:run.counters,recordings:run.recordings}];\n// Space requests across the second boundary. Start timing after the wait.\nconst send = () => [{clockRun:run,url:\"http://\"+devices[run.counters.length][1]+\"/timeStatus\",\n    requestTimeout:2000,followRedirects:false,sent:Date.now()},null];\nif (!msg.clockRun) return send();\nsetTimeout(()=>{node.send(send());node.done();},91);\nreturn;\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "adc2026121800019",
+    "type": "http request",
+    "z": "adc2026121800000",
+    "name": "Read counter time",
+    "x": 490,
+    "y": 660,
+    "wires": [
+      [
+        "adc2026121800018"
+      ]
+    ],
+    "method": "GET",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "persist": false,
+    "authType": "",
+    "senderr": false,
+    "headers": []
+  },
+  {
+    "id": "adc2026121800015",
+    "type": "ha-api",
+    "z": "adc2026121800000",
+    "name": "Publish clock health",
+    "x": 450,
+    "y": 490,
+    "wires": [
+      []
+    ],
+    "server": "",
+    "version": 1,
+    "protocol": "http",
+    "method": "post",
+    "path": "/api/states/sensor.msb_camera_clock_health",
+    "data": "payload.data",
+    "dataType": "jsonata",
+    "location": "payload",
+    "locationType": "msg",
+    "responseType": "json",
+    "outputProperties": []
+  },
+  {
+    "id": "adc2026121800016",
+    "type": "server-state-changed",
+    "z": "adc2026121800000",
+    "name": "Clock Health button",
+    "server": "",
+    "version": 6,
+    "outputs": 1,
+    "exposeAsEntityConfig": "",
+    "entities": {
+      "entity": [
+        "input_button.msb_check_camera_clocks"
+      ],
+      "substring": [],
+      "regex": []
+    },
+    "outputInitially": false,
+    "stateType": "str",
+    "ifState": "",
+    "ifStateType": "str",
+    "ifStateOperator": "is",
+    "outputOnlyOnStateChange": true,
+    "forType": "num",
+    "forUnits": "minutes",
+    "ignorePrevStateNull": true,
+    "ignorePrevStateUnknown": false,
+    "ignorePrevStateUnavailable": false,
+    "ignoreCurrentStateUnknown": true,
+    "ignoreCurrentStateUnavailable": true,
+    "outputProperties": [
+      {
+        "property": "payload",
+        "propertyType": "msg",
+        "value": "string",
+        "valueType": "entityState"
+      }
+    ],
+    "x": 130,
+    "y": 140,
+    "wires": [
+      [
+        "adc2026121800017"
+      ]
+    ],
+    "for": "0"
+  },
+  {
+    "id": "adc2026121800017",
+    "type": "function",
+    "z": "adc2026121800000",
+    "name": "One camera check at a time",
+    "x": 420,
+    "y": 140,
+    "wires": [
+      [
+        "adc2026121800002"
+      ],
+      [
+        "adc2026121800015"
+      ]
+    ],
+    "func": "// GAL | Report output 3 also reaches this node to release the button lock.\nconst now = Date.now();\nconst lock = context.get(\"started\") || 0;\nif (msg.payload?.data?.attributes) {\n    if (Date.parse(msg.payload.data.attributes.started) >= lock) context.set(\"started\", 0);\n    return null;\n}\n// Only recent presses qualify. Ignore restored helper state and repeat taps.\nconst pressed = Date.parse(msg.payload);\nif (!Number.isFinite(pressed) || Math.abs(now - pressed) > 30000 ||\n    (lock && now - lock < 180000)) return null;\ncontext.set(\"started\", now);\nconst status = state => ({payload:{data:{state,attributes:{\n    friendly_name:\"MSB Camera Clock Health\",icon:\"mdi:clock-check-outline\"\n}}}});\nsetTimeout(() => {\n    if (context.get(\"started\") !== now) return;\n    context.set(\"started\", 0);\n    node.send([null, status(\"Timed out\")]);\n}, 180000);\nreturn [{payload:{}}, status(\"Checking\")];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "context.set(\"started\", 0);",
+    "finalize": "",
+    "libs": []
+  }
+]

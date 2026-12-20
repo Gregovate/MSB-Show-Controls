@@ -92,29 +92,38 @@ views:
                 entity: camera.polarbear_cam_media_profile2
                 name: Polar Bear
               - type: custom:webrtc-camera
+                entity: camera.traffic_cam_to_ra_fluent
+                name: Cam to RA
+              - type: custom:webrtc-camera
                 entity: camera.igloo_colunteers_media_profile2
                 name: Igloo Volunteers
+              - type: custom:webrtc-camera
+                entity: camera.lpr_media_profile1
+                name: Igloo LPR
       - type: grid
         column_span: 3
         cards:
-          - type: heading
-            heading: Volunteer Trailer - Security
-            heading_style: title
-          - type: grid
-            columns: 3
-            square: false
+          # GAL 2026-12-18 | Mount the security grid only while open.
+          - type: custom:msb-vt-cameras
+            title: Volunteer Trailer - Security
             grid_options:
               columns: full
-            cards:
-              - type: custom:webrtc-camera
-                entity: camera.vt_parking_cam_media_profile2
-                name: VT Parking
-              - type: custom:webrtc-camera
-                entity: camera.vt_office_profile100
-                name: VT Office
-              - type: custom:webrtc-camera
-                entity: camera.vt_common_profile100
-                name: VT Common Area
+            card:
+              type: grid
+              columns: 3
+              square: false
+              grid_options:
+                columns: full
+              cards:
+                - type: custom:webrtc-camera
+                  entity: camera.vt_parking_cam_media_profile2
+                  name: VT Parking
+                - type: custom:webrtc-camera
+                  entity: camera.vt_office_profile100
+                  name: VT Office
+                - type: custom:webrtc-camera
+                  entity: camera.vt_common_profile100
+                  name: VT Common Area
     cards: []
   - type: sections
     max_columns: 3
@@ -253,7 +262,6 @@ views:
                     name: Exit Daily Total
               - type: custom:msb-counter-timers
                 counter: gate
-            columns: 1
             column_span: 1
       - type: grid
         cards:

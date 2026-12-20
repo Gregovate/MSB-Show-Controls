@@ -12,6 +12,10 @@ from urllib.parse import urlsplit
 
 def update_view(kiosk, captain):
     source = kiosk["views"][1]
+    # GAL 2026-12-18 | Never propagate the old trailer grid or unreviewed feeds.
+    from install_traffic_views import roster, templates
+    if roster(kiosk) != templates() or len(source.get("sections", [])) != 1:
+        raise ValueError("Run Install-TrafficViews.ps1 to check both tablet views first.")
     sections = source.get("sections", [])
     cards = [card for section in sections for card in section.get("cards", [])]
     cameras = [item for card in cards for item in card.get("cards", [])

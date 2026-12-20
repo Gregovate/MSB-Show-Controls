@@ -92,29 +92,38 @@ views:
                 entity: camera.polarbear_cam_media_profile2
                 name: Polar Bear
               - type: custom:webrtc-camera
+                entity: camera.cam_to_ra_clear
+                name: Cam to RA
+              - type: custom:webrtc-camera
                 entity: camera.igloo_colunteers_media_profile2
                 name: Igloo Volunteers
+              - type: custom:webrtc-camera
+                entity: camera.lpr_media_profile1
+                name: Igloo LPR
       - type: grid
         column_span: 3
         cards:
-          - type: heading
-            heading: Volunteer Trailer - Security
-            heading_style: title
-          - type: grid
-            columns: 3
-            square: false
+          # GAL 2026-12-18 | Mount the security grid only while open.
+          - type: custom:msb-vt-cameras
+            title: Volunteer Trailer - Security
             grid_options:
               columns: full
-            cards:
-              - type: custom:webrtc-camera
-                entity: camera.vt_parking_cam_media_profile2
-                name: VT Parking
-              - type: custom:webrtc-camera
-                entity: camera.vt_office_profile100
-                name: VT Office
-              - type: custom:webrtc-camera
-                entity: camera.vt_common_profile100
-                name: VT Common Area
+            card:
+              type: grid
+              columns: 3
+              square: false
+              grid_options:
+                columns: full
+              cards:
+                - type: custom:webrtc-camera
+                  entity: camera.vt_parking_cam_media_profile2
+                  name: VT Parking
+                - type: custom:webrtc-camera
+                  entity: camera.vt_office_profile100
+                  name: VT Office
+                - type: custom:webrtc-camera
+                  entity: camera.vt_common_profile100
+                  name: VT Common Area
     cards: []
   - type: sections
     max_columns: 3
@@ -710,6 +719,14 @@ views:
                 name: MQTT
               - entity: sensor.msb_gate_counter_msb_gate_counter_alarm
                 name: Beam alarm
+          # Keep the two beam panels aligned above this extra video-only feed.
+          - type: custom:webrtc-camera
+            name: Igloo → RA
+            entity: camera.traffic_cam_to_ra_fluent
+            media: video
+            muted: true
+            grid_options:
+              columns: full
       - type: grid
         cards:
           - type: heading
@@ -735,6 +752,11 @@ views:
               {% endif %}
             grid_options:
               columns: 6
+          # Follow the same live balance through the evening and Gate drain.
+          - type: custom:msb-show-occupancy
+            entity: sensor.msb_in_park_cars_canonical
+            grid_options:
+              columns: full
           - type: glance
             columns: 3
             show_icon: false
@@ -796,3 +818,189 @@ views:
                 name: Lane 2
               - entity: sensor.msb_kiosk_counter_alert
                 name: Counter alert
+  # GAL 2026-12-18 | Read-only camera measurements and park device settings.
+  - title: Clock Health
+    path: clock-health
+    icon: mdi:clock-check-outline
+    type: masonry
+    cards:
+      # GAL | Firmware 2026.12.18.6 publishes fresh RTC estimates over MQTT.
+      # The old manual RTC samples use whole seconds and cannot decide this test.
+      - type: markdown
+        title: Recording clocks · Car vs Gate
+        content: |-
+          {% set car = 'sensor.msb_car_counter_time_status' %}
+          {% set gate = 'sensor.msb_gate_counter_time_status' %}
+          {% set local = now().replace(tzinfo=none) %}
+          {% set check = namespace(issues=[], servers=[], offsets=[], errors=[]) %}
+          {% for name, id in [('Car', car), ('Gate', gate)] %}
+            {% set stamp = strptime(state_attr(id, 'system') | string, '%Y-%m-%d %H:%M:%S', none) %}
+            {% set server = state_attr(id, 'active') %}
+            {% set status = state_attr(id, 'rtcHealth') %}
+            {% set offset = state_attr(id, 'rtcOffsetMs') %}
+            {% set error = state_attr(id, 'rtcUncertaintyMs') %}
+            {% set issue = '' %}
+            {% if not has_value(id) %}
+              {% set issue = 'no telemetry' %}
+            {% elif stamp is none or (local - stamp).total_seconds() < -2 or (local - stamp).total_seconds() >= 60 %}
+              {% set issue = 'stale report or invalid system time' %}
+            {% elif status != 'Aligned' %}
+              {% set issue = status or 'missing RTC health' %}
+            {% elif server is not string or server | trim | lower in ['', 'none', 'unknown', 'unavailable'] or state_attr(id, 'source') != 'NTP' or state_attr(id, 'pending') is not sameas false or state_attr(id, 'lastServer') != server %}
+              {% set issue = 'unconfirmed NTP source' %}
+            {% elif offset is not number or offset is boolean or error is not number or error is boolean or error < 0 or not is_number(offset) or not is_number(error) %}
+              {% set issue = 'missing or invalid RTC measurement' %}
+            {% else %}
+              {% set check.servers = check.servers + [server | trim | lower] %}
+              {% set check.offsets = check.offsets + [offset] %}
+              {% set check.errors = check.errors + [error] %}
+            {% endif %}
+            {% if issue %}
+              {% set check.issues = check.issues + [name ~ ' · ' ~ issue] %}
+            {% endif %}
+          {% endfor %}
+          {% if check.issues %}
+          **UNVERIFIED** · {{ check.issues | join(' / ') }}
+          {% elif check.servers[0] != check.servers[1] %}
+          **UNVERIFIED** · Different NTP servers
+          {% else %}
+          {% set delta = check.offsets[0] - check.offsets[1] %}
+          {% set bound = (delta | abs) + check.errors[0] + check.errors[1] %}
+          **{{ 'PASS' if bound < 1000 else 'FAIL' }} · {{ bound }} ms worst-case gap** · Must be below 1,000 ms
+
+          Car minus Gate **{{ delta }} ms** · {{ 'Car ahead' if delta > 0 else 'Gate ahead' if delta < 0 else 'Equal offsets' }}
+
+          {{ delta | abs }} ms difference + {{ check.errors[0] }} ms Car uncertainty + {{ check.errors[1] }} ms Gate uncertainty
+          {% endif %}
+
+          {% macro field(id, key) -%}
+            {% set v = state_attr(id, key) if has_value(id) else none -%}
+            {{ '—' if v is none or v in ['', 'Unavailable'] else v }}
+          {%- endmacro %}
+          | Recording RTC | [Car](http://192.168.3.31/) | [Gate](http://192.168.3.30/) |
+          | :--- | ---: | ---: |
+          | Health | {{ field(car, 'rtcHealth') }} | {{ field(gate, 'rtcHealth') }} |
+          | NTP server | {{ field(car, 'active') }} | {{ field(gate, 'active') }} |
+          | Offset (ms) | {{ field(car, 'rtcOffsetMs') }} | {{ field(gate, 'rtcOffsetMs') }} |
+          | Uncertainty (ms) | {{ field(car, 'rtcUncertaintyMs') }} | {{ field(gate, 'rtcUncertaintyMs') }} |
+          | Last adjustment | {{ field(car, 'rtcLastSync') }} | {{ field(gate, 'rtcLastSync') }} |
+          | Correction (ms) | {{ field(car, 'rtcCorrectionMs') }} | {{ field(gate, 'rtcCorrectionMs') }} |
+          | Report time | {{ field(car, 'system') }} | {{ field(gate, 'system') }} |
+
+          Positive offsets mean ahead of NTP. Both clocks must be Aligned on the same server with reports under 60 seconds old. MQTT updates automatically.
+      - type: vertical-stack
+        cards:
+          - type: button
+            name: Check cameras and system clocks
+            icon: mdi:clock-check-outline
+            icon_height: 36px
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: input_button.press
+              target:
+                entity_id: input_button.msb_check_camera_clocks
+            hold_action:
+              action: none
+          - type: markdown
+            title: Manual clock check
+            content: |-
+              {% set s = 'sensor.msb_camera_clock_health' %}
+              {% set a = state_attr(s, 'started') %}
+              {% if is_state(s, 'Checking') %}
+              **Checking cameras and system clocks…** Results appear here automatically.
+              {% elif is_state(s, 'Timed out') %}
+              **Check timed out.** Tap the button to try again.
+              {% elif not a or not has_value(s) %}
+              Tap the button for a new check. Recording clocks update independently.
+              {% else %}
+              {% set sys = state_attr(s, 'system') %}
+              {% if sys %}
+              **System clocks · {{ sys.pair }}** · Car minus Gate {{ sys.difference }} s
+              {% endif %}
+
+              **Cameras** · {{ state_attr(s, 'measured') }}/16 measured · {{ state_attr(s, 'streams') }}/36 streams
+
+              {{ state_attr(s, 'within') }} within 1 s of HA · {{ state_attr(s, 'borderline') }} borderline · {{ state_attr(s, 'other') }} other
+
+              Check started {{ as_local(as_datetime(a)).strftime('%b %d · %I:%M:%S %p %Z') }} ({{ relative_time(as_datetime(a)) }} ago).
+              {% endif %}
+      - type: markdown
+        title: Clock differences from HA
+        content: |-
+          {% set s = 'sensor.msb_camera_clock_health' %}
+          {% set rows = state_attr(s, 'cameras') %}
+          {% set counters = (state_attr(s, 'counters') or []) | selectattr('name', 'in', ['Car Counter', 'Gate Counter']) | list %}
+          {% if rows and has_value(s) %}
+          Negative means behind park HA. Borderline means the range crosses the one-second limit.
+
+          | Device | Seconds vs HA | Samples |
+          | :--- | ---: | ---: |
+          {% for r in counters + rows -%}
+          | {{ 'FC CarCounter (camera)' if r.host == '192.168.3.53' else r.name ~ (' system' if r in counters else '') }}<br>{{ r.host }} | {{ r.interval }}<br>{{ r.result }} | {{ r.samples }}/{{ 12 if r in counters else 5 }} |
+          {% endfor %}
+
+          Each range includes whole-second precision and network timing. Devices are sampled in sequence.
+          {% else %}
+          Waiting for a combined clock check.
+          {% endif %}
+      - type: markdown
+        title: Park NTP settings
+        content: |-
+          Use these values on devices with a configurable time client.
+
+          | Setting | Value |
+          | :--- | :--- |
+          | Time sync | Automatic (NTP) |
+          | Server / host | `192.168.3.1` |
+          | Transport | UDP |
+          | Port | `123` |
+          | Local time zone | `America/Chicago` |
+          | Daylight saving | Automatic |
+
+          Enter the gateway address alone in the server field. Set the time zone separately if available.
+
+          These are configuration values. The camera audit does not test the gateway or configure devices.
+      # GAL | Use the firmware timestamp so replayed reports retain their original time.
+      - type: markdown
+        title: System clocks · MQTT
+        content: |-
+          {% set car = 'sensor.msb_car_counter_time_status' %}
+          {% set gate = 'sensor.msb_gate_counter_time_status' %}
+          {% macro field(id, key) -%}
+            {% set v = state_attr(id, key) if has_value(id) else none -%}
+            {{ '—' if v is none or v == '' else 'Yes' if v is sameas true else 'No' if v is sameas false else v }}
+          {%- endmacro %}
+          {% macro health(id) -%}
+            {% set stamp = strptime(state_attr(id, 'system') | string, '%Y-%m-%d %H:%M:%S', none) -%}
+            {% if not has_value(id) -%}
+              {{ 'No updates' if states(id) == 'unavailable' else 'Waiting' }}
+            {%- elif stamp is none -%}
+              Check timestamp
+            {%- elif ((now().replace(tzinfo=none) - stamp).total_seconds() | abs) > 120 -%}
+              Stale or clock off
+            {%- else -%}
+              {{ states(id) }}
+            {%- endif %}
+          {%- endmacro %}
+          **Last reported status** · Park time {{ now().strftime('%H:%M') }}
+
+          | Reading | Car | Gate |
+          | :--- | :--- | :--- |
+          | System health | {{ health(car) }} | {{ health(gate) }} |
+          | System time | {{ field(car, 'system') }} | {{ field(gate, 'system') }} |
+          | Source | {{ field(car, 'source') }} | {{ field(gate, 'source') }} |
+          | Last sync | {{ field(car, 'lastSync') }} | {{ field(gate, 'lastSync') }} |
+          | Last correction (ms) | {{ field(car, 'correctionMs') }} | {{ field(gate, 'correctionMs') }} |
+          | Active server | {{ field(car, 'active') }} | {{ field(gate, 'active') }} |
+          | Last sync server | {{ field(car, 'lastServer') }} | {{ field(gate, 'lastServer') }} |
+          | Primary | {{ field(car, 'primary') }} | {{ field(gate, 'primary') }} |
+          | Backup | {{ field(car, 'backup') }} | {{ field(gate, 'backup') }} |
+          | Pending | {{ field(car, 'pending') }} | {{ field(gate, 'pending') }} |
+          | Saved | {{ field(car, 'saved') }} | {{ field(gate, 'saved') }} |
+
+          Reports arrive every 30 seconds. A difference over two minutes can mean an old report or an incorrect clock. Last correction shows the previous adjustment.
+
+          **Time servers** · [Car settings](http://192.168.3.31/) · [Gate settings](http://192.168.3.30/)
+
+          Park primary `192.168.3.1` · Backup `time.cloudflare.com`
