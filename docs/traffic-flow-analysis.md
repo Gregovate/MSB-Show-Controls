@@ -48,6 +48,12 @@ The operator reported that the park appeared clear around **9:18 PM Central**, m
 
 The last count changes were 13 minutes 33 seconds apart. They do not establish an individual trip time. The last displayed exit change was 16 seconds before the earlier forecast. Neither the identity of the final guest nor the cause of the remaining balance is confirmed. Preserve the raw counts. When the route appears clear but a small balance remains, ask the captain to verify clearance before shutdown. Evaluate forecasts at their original issue times so later recalculations do not overwrite them.
 
+### Late volunteer traffic and quiet exits
+
+At 9:24 PM both counters reported online with heartbeats. At 9:25:01 PM the audit still showed 1,114 entries and 1,113 exits, with the last exit count change at 9:17:44 PM. The operator identified the truck at the exit around 9:25 PM as the operations volunteer closing the park. Other volunteers could depart later, including people who arrived before show counting began. Do not treat this truck as the final guest or infer the cause of the +1 balance. The image alone does not confirm the truck's eventual count.
+
+The audit, Park Captain and ShowData displays now anchor post-cutoff clearance to the latest exit count change when it follows the last entry. Once that estimate passes or the exit count has been unchanged for over 120 seconds, the display labels the estimate as historical and requests verification. This is recalculated from the available rate, not a stored forecast. With no usable rate, show the last exit count change if available. Raw counts cannot distinguish guests from staff. Reinstall the three displays together with `tools/Install-ParkClearing.ps1 -AllDashboards`.
+
 ## Validation still needed
 
 Record the actual last admission, count at cutoff, five-minute exit totals through clearance, final guest exit and actual show shutdown. Compare forecast errors using only data available at each prediction time. Check the last entrant's travel time and any slowdown as the park empties. Separate guest vehicles from volunteer departures. For December 18, 2026, annotate Lane 2 as physically open all evening despite the old manual HA status. Retain the original telemetry.
