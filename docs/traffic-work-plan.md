@@ -1,17 +1,64 @@
 # Traffic prediction work plan
 
-December 19, 2026 · MSB Show Controls · [Design, source evidence and operating assumptions](traffic-flow-analysis.md)
+December 20, 2026 · MSB Show Controls · [Design, source evidence and operating assumptions](traffic-flow-analysis.md)
 
-**Decision for the park captain** — Will the last guest finish before scheduled shutdown, or should we extend the show for guests already inside? Admissions are a separate decision. Keep control manual.
+**Priorities** — Review LOR extension independently of admissions, then support the Park Captain with Igloo staffing and straggler checks. Keep both decisions manual.
 
-## Next task — replay December 19 offline
+## Next task — compare the advisory sensors with live HA readings
 
-Use the two verified manual ZIPs from December 19. Read Car EnterLog.csv and Gate ExitLog.csv locally. Keep raw production data outside Git. Check the actual log fields, clock basis, reset times and acknowledged offsets before joining events. Identify any missing records. A late entrance counter crossing alone does not establish that admissions were extended.
+- [x] Verify the December 19 manual archive pair and replay December 18 and 19 from their season logs. Both dates have increasing daily ordinals from 1 without gaps or reversals. This does not establish perfect beam detection.
+- [x] Implement the offline CSV comparison, sensor templates and synthetic tests. Record reconstructed and displayed forecasts separately.
+- [ ] Verify live schedule, acknowledged offsets, sensor IDs and clock health. Capture actual switch history, last guest confirmation and LOR timing. Do not score unconfirmed nights as ground truth.
+- [ ] Compare live and replay forecasts, including the first few minutes after a restart, late crossings, stalled exits and admission extensions. Keep existing dashboard cards during validation.
 
-- [ ] Reconstruct occupancy from event increments on aligned baselines. Preserve signed balances. Flag resets, gaps and corrections. Check against the snapshots below and explain discrepancies.
-- [ ] Produce a timestamped CSV comparing the unchanged-count forecast, the net-flow projection until cutoff, and the operational estimate where recorded. Use only information available at each prediction time. Record missing rates explicitly. Distinguish actual HA readings from reconstructed rates.
-- [ ] Report forecast error in minutes, with early estimates negative. Separate time before and after gate closure. Mark the roughly 9:18 PM observation as provisional. Confirm guest clearance independently with cameras or captain records before using the night for calibration.
-- [ ] Commit the replay command, synthetic tests and a short results table here. Record any missing input and the next action. No live deployment required.
+### Reproduce offline
+
+Use Python with PyYAML and Jinja2. From the repository root in PowerShell, point $folder to the December 19 manual backup directory containing CarCounter and GateCounter. Write CSVs outside Git. The tool refuses to overwrite files.
+
+```powershell
+python tools/test_replay_clearance.py
+$folder = 'G:\Shared drives\Seasonal Files\2026\Traffic\manual'
+$car = Join-Path $folder 'CarCounter\CarCounter-2026-12-19-222446-551226.zip'
+$gate = Join-Path $folder 'GateCounter\GateCounter-2026-12-19-223259-420279.zip'
+foreach ($day in '2026-12-18','2026-12-19') {
+    python tools/replay_clearance.py $day $car $gate "$env:TEMP\clearance-$day.csv" --cutoff 21:00
+    if ($LASTEXITCODE -ne 0) { throw "Replay failed for $day" }
+}
+```
+
+The replay uses verified official event streams and their daily ordinals for winter shows in Central Standard Time. It checks ZIP identity and hashes and rejects missing ordinals, duplicates, reversals and resets. It assumes normal scheduling and healthy telemetry. Both nightly summaries report zero extension. December 19 archived settings indicate Car offsets −1/+10 and Gate +10/+25 minutes. The two official logs stop at their recording windows. Manual manifest live totals of 1,115/1,119 differ from the December 19 official 1,114/1,113. Never substitute later live totals for earlier observations.
+
+### Shadow model and decisions
+
+[HA package](../ha/packages/park_clearance.yaml) · [Replay](../tools/replay_clearance.py) · [Tests](../tools/test_replay_clearance.py)
+
+The trial starts at 8:30 PM local on show nights. The signed balance N comes from the canonical occupancy sensor. HA uses raw five-minute derivative rates in cars/second so exits remain observable after admissions close. Offline rates count events in the preceding 300 seconds through each observation, excluding the left endpoint. A zero with complete history is a measurement. Missing or nonpositive exit rates produce no ETA. Lane effects enter through measured flow only. No assumed Lane 2 multiplier.
+
+- Baseline at admission close or now, whichever is later, adds N divided by exit rate.
+- Before close, project N + (entry rate − exit rate) × seconds remaining. Fall back to N if the projection is nonpositive, the entry rate is missing or negative, or the entrance has been quiet over 120 seconds. Divide by exit rate and add to cutoff.
+- After close, add N divided by exit rate to the latest of cutoff, last entrance and last exit. Suppress expired results, exit silence over 120 seconds and nonpositive balances. For a still-valid estimate use the later of that time and last entrance plus 13 minutes. This trial reference comes from the earlier 5 mph assumption. It is neither a measured minimum nor a straggler detector. Recheck it against more nights.
+- LOR margin is 9:30 PM minus ETA in minutes. At zero or below, review extension manually. Missing forecasts require verification. Never rely on extra playlist time. The captain sees a hold advisory, radio check at zero and a drive-through prompt for a negative or unavailable count after closing. A stalled positive balance prompts a straggler check. These are provisional rules. No automatic release, schedule change or light control.
+
+### Replay results, December 20 review
+
+| Night and issue time | Balance | Baseline | Candidate | Candidate error, min |
+| --- | ---: | --- | --- | ---: |
+| Dec 18 9:00 PM | 13 | 9:02:30 | 9:11:45 | unknown |
+| Dec 18 9:05 PM | 0 | — | radio check | unknown |
+| Dec 18 9:07 PM | −3 | — | drive-through prompt | unknown |
+| Dec 19 8:48:20 PM | 120 | 9:28:34 | 9:21:54 | +3.90 |
+| Dec 19 8:56:46 PM | 89 | 9:16:29 | 9:13:44 | −4.27 |
+| Dec 19 9:00 PM | 76 | 9:16:31 | 9:16:31 | −1.48 |
+| Dec 19 9:06:43 PM | 48 | 9:16:43 | 9:17:09 | −0.85 |
+| Dec 19 9:19:04 PM | 1 | 9:19:29 | verify | — |
+
+Errors use forecast minus provisional 9:18 PM clearance on December 19. Negative is early. The CSV records original HA display times when known. At 8:56:46 and 9:06:43 the log includes one exit beyond the HA snapshot, at 8:56:44 and 9:06:43 respectively. Delivery timing is plausible but unverified. The last recorded December 19 entrance was 9:04:09 PM. On December 18 the final logged crossing at 9:17:59 followed a 359-second gap. The final signed log balance was −7. Neither the last beam crossing nor zero balance identifies the last guest.
+
+### Live validation pending
+
+After comparing local configuration, stage only the new package alongside traffic_analytics.yaml in /config/packages. Check HA configuration before reloading template entities outside the show. Verify sensor.msb_clearance_phase, sensor.msb_estimated_last_guest_exit, sensor.msb_lor_clearance_margin, sensor.msb_lor_advisory and sensor.msb_igloo_advisory in Developer Tools. No dashboard installation is required for shadow testing. Remove only the new package and reload templates to roll back.
+
+Seven synthetic checks passed using plain Jinja2 and simulated HA state functions. This does not test HA startup, template scheduling or real derivative timing. HA last_changed can reflect reconnection or restored states. Verify those cases before operational use. Recorder snapshots should retain the original forecast and issue time even when the current ETA expires. No new persistent archive has been installed.
 
 ### Reference checks, Central time
 
@@ -27,7 +74,7 @@ The count fell by 30 in 8 minutes 26 seconds from the first snapshot to the seco
 ## Queue after replay
 
 1. **Travel and clearance.** Compare the baseline with rolling flow estimates and approximate FIFO trip durations. Test sensitivity to unmatched vehicles and thinning exit traffic. Score early predictions on additional nights before replacing the current model.
-2. **Operator displays.** Check the deployed versions on Car Count Audit, Park Captain and ShowData. Show estimated last guest exit in local 12-hour time. Keep counts visible after closure. Label a historical estimate and its age when flow stops. Keep last entry and exit times on Audit. Omit required rates and margin messages. Test unavailable counters and late crossings.
+2. **Operator displays.** Check the deployed versions on Car Count Audit, Park Captain and ShowData. Show estimated last guest exit in local 12-hour time. Keep counts visible after closure. Label a historical estimate and its age when flow stops. Keep last entry and exit times on Audit. Keep LOR margin on Audit only. Test unavailable counters and late crossings.
 3. **Lane 2.** Apply the operating record below. Verify the actual smoothing helper before evaluating advisory thresholds.
 4. **Sign 2 to entrance.** Identify observable start and end events and collect timed samples. Keep this queue estimate separate from in-park travel and clearance.
 
