@@ -1,0 +1,13 @@
+# One persistent Park Captain card per incident. No repeating notification.
+type: conditional
+conditions:
+  - condition: state
+    entity: sensor.msb_exit_flow_watch
+    state: Slowdown
+card:
+  type: markdown
+  content: |
+    ## ⚠ Exit traffic slowing
+    **{{ state_attr('sensor.msb_exit_flow_watch', 'recent_cpm') }} cars/min** · Previously {{ state_attr('sensor.msb_exit_flow_watch', 'reference_cpm') }} cars/min
+
+    Check the exit camera. Radio the Igloo to check for a backup or a guest needing help. If the route is clear, remind volunteers to keep goodbyes brief and traffic moving.
