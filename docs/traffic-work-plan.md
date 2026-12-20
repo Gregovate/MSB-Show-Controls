@@ -153,7 +153,7 @@ These are simulated alerts based on recorded crossings and normal 5–9 PM admis
 
 Pending live validation, stage exit_slowdown.yaml alongside traffic_analytics.yaml, check HA configuration and reload templates outside show hours. Verify sensor.msb_exit_flow_watch and its rate attributes after warm-up. The card is a standalone manual card for the Park Captain dashboard. It remains visible during Slowdown only. No sound, push messages or repeated reminders. Neither the warning clearing nor normal flow replaces the closing radio check.
 
-### Camera review pending — counter timing, December 18–19
+### Camera review in progress — counter timing, December 18–19
 
 Use park local time. Compare the exit, Igloo and upstream views before, during and after each gap. Verify the camera clock against observed crossings. The times below come from adjacent ExitLog timestamps, not video. For each trial warning, select the longest gap intersecting its two overlapping three-minute windows (four minutes combined). The final column measures how long after the next recorded exit the trial warning would start. It does not measure queue recovery.
 
@@ -171,6 +171,21 @@ During the December 18 warning from 18:45 to 18:59 the logs show 66 entries and 
 For closing review check December 18 at 21:06:14–21:11:09 and 21:12:00–21:17:59. On December 19 compare the 21:04:09 entrance with the last recorded exits at 21:17:00 and 21:17:44. Identity and radio confirmation remain outstanding.
 
 Next trial only after visual checks: evaluate a separate prolonged-silence condition with healthy counters, established exit flow and high occupancy. Compare its timing with the existing rate warning and suppress duplicate notifications. No threshold change yet.
+
+### First camera comparison, December 20
+
+- [x] Sample two D16 clips, the D3 and D11 short exports and D5 against the archived logs. Use the burned-in local clock. The D16 file labeled 17:40:09–17:40:20 actually begins around 17:38:13 and runs 127 seconds. The D3 and D11 part1 exports labeled 18:40–19:05 begin at 19:03:10 and 19:03:19 respectively.
+- [ ] Check D3 and D11 during the six gaps and the additional 18:48:55 gap. Complete the closing review with the last guest radio record before scoring clearance.
+
+December 18 observations from sampled frames
+
+- D16 shows open pavement near the camera through much of the 17:38:50–17:40:47 gap. Another vehicle approaches by 17:40:16. Coverage ends before the recorded exit. This view cannot establish what happened at the gate.
+- D16 shows a queue at 18:50:11 and the leading vehicle advancing by 18:50:17. Exit 431 has a 75.934 s interval, 70.635 s passage and 67.382 s A-to-B delay. The six-second clip covers only the end of the gap and subsequent movement.
+- D3 shows an outbound vehicle waiting as a bus crosses its path. It moves forward as the bus clears. The timing agrees with exit 491 at 19:03:28 (28.222 s passage, 24.992 s A-to-B). The next two exits follow at 19:03:33 and 19:03:38. D11 shows vehicles advancing through the Igloo during this period. This example falls outside the warning and illustrates a possible delay at the gate itself.
+
+For each earlier gap, compare the ending record's TimeToPass_ms with timeBetweenCars_ms. Passage times in table order are 3.638, 66.174, 63.143, 3.770, 4.395 and 73.153 seconds. Review D3 first for long passages. For short passages check upstream spacing on D16 and D11 alongside D3. Passage time becomes available on completion, so use it for retrospective diagnosis. Keep the live message neutral and thresholds unchanged.
+
+December 19 D5 samples from 18:30–18:32 show both sides of food collection in use. The three full minutes have 5, 3 and 6 entries and 5, 4 and 4 exits. These counts measure different groups. Use lane status for intake and allow reordering when matching vehicles. Do not infer a travel time from these totals.
 
 ## Separate maintenance
 
