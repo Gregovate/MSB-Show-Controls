@@ -1,0 +1,70 @@
+# Shadow monitor. A time trigger samples even when no cars leave.
+# Requires traffic_analytics.yaml. No MQTT writes or repeated notifications.
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    sensor:
+      - name: MSB Exit Flow Watch
+        default_entity_id: sensor.msb_exit_flow_watch
+        unique_id: msb_exit_flow_watch
+        state: >-
+          {% set gate = states('binary_sensor.msb_show_open') %}
+          {% set n = states('sensor.msb_in_park_cars_canonical') | int(none) %}
+          {% set x = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+          {% set h = this.attributes.get('samples', []) if this is defined and this is not none else [] %}
+          {% set minute = (now().timestamp() / 60) | int %}
+          {% if gate == 'off' %}Idle
+          {% elif gate != 'on' or n is none or n < 0 or x is none or x < 0 %}Check counters
+          {% elif n < 80 %}Low occupancy
+          {% elif h and x < h[-1][1] %}Check counters
+          {% elif h | length < 14 or h[-1][0] != minute - 1 %}Sampling
+          {% else %}
+            {# Compare two successive 3-minute rates with the same preceding 10 minutes.
+               Use integer cross-products so exact boundaries are inclusive. #}
+            {% set current = x - h[-3][1] %}
+            {% set previous = h[-1][1] - h[-4][1] %}
+            {% set prior = h[-4][1] - h[-14][1] %}
+            {% set locked = this.attributes.get('reference_cpm') | float(0) %}
+            {% if this.state == 'Slowdown' and locked > 0 %}
+              {{ 'Monitoring' if [current,previous] | min * 100 >= 24 * (locked * 10) | round(0) else 'Slowdown' }}
+            {% elif prior >= 30 and current * 100 <= 18 * prior and previous * 100 <= 18 * prior %}
+              Slowdown
+            {% else %}Monitoring{% endif %}
+          {% endif %}
+        attributes:
+          # Keep only contiguous, healthy, nondecreasing samples for this show.
+          samples: >-
+            {% set n = states('sensor.msb_in_park_cars_canonical') | int(none) %}
+            {% set x = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+            {% set h = this.attributes.get('samples', []) if this is defined and this is not none else [] %}
+            {% set m = (now().timestamp() / 60) | int %}
+            {% if states('binary_sensor.msb_show_open') != 'on' or n is none or n < 0 or x is none or x < 0 %}
+              {{ [] }}
+            {% elif not h or h[-1][0] != m - 1 or x < h[-1][1] %}
+              {{ [[m,x]] }}
+            {% else %}
+              {{ h[-13:] + [[m,x]] }}
+            {% endif %}
+          recent_cpm: >-
+            {% set h = this.attributes.get('samples', []) if this is defined and this is not none else [] %}
+            {% set x = states('sensor.msb_gate_counter_exit_cars') | int(none) %}
+            {{ ((x - h[-3][1]) / 3) | round(2)
+               if h | length >= 3 and x is not none and x >= h[-1][1]
+               and h[-1][0] == (now().timestamp() / 60) | int - 1
+               and states('binary_sensor.msb_show_open') == 'on'
+               and states('sensor.msb_in_park_cars_canonical') | int(-1) >= 0 else none }}
+          # Freeze the reference during an incident so persistent slow flow
+          # cannot become its own recovery baseline.
+          reference_cpm: >-
+            {% set h = this.attributes.get('samples', []) if this is defined and this is not none else [] %}
+            {% if h | length < 14 or h[-1][0] != (now().timestamp() / 60) | int - 1
+                  or states('binary_sensor.msb_show_open') != 'on'
+                  or states('sensor.msb_in_park_cars_canonical') | int(-1) < 0
+                  or states('sensor.msb_gate_counter_exit_cars') | int(-1) < h[-1][1] %}
+              {{ none }}
+            {% elif this.state == 'Slowdown' %}
+              {{ this.attributes.get('reference_cpm') }}
+            {% else %}
+              {{ (h[-4][1] - h[-14][1]) / 10 }}
+            {% endif %}
