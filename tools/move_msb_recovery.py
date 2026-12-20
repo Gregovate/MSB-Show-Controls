@@ -8,6 +8,11 @@ import shutil
 import stat
 import tempfile
 
+if __package__:
+    from .traffic_progress import Progress, awake
+else:
+    from traffic_progress import Progress, awake
+
 CONFIG = Path(r"\\192.168.3.20\config")
 
 
@@ -29,9 +34,12 @@ def digest(path):
     return h.digest()
 
 
-def inventory(folder):
+def inventory(folder, progress, phase, total=0):
+    progress.update(phase, 0, total)
+    done = 0
     result = {}
     def visit(directory):
+        nonlocal done
         checked(directory)
         for path in directory.iterdir():
             rel = path.relative_to(folder)
@@ -40,6 +48,8 @@ def inventory(folder):
                 visit(path)
             else:
                 result[rel] = digest(path)
+                done += 1
+                progress.update(phase, done, total, rel)
     visit(folder)
     return result
 
@@ -80,10 +90,15 @@ def copy_file(src, dst, expected):
 
 
 def transfer(source, root, move=False, direct=False, verify_only=False):
+    with awake(), Progress() as progress:
+        return _transfer(source, root, move, direct, verify_only, progress)
+
+
+def _transfer(source, root, move, direct, verify_only, progress):
     def targets(rel):
         return [root / rel] if direct else destinations(root, rel)
 
-    snapshot = inventory(source)
+    snapshot = inventory(source, progress, 'Hashing source')
     files = {p: h for p, h in snapshot.items() if h is not None}
     if not files:
         raise ValueError("No source files found")
@@ -91,6 +106,7 @@ def transfer(source, root, move=False, direct=False, verify_only=False):
     ensure_dir(root)
     ensure_dir(root / "historical-recovery")
     ensure_dir(root / "manual")
+    copied = 0
     for rel, expected in snapshot.items():
         for dst in targets(rel):
             if verify_only:
@@ -102,21 +118,27 @@ def transfer(source, root, move=False, direct=False, verify_only=False):
             else:
                 copy_file(source / rel, dst, expected)
 
+        if expected is not None and not verify_only:
+            copied += 1
+            progress.update('Copying and checking', copied, len(files), rel)
+
     # Global barrier. Every file must verify before any local original is removed.
-    if inventory(source) != snapshot:
+    if inventory(source, progress, 'Rechecking source', len(files)) != snapshot:
         raise ValueError("Local files changed during transfer. Rerun after writes stop.")
-    for rel, expected in files.items():
+    for index, (rel, expected) in enumerate(files.items(), 1):
         for dst in targets(rel):
             if digest(dst) != expected:
                 raise ValueError(f"Verification failed: {dst}")
+        progress.update('Verifying destination', index, len(files), rel)
     print(f"VERIFIED {len(files)} source files against destination using SHA-256.", flush=True)
     if not move:
         return
-    for rel, expected in files.items():
+    for index, (rel, expected) in enumerate(files.items(), 1):
         local = source / rel
         if digest(local) != expected or any(digest(p) != expected for p in targets(rel)):
             raise ValueError(f"Changed during cleanup. Stopped at {local}")
         local.unlink()
+        progress.update('Removing verified originals', index, len(files), rel)
     # Never recursively delete. New or locked contents prevent directory removal.
     for rel in sorted(snapshot, key=lambda p: len(p.parts), reverse=True):
         if snapshot[rel] is None:

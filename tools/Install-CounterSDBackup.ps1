@@ -38,6 +38,7 @@ if ($Mode -eq 'Install') {
     Set-Content -LiteralPath $probe -Value 'check' -Encoding ASCII
     Start-ScheduledTask -TaskName $name
     $until = (Get-Date).AddMinutes(10)
+    Write-Host "Checking scheduled task access to both counters. This can take up to 10 minutes."
     do {
         Start-Sleep -Seconds 2
         $info = Get-ScheduledTaskInfo -TaskName $name
