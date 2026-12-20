@@ -4,6 +4,23 @@ December 20, 2026 · MSB Show Controls · [Design, source evidence and operating
 
 **Priorities** — Review LOR extension independently of admissions, then support the Park Captain with Igloo staffing and straggler checks. Keep both decisions manual.
 
+## Minute recording trial, December 20
+
+- [x] Manual ShowData checkpoint at 17:47 CST. Lane 2 open, 264 entered, 136 exited, balance 128, travel 28 min, tablet ETA 21:56. Both counters online, heartbeats receiving, beams clear. This is an early projection only.
+- [x] Add [Show PC sampler](../tools/record_traffic.py). Four offline sampler tests, seven clearance tests and six slowdown tests passed.
+- [ ] Authorize on Show PC, verify two increasing timestamps on Drive, compare the same minute on ShowData, check refresh past token expiry and continued capture after admission cutoff. No unattended startup or remote monitoring configured.
+
+Run from the main checkout in the logged-in Show PC desktop with Drive mounted between 17:00 and 22:00 Central. Use the existing park browser login. No HA restart. Run one instance. Leave the console open until 22:00 or use Ctrl+C to stop early.
+
+```powershell
+git pull --ff-only
+if ($LASTEXITCODE -eq 0) { python .\tools\record_traffic.py }
+```
+
+Each run creates a separate traffic-YYYY-MM-DD-HHMMSS.csv in the user's MSB-Backups/traffic-live folder and mirrors the session to Seasonal Files/YYYY/Traffic/live. Local writes precede Drive. A Drive path confirms local publication only. Check cloud sync independently. During a Drive failure subsequent samples retry the whole file. If the session ends offline, preserve the local file. Never commit these logs.
+
+The HA template request renders the tracked tablet formula alongside live inputs every minute. tablet_model is a calculation at issued time, not a screenshot. advisory_eta is the independent HA sensor if deployed. lights_target is the configured formula assumption of 21:30, independent of gate extensions and actual LOR timing. Keep unknown values. Raw HA derivatives are cars per second. Separate 1/5/15 minute rates use observed count differences divided by actual elapsed minutes, blank on missing minutes, invalid counts or observed decreases. Missed samples stay missing. No earlier forecast is backfilled. Verify final guest identity by radio separately.
+
 ## Next task — compare the advisory sensors with live HA readings
 
 - [x] Verify the December 19 manual archive pair and replay December 18 and 19 from their season logs. Both dates have increasing daily ordinals from 1 without gaps or reversals. This does not establish perfect beam detection.
