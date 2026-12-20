@@ -32,3 +32,31 @@ This registers a separate on-demand setup task, starts it in the interactive ses
 The copy continues after SSH disconnects. Reconnect and append `-Status` to the same command to monitor it.
 The setup job checks the prior show date for both manual and automatic archives. A missing ZIP is reported separately from transfer success.
 Confirm the Google Drive web copies before the separate cleanup step. The setup task never removes the HA originals.
+
+## Historical seasons preserved December 20, 2026
+
+Each year has Traffic/season-archive/CarCounter and GateCounter in Seasonal Files.
+The historical-exports ZIPs preserve file bytes and include a SHA-256 manifest with
+source paths. These are collections of recovered exports. They are not full card
+images. Both recovered Gate ZIPs are preserved independently under their original
+names. All six ZIPs were downloaded from Drive, byte-compared and CRC checked.
+
+| Season | Data available | Coverage caveats |
+| --- | --- | --- |
+| 2024 | Entry, Gate, hourly and summary files from Show Stats, plus GC2024.zip from the December 4 Gate evidence | EnterLog reaches December 31. Both available GateLog copies finish their 2024 observations on December 28. The ZIP also contains 2025 events. |
+| 2025 | TrafficCounters original, edited, raw and cleaned logs, Car summaries, and Gate reports and logs from the December 4 snapshot, plus GC2025.zip | GC2025.zip ends November 28. Separate EnterLog and ExitLog exports contain December 31 records and January spillover. |
+| 2026 | December 19 manual and nightly Car and Gate archives in the current season folders | Treat the December 18 clock update as a measurement change. Check clock health for each interval. |
+
+On the Show PC, close both counter file managers, avoid simultaneous backups and run
+`python .\tools\archive_counter_seasons.py`. It checks each card root, its CC or GC
+directory and immediate 2024 and 2025 folders. It restores the active directory
+and makes no SD content changes. It preserves same-name variants separately.
+Review unclassified names, pre-show snapshots and missing archives before cleanup.
+A verified ZIP only establishes readable copied data. Check contents for completeness
+and confirm cloud sync before any deletion.
+
+Keep prior-year timestamps unchanged. Parse both month/day/year and ISO-style dates.
+Do not combine overlapping raw and cleaned logs as independent events. Compare daily
+and hourly totals, headway within each counter and counts by interval first. Assess
+offset, drift, duplicate times, timestamp precision, missing records and daily resets
+before comparing FIFO travel estimates across devices or seasons.
