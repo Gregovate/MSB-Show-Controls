@@ -1,4 +1,4 @@
-"""Archive the laptop's MSB-Recovery tree on park HA. Copy only unless --move."""
+"""Archive the laptop's MSB-Recovery tree on the Show PC. Copy only unless --move."""
 import argparse
 import hashlib
 import os
@@ -65,7 +65,7 @@ def ensure_dir(folder):
 def copy_file(src, dst, expected):
     ensure_dir(dst.parent)
     if not dst.exists():
-        # Stage on the share. Windows rename fails if a concurrent copy arrived.
+        # Stage on the destination. Windows rename fails if a concurrent copy arrived.
         with tempfile.NamedTemporaryFile(dir=dst.parent, delete=False, suffix=".partial") as f:
             temp = Path(f.name)
         try:
@@ -79,7 +79,10 @@ def copy_file(src, dst, expected):
         raise ValueError(f"Destination conflict: {dst}")
 
 
-def transfer(source, root, move=False):
+def transfer(source, root, move=False, direct=False, verify_only=False):
+    def targets(rel):
+        return [root / rel] if direct else destinations(root, rel)
+
     snapshot = inventory(source)
     files = {p: h for p, h in snapshot.items() if h is not None}
     if not files:
@@ -89,7 +92,11 @@ def transfer(source, root, move=False):
     ensure_dir(root / "historical-recovery")
     ensure_dir(root / "manual")
     for rel, expected in snapshot.items():
-        for dst in destinations(root, rel):
+        for dst in targets(rel):
+            if verify_only:
+                if expected is None and not dst.is_dir():
+                    raise ValueError(f"Copy and sync new directory first: {dst}")
+                continue
             if expected is None:
                 ensure_dir(dst)
             else:
@@ -99,15 +106,15 @@ def transfer(source, root, move=False):
     if inventory(source) != snapshot:
         raise ValueError("Local files changed during transfer. Rerun after writes stop.")
     for rel, expected in files.items():
-        for dst in destinations(root, rel):
+        for dst in targets(rel):
             if digest(dst) != expected:
                 raise ValueError(f"Verification failed: {dst}")
-    print(f"VERIFIED {len(files)} source files against HA using SHA-256.", flush=True)
+    print(f"VERIFIED {len(files)} source files against destination using SHA-256.", flush=True)
     if not move:
         return
     for rel, expected in files.items():
         local = source / rel
-        if digest(local) != expected or any(digest(p) != expected for p in destinations(root, rel)):
+        if digest(local) != expected or any(digest(p) != expected for p in targets(rel)):
             raise ValueError(f"Changed during cleanup. Stopped at {local}")
         local.unlink()
     # Never recursively delete. New or locked contents prevent directory removal.
@@ -115,16 +122,11 @@ def transfer(source, root, move=False):
         if snapshot[rel] is None:
             (source / rel).rmdir()
     source.rmdir()
-    print(f"MOVED {len(files)} verified files. Local MSB-Recovery removed.")
+    print(f"MOVED {len(files)} verified files. Source tree removed.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--move", action="store_true", help="Remove verified local originals")
     args = parser.parse_args()
-    if os.name != "nt" or not (CONFIG / "configuration.yaml").is_file():
-        parser.error("Run on the Windows laptop with the park HA config share connected.")
-    source = Path(os.environ["LOCALAPPDATA"]) / "MSB-Recovery"
-    if not source.is_absolute() or not source.is_dir():
-        parser.error(f"Missing recovery directory: {source}")
-    transfer(source, CONFIG / "msb-traffic-backups", args.move)
+    parser.error("Legacy laptop-to-HA migration retired. Use Show PC migration instead.")

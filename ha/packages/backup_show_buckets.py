@@ -1,4 +1,4 @@
-"""Save each distinct dated official report row on the HA host during maintenance."""
+"""Save each distinct dated official report row on the Show PC during maintenance."""
 import csv
 import hashlib
 import io
@@ -65,13 +65,15 @@ def save_report(root, device, report):
     return saved
 
 
-def main():
+def main(root=None):
+    if root is None:
+        raise SystemExit("Run the Show PC collector instead.")
     failed = False
     for device, ip in SOURCES.items():
         try:
             with urlopen(f"http://{ip}/ShowSummaryBuckets.csv", timeout=10) as response:
                 report = response.read().decode("utf-8-sig")
-            added = save_report(Path("/config/msb-traffic-backups"), device, report)
+            added = save_report(root, device, report)
             print(f"{device}: {added} new report versions")
         except (OSError, ValueError, csv.Error) as exc:
             print(f"{device}: {exc}", file=sys.stderr)

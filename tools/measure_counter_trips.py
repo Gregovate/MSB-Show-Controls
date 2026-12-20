@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from pathlib import Path
 
-DEFAULT_ROOT = Path(r"\\192.168.3.20\config\msb-traffic-backups")
+from show_pc_traffic import season_root
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'ha'/'custom_components'/'msb_counter_backup'))
 from backup import verify_zip
 
@@ -126,11 +126,13 @@ def analyze(root,day):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('day', type=date.fromisoformat)
-    parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
+    parser.add_argument('--root', type=Path)
     parser.add_argument('--import-manual', action='store_true', help='Copy legacy local archives to server first')
     args = parser.parse_args()
-    if args.root == DEFAULT_ROOT and (os.name!='nt' or not args.root.parent.is_dir()):
-        parser.error('HA config share unavailable. No local fallback.')
+    if args.root is None:
+        args.root = season_root(args.day.year)
+        if not args.root.is_dir():
+            parser.error("Seasonal Traffic directory unavailable.")
     if args.import_manual:
         import_manual(Path(os.environ['LOCALAPPDATA'])/'MSB-Recovery',args.root,args.day)
     analyze(args.root,args.day)

@@ -1,58 +1,19 @@
-# Current-season counter SD backups
+# Show PC traffic backups for 2026
 
-Home Assistant keeps a separate ZIP for each park counter under
-`/config/msb-traffic-backups/season-files/CarCounter/` and
-`/config/msb-traffic-backups/season-files/GateCounter/`. The date identifies the show night that just closed. The manual tool names manual captures with the local date and time.
+Use [Seasonal Files / 2026 / Traffic](https://drive.google.com/drive/folders/1N5QJDqoFyrmMejB6VW17yJMGc2WYUmrP).
+The Show PC uses `G:\Sesonal Files\yyyy\Traffic`. The installer also recognizes Seasonal Files directly on G: or under Shared drives. It requires exactly one existing year folder. Only Traffic and its contents are created. Keep the Windows user signed in with Drive running and the PC awake. The task uses that user's interactive session. Check shared-drive access before placing private recovery files here. No change to HA's own backup settings is required.
 
-The backup selects the active production folder reported by the device. It copies the files directly in that folder, including the passage CSV, hourly data, both summary reports, daily and season totals, count checkpoints and closed nights. It also copies the root operating settings and recording calendar and reads the single production card marker identified by the firmware. The controller checks that marker when accepting a replacement SD. The worker never lists TrafficJournal, prior years, test seasons, system folders or web assets. An open storage incident can require separate journal evidence. Keep the original failing card.
+## Cutover from HA
 
-Each file is streamed once per capture, including passage logs longer than 20,000 records. The worker checks device identity, listed sizes, start/end listings and count status, then reads the ZIP back against its SHA-256 manifest on the backup computer. A vehicle or a changed file during the copy can cause a retry. Verified older dates survive a failed run. This is a backup of production data; a controller's internal flash and firmware are separate. A physical restore or season correction is a separate operator action.
+1. Wait for the laptop transfer to finish. Open PowerShell on the Show PC with the Google Drive account active. Confirm the folder above is accessible, the PC uses Central time and Python 3.10+ is installed. Use the Show Controls checkout on main.
+2. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-CounterSDBackup.ps1 -Mode Install`. The task checks both counters. The installer copies the legacy traffic tree from the HA config share, verifies SHA-256 hashes, then renames the two known legacy backup packages to .yaml.disabled. Customized packages stop retirement. The old jobs may still run until HA restarts. Inspect backup.log for errors.
+3. Run `ha core check` in the HA terminal. If successful, restart HA Core during downtime. Confirm both legacy backup automations are gone. Wait for Drive sync to complete with no errors. Confirm the historical-recovery and manual folders in the Drive web interface. If sync fails, retain the HA originals.
+4. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-CounterSDBackup.ps1 -Mode MoveFromHA` only after confirming sync. The cleanup verifies all copies again and removes only matching originals under the legacy traffic tree. New or changed content must be copied and synced before removal. No unrelated HA files are removed. Prior HA backup archives are untouched.
 
-## Install on park Home Assistant
+## Routine operation
 
-From the supplied bundle or this branch on the park laptop, run:
+Task Scheduler runs MSB - Show PC traffic backups. Bucket reports begin at 12:15 AM. Counter ZIPs begin at 12:45 AM for the preceding show date. Further checks run at 2:45, 3:15, 5:15 and 5:45 AM. Existing valid ZIPs are reused. The 6:05 AM check reads ZIPs only. Logon also triggers a check. Check the task result and backup.log with the installer in Check mode. Failure reporting now uses the scheduled task and BACKUP-FAILED.txt instead of HA notifications. If G: is disconnected, check Task Scheduler directly. The job requires the Show PC online. Create each year folder before the season. January 1 collects December 31 in the previous year. The legacy migration specifically targets 2026.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-CounterSDBackup.ps1
-```
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Backup-CounterSD.ps1 -Counter Both` for a separate manual capture. Close the counter file managers first. Run `python .\tools\measure_counter_trips.py 2026-12-19` for offline FIFO estimates. The analysis prefers paired nightly ZIPs and otherwise reads paired manual captures. Missing ordinals remain gaps. Volunteer traffic and reordering can shift pairs.
 
-The installer uses the existing park configuration share at `\\192.168.3.20\config`. It verifies the copied integration and package. In Home Assistant, open Developer tools → YAML → Check configuration. After it passes, restart Home Assistant when convenient. The park configuration includes packages from `/config/packages`. The automation appears as **Traffic - Back up both counter SD cards**. Previously installed bucket-row backups continue independently.
-
-At 12:45 a.m. park time HA reads Car and Gate in turn. At 2:45 a.m. and 5:15 a.m. it retries a missing or invalid ZIP for either counter. A verified ZIP for that night is checked locally. Restarting HA within the window also runs the check. At 6:05 a.m. and on daytime startup HA checks only its own copies. A failure raises a separate persistent notification naming the device and reason. A verified snapshot for that device clears its warning. The automation runs on the park HA host with the laptop shut down. A January 1 run requires the closed season still be available as the active production season; a year mismatch raises a warning. The job keeps dated copies on HA; include the backup directory when moving HA backups off the host.
-
-## Manual capture from the Show PC
-
-From the same folder, select one device, or use Both. The file manager shares its selected directory with other clients; close its browser tab while collecting. Each ZIP is written on HA under `\\192.168.3.20\config\msb-traffic-backups\manual` by default, and its full path is printed.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Backup-CounterSD.ps1 -Counter Gate
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Backup-CounterSD.ps1 -Counter Car
-```
-
-For a Gate season correction, capture and review the current production files first. The Gate incident record governs that correction. The backup scripts issue file reads only.
-
-## Trip analysis from the Show PC
-
-Run from the Show Controls checkout with Python 3.10+ and the HA config share available.
-No Downloads folder or laptop is required for new captures or reports.
-
-```powershell
-python .\tools\measure_counter_trips.py 2026-12-19
-```
-
-For one-time migration on the laptop, append `--import-manual` to copy the latest manual ZIP for each counter on that date from LocalAppData\MSB-Recovery. Verify both destination paths before cleaning up any original. This never deletes the originals. A conflicting or incomplete destination stops the import. Inspect it before retrying.
-
-The tool prefers a complete nightly pair, otherwise a complete manual pair. It checks manifests and writes pairs.csv and summary.csv under the HA backup root in analysis\YEAR\Trips-YYYY-MM-DD. Rerunning replaces those reports. Pairing by daily ordinal assumes approximate FIFO. Missing sequence numbers remain gaps. Staff, reordered vehicles and unmatched events can bias estimates. Offset columns test sensitivity only.
-
-To use a dedicated Show PC data directory instead, supply the absolute backup root to Python with `--root` and its manual subdirectory to Backup-CounterSD.ps1 with `-Destination`. The HA nightly job remains on HA.
-
-## Move the complete legacy laptop recovery folder
-
-Close any active recovery tools. From the Windows laptop checkout run
-`python .\tools\move_msb_recovery.py --move`. Omit `--move` for copy only.
-This preserves the relative paths under `msb-traffic-backups/historical-recovery`
-on HA. Standard timestamped Car and Gate manual ZIPs also go under `manual`
-for analysis. Existing files must match. SHA-256 verification covers the
-entire source set before cleanup, with an additional check per deletion.
-A locked file or share failure can interrupt cleanup. Resolve that issue
-and rerun for remaining files. No changes are made to Downloads or Git bundles.
+Each archive includes current production season files, settings, calendar and the production card marker. It excludes firmware and the full journal. Preserve original failing media. Google Drive sync can propagate deletions. Keep an independent recovery copy where required.

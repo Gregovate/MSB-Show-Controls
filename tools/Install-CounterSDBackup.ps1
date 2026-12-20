@@ -1,31 +1,60 @@
-# Install only this integration and its package on the existing HA config share.
+# Run from Windows PowerShell as the signed-in Drive user on the Show PC, in Central time.
 [CmdletBinding()]
-param([string]$Config = '\\192.168.3.20\config')
+param([Parameter(Mandatory)][ValidateSet('Install','MoveFromHA','Check')][string]$Mode)
 $ErrorActionPreference = 'Stop'
-$source = Join-Path (Split-Path -Parent $PSScriptRoot) 'ha'
-if (!(Test-Path -LiteralPath (Join-Path $Config 'configuration.yaml') -PathType Leaf)) {
-    throw "Home Assistant configuration share unavailable: $Config"
+$settingsDir = Join-Path $env:LOCALAPPDATA 'MSB-Show-Controls'
+$marker = Join-Path $settingsDir 'traffic-host.txt'
+$name = 'MSB - Show PC traffic backups'
+$worker = Join-Path $PSScriptRoot 'show_pc_traffic.py'
+$python = Join-Path $env:USERPROFILE '.platformio\python3\python.exe'
+if (!(Test-Path -LiteralPath $python)) { $python = (Get-Command python -ErrorAction Stop).Source }
+if ((Get-TimeZone).Id -ne 'Central Standard Time') { throw 'Show PC must use US Central time.' }
+
+function Invoke-TrafficWorker([string]$Command) {
+    & $python $worker $Command
+    if ($LASTEXITCODE -ne 0) { throw "Traffic worker failed: $Command" }
 }
-$files = @('custom_components\msb_counter_backup\backup.py',
-    'custom_components\msb_counter_backup\__init__.py',
-    'custom_components\msb_counter_backup\manifest.json',
-    'custom_components\msb_counter_backup\services.yaml',
-    'packages\counter_sd_backup.yaml')
-foreach ($file in $files) {
-    $from = Join-Path $source $file
-    $target = Join-Path $Config $file
-    $dir = [IO.Path]::GetDirectoryName($target)
-    [IO.Directory]::CreateDirectory($dir) | Out-Null
-    $tmp = Join-Path $dir ([guid]::NewGuid().ToString() + '.tmp')
-    try {
-        Copy-Item -LiteralPath $from -Destination $tmp
-        if ((Get-FileHash -LiteralPath $from).Hash -ne (Get-FileHash -LiteralPath $tmp).Hash) {
-            throw "HA copy failed verification: $file"
-        }
-        if (Test-Path -LiteralPath $target) {
-            if ((Get-FileHash -LiteralPath $tmp).Hash -eq (Get-FileHash -LiteralPath $target).Hash) { continue }
-            [IO.File]::Replace($tmp, $target, "$target.$(Get-Date -Format yyyyMMdd-HHmmss-fff).bak")
-        } else { [IO.File]::Move($tmp, $target) }
-    } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp } }
+
+if ($Mode -eq 'Install') {
+    New-Item -ItemType Directory -Force -Path $settingsDir | Out-Null
+    if (!(Test-Path -LiteralPath $marker)) {
+        Set-Content -LiteralPath $marker -Value $env:COMPUTERNAME -Encoding ASCII
+    }
+    $root = Invoke-TrafficWorker check
+    Write-Host "Traffic storage: $root"
+    # Drive for desktop mounts G: in the signed-in user's session.
+    $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+    $action = New-ScheduledTaskAction -Execute $python -Argument ('"' + $worker + '" nightly')
+    $triggers = foreach ($at in '00:15','00:45','02:45','03:15','05:15','05:45','06:05') {
+        New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.Add([timespan]::Parse($at)))
+    }
+    $triggers += New-ScheduledTaskTrigger -AtLogOn -User $user
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 25)
+    Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Principal $principal -Settings $settings -Force | Out-Null
+    # Probe the actual scheduler context before changing any HA files.
+    $before = (Get-ScheduledTaskInfo -TaskName $name).LastRunTime
+    $probe = Join-Path $settingsDir 'traffic-host.probe'
+    Set-Content -LiteralPath $probe -Value 'check' -Encoding ASCII
+    Start-ScheduledTask -TaskName $name
+    $until = (Get-Date).AddMinutes(10)
+    do {
+        Start-Sleep -Seconds 2
+        $info = Get-ScheduledTaskInfo -TaskName $name
+        $state = (Get-ScheduledTask -TaskName $name).State
+        if ((Get-Date) -gt $until) { throw 'Task check timed out. HA unchanged.' }
+    } until ($info.LastRunTime -gt $before -and $state -eq 'Ready')
+    # A successful probe checks both devices without requiring a previous archive.
+    if (($info.LastTaskResult -ne 0) -or (Test-Path -LiteralPath $probe)) { throw "Task check failed. See $root\backup.log. HA unchanged." }
+    Invoke-TrafficWorker copy-ha
+    Invoke-TrafficWorker retire-ha
+    Write-Host 'Copied and verified. Check HA configuration and restart HA Core before MoveFromHA.'
+} elseif ($Mode -eq 'MoveFromHA') {
+    if ((Get-ScheduledTask -TaskName $name).State -ne 'Ready') { throw 'Check scheduled task first.' }
+    if ((Read-Host 'Confirm HA restarted and Google Drive sync verified. Type SYNCED') -cne 'SYNCED') { throw 'HA files retained.' }
+    Invoke-TrafficWorker move-ha
+} else {
+    $root = Invoke-TrafficWorker check
+    Get-ScheduledTaskInfo -TaskName $name
+    Get-Content -LiteralPath "$root\backup.log" -Tail 16
 }
-Write-Host 'Files installed. In Home Assistant, check configuration under Developer tools > YAML, then restart Home Assistant to load the nightly backup.'
