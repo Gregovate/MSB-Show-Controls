@@ -84,6 +84,24 @@ def retire(apply):
         print('Disabled on disk:', path)
 
 
+def report_archives(root, label):
+    print('Drive location:', root, flush=True)
+    for device in DEVICES:
+        folder = device + 'Counter'
+        path = root/'season-files'/folder/f'{folder}-{label}.zip'
+        if path.is_file():
+            verify_zip(path, device, label)
+            print('Nightly ZIP verified:', path.name, flush=True)
+        else:
+            print('Nightly ZIP missing:', path.name, flush=True)
+        manual = sorted((root/'manual'/folder).glob(f'{folder}-{label}-*.zip'))
+        if manual:
+            verify_zip(manual[-1], device, manual[-1].stem[len(folder)+1:])
+            print('Manual ZIP verified:', manual[-1].name, flush=True)
+        else:
+            print('No manual ZIP for', device, label, flush=True)
+
+
 def migrate(move):
     # Only the dedicated legacy traffic directory is eligible for removal.
     source = CONFIG / 'msb-traffic-backups'
@@ -138,3 +156,5 @@ if __name__ == '__main__':
         if args.command == 'move-ha':
             retire(False)
         migrate(args.command == 'move-ha')
+        if args.command == 'copy-ha':
+            report_archives(ROOT, (now.date()-timedelta(days=1)).isoformat())

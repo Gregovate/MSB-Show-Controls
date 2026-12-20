@@ -23,3 +23,12 @@ Each archive includes current production season files, settings, calendar and th
 The Show PC migration requests Windows idle sleep protection during the transfer. Keep power connected and the lid open. Progress is per phase, with periodic updates during slow operations. A stalled count does not confirm failure. The archive can contain many years of records. Preserve the original folder tree and dates in filenames. The 2026 folder identifies this migration batch.
 
 To watch a previously started migration, run `python tools/traffic_progress.py` in another terminal on the same PC. It holds an idle sleep request while the original transfer process runs. Changes in read/write totals show process activity only. Verify success in the original terminal. Do not start a second copy concurrently.
+
+### Starting from an existing Show PC SSH session
+
+Use the account signed into the Drive desktop session. From the updated Show Controls checkout run
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-ShowPCTraffic.ps1`.
+This registers a separate on-demand setup task, starts it in the interactive session and tails its local log.
+The copy continues after SSH disconnects. Reconnect and append `-Status` to the same command to monitor it.
+The setup job checks the prior show date for both manual and automatic archives. A missing ZIP is reported separately from transfer success.
+Confirm the Google Drive web copies before the separate cleanup step. The setup task never removes the HA originals.
