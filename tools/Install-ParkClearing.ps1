@@ -52,13 +52,6 @@ content: |
   {%- set base = as_local(close) if pre else t -%}
   {%- set left = (stop - base).total_seconds() / 60 -%}
   ### Park clearing | 9:30 PM target
-  Admissions **{{ as_local(close).strftime('%I:%M %p').lstrip('0') if valid else 'Check schedule' }}** | HA **{{ {'on':'open','off':'closed'}.get(gate,'unknown') }}**
-
-  | Live counts | Cars | 5 min avg | Last change |
-  |:--|--:|--:|--:|
-  | In | {{ e.state if ea != 99999 else '--' }} | {{ ((ir | round(2)) ~ '/min') if 0 <= ea <= 120 and ir >= 0 else '--' }} | {{ as_local(e.last_changed).strftime('%I:%M:%S %p').lstrip('0') if ea != 99999 else '--' }} |
-  | Out | {{ x.state if age != 99999 else '--' }} | {{ ((r | round(2)) ~ '/min') if 0 <= age <= 120 and r > 0 else '--' }} | {{ as_local(x.last_changed).strftime('%I:%M:%S %p').lstrip('0') if age != 99999 else '--' }} |
-
   {% if not (pre or closed) %}
   **Check admission schedule and actual gate status.** Projection paused.
   {% elif n is none or n < 0 %}
@@ -66,26 +59,44 @@ content: |
   {% elif n == 0 %}
   **Count is zero.** Confirm the last guest has exited with the captain.
   {% else %}
-  **{{ n }} cars** {{ 'assumed at cutoff' if pre else 'remaining now' }}
+  {% if age > 120 or age < 0 or r <= 0 %}
+  **Estimated empty unavailable.** Check exits now. ETA withheld.
+  {% else %}
+  {# Stop projecting arrivals at cutoff. Keep the fixed-count scenario for comparison. #}
+  {%- set projected = n + (ir - r) * (base - t).total_seconds() / 60 -%}
+  {%- set trend = pre and 0 <= ea <= 120 and ir >= 0 and projected > 0 -%}
+  {%- set count = projected if trend else n -%}
+  {%- set duration = count / r -%}
+  {%- set margin = left - ([count,n] | max) / r -%}
+  {%- set eta = base + timedelta(minutes=duration) -%}
+  {%- set up = timedelta(seconds=59, microseconds=999999) %}
+  ## Estimated empty {{ (eta + up).strftime('%I:%M %p').lstrip('0') }}
 
+  {% if trend %}
+  **{{ count | round(0) | int }} cars** projected at cutoff. If still {{ n }} cars, **{{ (base + timedelta(minutes=n/r) + up).strftime('%I:%M %p').lstrip('0') }}**.
+  {% elif pre %}
+  Trend unavailable. Assuming **{{ n }} cars** at cutoff.
+  {% else %}
+  **{{ n }} cars** remaining now. Assumes no further entries.
+  {% endif %}
+
+  Drain **{{ duration | round(0,'ceil') | int }} min** | {{ 'Prepare show extension' if margin < 10 else 'Monitor final vehicles' }} | {{ margin | round(0,'floor') | int }} min margin{{ ' (later estimate)' if trend else '' }}
+  {% endif %}
   {% if left > 0 %}
-  Need **{{ (n / left) | round(2,'ceil') }}/min** to finish by 9:30.
+  Need **{{ (n / left) | round(2,'ceil') }}/min** for {{ n }} cars by 9:30.
   {% else %}
   **No time left by 9:30. Check show extension now.**
   {% endif %}
-  {% if age > 120 or age < 0 or r <= 0 %}
-  **Check exits now.** No recent count change or usable rate. ETA withheld.
-  {% else %}
-  {%- set duration = n / r -%}
-  {%- set margin = left - duration -%}
-  {%- set eta = base + timedelta(minutes=duration) %}
-  Drain **{{ duration | round(0,'ceil') | int }} min** | Finish **{{ (eta + timedelta(seconds=59, microseconds=999999)).strftime('%I:%M %p').lstrip('0') }}**
-
-  **{{ 'Prepare show extension' if margin < 10 else 'Monitor final vehicles' }}** | {{ margin | round(0,'floor') | int }} min margin
-  {% endif %}
   {% endif %}
 
-  Assumes steady exits. Verify the final guest exit.
+  Admissions **{{ as_local(close).strftime('%I:%M %p').lstrip('0') if valid else 'Check schedule' }}** | HA **{{ {'on':'open','off':'closed'}.get(gate,'unknown') }}**
+
+  | Live counts | Cars | 5 min avg | Last change |
+  |:--|--:|--:|--:|
+  | In | {{ e.state if ea != 99999 else '--' }} | {{ ((ir | round(2)) ~ '/min') if 0 <= ea <= 120 and ir >= 0 else '--' }} | {{ as_local(e.last_changed).strftime('%I:%M:%S %p').lstrip('0') if ea != 99999 else '--' }} |
+  | Out | {{ x.state if age != 99999 else '--' }} | {{ ((r | round(2)) ~ '/min') if 0 <= age <= 120 and r > 0 else '--' }} | {{ as_local(x.last_changed).strftime('%I:%M:%S %p').lstrip('0') if age != 99999 else '--' }} |
+
+  Steady exits assumed. Times round up. Verify the final guest exit.
 """)
 
 def patch(config):
@@ -148,3 +159,4 @@ if __name__ == '__main__':
 $installer | & $python - $PSScriptRoot
 if ($LASTEXITCODE -ne 0) { throw 'Park clearing update failed. Review the output above.' }
 Write-Host 'Refresh Overview > Car Count Audit. No restart or schedule change.'
+
