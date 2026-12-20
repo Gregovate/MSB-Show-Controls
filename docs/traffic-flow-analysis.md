@@ -48,7 +48,11 @@ The operator reported that the park appeared clear around **9:18 PM Central**, m
 
 The last count changes were 13 minutes 33 seconds apart. They do not establish an individual trip time. The last displayed exit change was 16 seconds before the earlier forecast. Neither the identity of the final guest nor the cause of the remaining balance is confirmed. Preserve the raw counts. When the route appears clear but a small balance remains, ask the captain to verify clearance before shutdown. Evaluate forecasts at their original issue times so later recalculations do not overwrite them.
 
-### Late volunteer traffic and quiet exits
+### Non-guest traffic and quiet exits
+
+One food truck arrived around 4:30 PM, before the entry count started, and left during the show. Its arrival was excluded from the 1,114 entries. If the Gate Counter registered its departure, the truck reduced the entry-minus-exit balance by one. This would move the balance toward negative territory and cannot by itself explain the observed +1. The operations volunteer truck below was a separate vehicle.
+
+Expect occasional unmatched movements by vendors and volunteers. Keep the original totals and annotate known events. A small residual of either sign alone cannot establish guest presence, guest clearance or counter accuracy. Do not apply a fixed correction or require an exact zero. Use the forecast for planning and have the Park Captain confirm the last guest has cleared.
 
 At 9:24 PM both counters reported online with heartbeats. At 9:25:01 PM the audit still showed 1,114 entries and 1,113 exits, with the last exit count change at 9:17:44 PM. The operator identified the truck at the exit around 9:25 PM as the operations volunteer closing the park. Other volunteers could depart later, including people who arrived before show counting began. Do not treat this truck as the final guest or infer the cause of the +1 balance. The image alone does not confirm the truck's eventual count.
 
