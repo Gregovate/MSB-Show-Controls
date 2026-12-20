@@ -111,12 +111,16 @@ Someone crossing while a vehicle passes can interfere with the count. The timing
 
 **Never drive against the direction of guest traffic while the show is running or guests remain in the park.** Drive through the park with traffic or take the shortcut through the woods and merge with traffic by the Snow Storm display. This still applies after admissions close while guests are finishing the route.
 
+### During a slowdown
+
+Check the exit camera and radio the Igloo. Ask whether traffic is backing up, a guest needs assistance or there is another reason cars are stopping. If the route is clear, keep conversations brief so vehicles can move on. A change in exit rate alone cannot identify a cause.
+
 ### At closing
 
 1. Keep the existing radio check. Radio the make, model and color of the last guest vehicle entering the park to the Igloo. Update the description if another guest enters afterward.
 2. Use the estimated last guest exit to plan staffing. Compare the vehicle seen leaving with the radio description. A vehicle can stop or fall behind the last one admitted.
 3. If the count, radio report or observations disagree, alert the Park Captain. Keep Igloo volunteers in place while the captain checks for stragglers. If guest clearance remains uncertain, arrange a drive-through with the flow of traffic.
-4. The Park Captain confirms clearance and releases the Igloo volunteers. A forecast time or zero count alone cannot confirm clearance.
+4. Before releasing the Igloo volunteers, the Park Captain obtains radio confirmation that the identified last guest vehicle has exited and resolves any outstanding concerns. If the vehicle cannot be confirmed, hold the volunteers and verify the route by drive-through. A forecast time or zero count alone cannot confirm clearance.
 
 ### Feedback and purpose
 
@@ -129,6 +133,25 @@ The system helps Park Captains see how the park is clearing and reduces guesswor
 1. Prioritize the Car Count Audit decision about extending the LOR player independently of admissions.
 2. Give the Park Captain and kiosk the estimated last guest exit. Develop a drive-through advisory for unexplained discrepancies. Validate against December 18 stragglers and December 19 apparent clearance before setting numerical thresholds. Keep volunteer release manual.
 3. For the later procedure rollout, verify the feedback address, add the final procedure to the Seasonal Files procedures folders and email the Park Captains. The draft above has not been distributed.
+
+## Exit slowdown trial — December 20
+
+[Sensor package](../ha/packages/exit_slowdown.yaml) · [Conditional Park Captain card](../ha/dashboard/exit-slowdown-card.yaml) · [Tests and replay](../tools/test_exit_slowdown.py)
+
+While admissions are open, sample the cumulative Gate count each minute, including minutes with zero exits. Use canonical occupancy to reject unhealthy data. Keep 14 prior samples. At 80 or more cars, compare the latest three minutes and the previous overlapping three minutes with a common ten-minute period immediately before both windows. Require at least 30 exits in that reference period. A drop of 40% or more in both checks starts one Slowdown episode. With a steady five cars/minute, a full stop triggers on the third zero minute. Hold the original reference until both checks reach 80% of that rate. Low occupancy or closed admissions ends the warning. Counter resets, missing samples and invalid counts interrupt the comparison and require new history. These thresholds are trial settings. No inference about volunteer behavior or Lane 2 follows from a slow exit rate alone.
+
+| Date | Start–end, PM Central | Balance at start | Reference → recent cars/min |
+| --- | --- | ---: | ---: |
+| Dec 18 | 5:41–5:44 | 119 | 5.0 → 1.00 |
+| Dec 18 | 6:01–6:03 | 130 | 4.9 → 2.67 |
+| Dec 18 | 6:45–6:59 | 130 | 5.1 → 3.00 |
+| Dec 18 | 7:35–7:37 | 162 | 4.2 → 2.33 |
+| Dec 19 | 5:27–5:29 | 116 | 3.0 → 1.33 |
+| Dec 19 | 5:54–5:57 | 124 | 4.8 → 1.33 |
+
+These are simulated alerts based on recorded crossings and normal 5–9 PM admissions. Check the exit camera and radio reports at these times before tuning, especially the early 5:27 PM period when exit flow was still developing. Run `python tools/test_exit_slowdown.py` for synthetic checks or append `2026-12-19 $car $gate` with the archive paths above, substituting December 18 as needed.
+
+Pending live validation, stage exit_slowdown.yaml alongside traffic_analytics.yaml, check HA configuration and reload templates outside show hours. Verify sensor.msb_exit_flow_watch and its rate attributes after warm-up. The card is a standalone manual card for the Park Captain dashboard. It remains visible during Slowdown only. No sound, push messages or repeated reminders. Neither the warning clearing nor normal flow replaces the closing radio check.
 
 ## Separate maintenance
 
