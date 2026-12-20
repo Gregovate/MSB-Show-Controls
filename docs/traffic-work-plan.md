@@ -28,8 +28,27 @@ The count fell by 30 in 8 minutes 26 seconds from the first snapshot to the seco
 
 1. **Travel and clearance.** Compare the baseline with rolling flow estimates and approximate FIFO trip durations. Test sensitivity to unmatched vehicles and thinning exit traffic. Score early predictions on additional nights before replacing the current model.
 2. **Operator displays.** Check the deployed versions on Car Count Audit, Park Captain and ShowData. Show estimated last guest exit in local 12-hour time. Keep counts visible after closure. Label a historical estimate and its age when flow stops. Keep last entry and exit times on Audit. Omit required rates and margin messages. Test unavailable counters and late crossings.
-3. **Lane 2.** Verify the physical switch and HA history agree. Annotate December 18 as physically open despite the stale manual state. Verify the actual smoothing helper before evaluating advisory thresholds.
+3. **Lane 2.** Apply the operating record below. Verify the actual smoothing helper before evaluating advisory thresholds.
 4. **Sign 2 to entrance.** Identify observable start and end events and collect timed samples. Keep this queue estimate separate from in-park travel and clearance.
+
+## Operating record and decisions — December 20, 2026
+
+All times are park local (America/Chicago). Preserve the original telemetry alongside the following analysis annotations.
+
+| Show date | Lane configuration for replay | Evidence and action |
+| --- | --- | --- |
+| December 18, 2026 | Two lanes for the entire show | Greg confirmed the physical configuration. Override the stale manual state for all analysis intervals that night. |
+| December 19, 2026 | Two lanes, then one | Greg confirmed the new physical switch reports closure accurately. Field report places closure shortly after 8:30 PM. Retrieve the sustained ON → OFF transition from HA Recorder for `switch.lane_2_switch` before assigning an exact time. Exclude installation tests and unavailable states. Leave the uncertain interval unclassified until verified. |
+
+### Measuring the effect of Lane 2
+
+Compare entry and exit rates separately, in cars per minute. Net drain is exits minus entries. With steady exits, a drop in entries increases drain automatically. Test separately whether exit throughput changes. Compare similar occupancy and arrival demand, track time since the lane change and allow for travel between counters. A lane closure can coincide with falling demand. A single transition cannot establish causation.
+
+### Park Captain display and signs
+
+- Use **Lights Out Target** for the scheduled LOR end (normally 9:30 PM). LOR finishes the current song and then runs a one-minute shutdown sequence. Actual lights out varies with the playlist. Record it separately when observed. Compare predicted last guest exit with the scheduled target without assuming extra song time. Keep admission cutoff separate.
+- Once validated, consider **In-Park Drive Time** for public signs. Predict the entrance-counter to exit-counter duration for a vehicle entering now. Score predictions against later matched trips before publishing. Suppress stale or unreliable estimates.
+- Bridge-to-entrance queue time remains unknown. Collect timed observations and test its dependence on lane configuration, intake and in-park conditions separately. Exclude it from the in-park estimate.
 
 ## Separate maintenance
 
