@@ -45,7 +45,7 @@ content: |
   {%- set r = states('sensor.msb_exit_rate_cars_s') | float(0) * 60 -%}
   {%- set x = states.sensor.msb_gate_counter_exit_cars -%}
   {%- set age = (t - x.last_changed).total_seconds() if x is defined and x is not none and is_number(x.state) else 99999 -%}
-  {%- set base = close if pre else t -%}
+  {%- set base = as_local(close) if pre else t -%}
   {%- set left = (stop - base).total_seconds() / 60 -%}
   ### Park clearing | 9:30 PM target
   Admissions **{{ as_local(close).strftime('%I:%M %p').lstrip('0') if valid else 'Check schedule' }}** | HA **{{ {'on':'open','off':'closed'}.get(gate,'unknown') }}**
