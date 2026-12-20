@@ -153,6 +153,25 @@ These are simulated alerts based on recorded crossings and normal 5–9 PM admis
 
 Pending live validation, stage exit_slowdown.yaml alongside traffic_analytics.yaml, check HA configuration and reload templates outside show hours. Verify sensor.msb_exit_flow_watch and its rate attributes after warm-up. The card is a standalone manual card for the Park Captain dashboard. It remains visible during Slowdown only. No sound, push messages or repeated reminders. Neither the warning clearing nor normal flow replaces the closing radio check.
 
+### Camera review pending — counter timing, December 18–19
+
+Use park local time. Compare the exit, Igloo and upstream views before, during and after each gap. Verify the camera clock against observed crossings. The times below come from adjacent ExitLog timestamps, not video. For each trial warning, select the longest gap intersecting its two overlapping three-minute windows (four minutes combined). The final column measures how long after the next recorded exit the trial warning would start. It does not measure queue recovery.
+
+| Date | Trial warning | Gap between recorded exits | Seconds | Delay after next exit |
+| --- | --- | --- | ---: | ---: |
+| Dec 18 | 17:41 | 17:38:50–17:40:47 | 117 | 13 s |
+| Dec 18 | 18:01 | 17:57:57–17:59:14 | 77 | 106 s |
+| Dec 18 | 18:45 | 18:43:17–18:44:30 | 73 | 30 s |
+| Dec 18 | 19:35 | 19:31:49–19:32:58 | 69 | 122 s |
+| Dec 19 | 17:27 | 17:22:37–17:26:02 | 205 | 58 s |
+| Dec 19 | 17:54 | 17:50:46–17:53:35 | 169 | 25 s |
+
+During the December 18 warning from 18:45 to 18:59 the logs show 66 entries and 56 exits, including a second gap from 18:48:55 to 18:50:11. A persistent warning does not mean continuous stoppage. Check for vehicles waiting upstream, a stationary vehicle across the beams, free road with no arrivals or visible crossings absent from the log. Do not infer conversations from a gap.
+
+For closing review check December 18 at 21:06:14–21:11:09 and 21:12:00–21:17:59. On December 19 compare the 21:04:09 entrance with the last recorded exits at 21:17:00 and 21:17:44. Identity and radio confirmation remain outstanding.
+
+Next trial only after visual checks: evaluate a separate prolonged-silence condition with healthy counters, established exit flow and high occupancy. Compare its timing with the existing rate warning and suppress duplicate notifications. No threshold change yet.
+
 ## Separate maintenance
 
 Confirm both overnight HA ZIPs for December 19 after the December 20 verification run. Manual copies passed. Track automation UI migration separately. Reopen firmware work only for a reproducible counter issue.
