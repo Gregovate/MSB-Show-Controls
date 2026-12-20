@@ -35,6 +35,19 @@ The second scenario integrates a constant net rate over 11 minutes 40 seconds. T
 
 For historical intervals with reliable counters, compute the actual change from entry increments minus exit increments. Split at resets and flag missing data or corrections. Avoid integrating overlapping smoothed rates to reconstruct counts when the cumulative counts are available.
 
+## December 19, 2026 field observation
+
+The operator reported that the park appeared clear around **9:18 PM Central**, matching the earlier 9:18 PM forecast to the minute. That left about 12 minutes before the 9:30 PM shutdown target. This is one provisional observation.
+
+| Audit evidence | Local time or count |
+| --- | --- |
+| Last entrance count change | 9:04:11 PM |
+| Last exit count change visible in the snapshot | 9:17:44 PM |
+| Live totals at 9:19:04 PM | 1,114 in, 1,113 out, balance +1 |
+| Revised ETA on that snapshot | 9:20 PM |
+
+The last count changes were 13 minutes 33 seconds apart. They do not establish an individual trip time. The last displayed exit change was 16 seconds before the earlier forecast. Neither the identity of the final guest nor the cause of the remaining balance is confirmed. Preserve the raw counts. When the route appears clear but a small balance remains, ask the captain to verify clearance before shutdown. Evaluate forecasts at their original issue times so later recalculations do not overwrite them.
+
 ## Validation still needed
 
 Record the actual last admission, count at cutoff, five-minute exit totals through clearance, final guest exit and actual show shutdown. Compare forecast errors using only data available at each prediction time. Check the last entrant's travel time and any slowdown as the park empties. Separate guest vehicles from volunteer departures. For December 18, 2026, annotate Lane 2 as physically open all evening despite the old manual HA status. Retain the original telemetry.
