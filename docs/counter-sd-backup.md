@@ -45,3 +45,14 @@ For one-time migration on the laptop, append `--import-manual` to copy the lates
 The tool prefers a complete nightly pair, otherwise a complete manual pair. It checks manifests and writes pairs.csv and summary.csv under the HA backup root in analysis\YEAR\Trips-YYYY-MM-DD. Rerunning replaces those reports. Pairing by daily ordinal assumes approximate FIFO. Missing sequence numbers remain gaps. Staff, reordered vehicles and unmatched events can bias estimates. Offset columns test sensitivity only.
 
 To use a dedicated Show PC data directory instead, supply the absolute backup root to Python with `--root` and its manual subdirectory to Backup-CounterSD.ps1 with `-Destination`. The HA nightly job remains on HA.
+
+## Move the complete legacy laptop recovery folder
+
+Close any active recovery tools. From the Windows laptop checkout run
+`python .\tools\move_msb_recovery.py --move`. Omit `--move` for copy only.
+This preserves the relative paths under `msb-traffic-backups/historical-recovery`
+on HA. Standard timestamped Car and Gate manual ZIPs also go under `manual`
+for analysis. Existing files must match. SHA-256 verification covers the
+entire source set before cleanup, with an additional check per deletion.
+A locked file or share failure can interrupt cleanup. Resolve that issue
+and rerun for remaining files. No changes are made to Downloads or Git bundles.
