@@ -1,7 +1,7 @@
 # Manual current-season backup on the park LAN. Defaults to both counters.
 [CmdletBinding()]
 param([ValidateSet('Gate','Car','Both')][string]$Counter = 'Both',
-      [string]$Destination = (Join-Path $env:LOCALAPPDATA 'MSB-Recovery'))
+      [string]$Destination = '\\192.168.3.20\config\msb-traffic-backups\manual')
 
 $ErrorActionPreference = 'Stop'
 $collector = Join-Path (Split-Path -Parent $PSScriptRoot) 'ha\custom_components\msb_counter_backup\backup.py'
