@@ -187,6 +187,21 @@ For each earlier gap, compare the ending record's TimeToPass_ms with timeBetween
 
 December 19 D5 samples from 18:30–18:32 show both sides of food collection in use. The three full minutes have 5, 3 and 6 entries and 5, 4 and 4 exits. These counts measure different groups. Use lane status for intake and allow reordering when matching vehicles. Do not infer a travel time from these totals.
 
+### December 20 follow-up on the 33 camera exports
+
+- [x] Sample both additional December 19 D16 clips. Seven exports sampled in total. The other 26 exceeded the 256 MiB download limit. Four D3 previews checked were still processing.
+- [ ] Next review D3 and D11 for the closing crossings and compare with the last vehicle description radioed from entry. Check the six warning windows above before tuning alerts.
+
+D16 shows an approaching vehicle during 17:51:50–17:51:59 within the 169 s exit gap. This upstream view ends about 23 s before the estimated start of the passage logged at 17:53:35. The closing clip covers 21:18:28–21:20:33, starting 44 s after the final logged exit. Four-second samples show pedestrians and no moving vehicles on this stretch. Neither clip establishes a beam crossing or confirms clearance.
+
+For retrospective review, assuming completion-to-completion intervals, subtract TimeToPass_ms from timeBetweenCars_ms to estimate the interval before the ending passage. The six estimates in table order are 113.676, 10.959, 9.774, 65.381, 200.903 and 96.156 seconds. These intervals cannot establish empty pavement. The 17:53:35 record includes both a long preceding interval and a 73.153 s passage with only 0.705 s A-to-B delay. Compare with December 18 at 18:50:11 where A-to-B alone took 67.382 s. Keep the live alert neutral and check the camera before attributing a cause.
+
+**Closing decisions** (local time, signed balance from replay)
+
+- December 19 at 21:00 the forecast was 21:16:31, 73 s early against the last logged exit. At 21:06:43 the forecast was 21:17:09, 35 s early. The 21:17:44 crossing left 12 min 16 s before the assumed 21:30 Lights Out Target. Neither forecast indicated a player extension. Final balance was +1. Pairing the 21:04:09 entry with the last two crossings gives candidate durations of 12 min 51 s and 13 min 35 s. Neither is a verified match.
+- December 18 the 21:05 replay showed zero. Seven more exits followed at 21:06:03, 21:06:09, 21:06:14, 21:11:09, 21:11:56, 21:12:00 and 21:17:59. The final crossing came 12 min 59 s after that zero and the balance ended at −7. Vehicle roles remain unresolved.
+- Compare forecasts with recorded crossings separately from confirmed last guest exits. Keep the radio check before releasing Igloo volunteers. If the description or counts cannot be reconciled, request a drive-through. Never use zero alone as a release signal.
+
 ## Separate maintenance
 
 Confirm both overnight HA ZIPs for December 19 after the December 20 verification run. Manual copies passed. Track automation UI migration separately. Reopen firmware work only for a reproducible counter issue.
