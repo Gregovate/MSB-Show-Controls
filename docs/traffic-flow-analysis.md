@@ -1,8 +1,48 @@
 # Traffic analysis and park clearing
 
-## Recovery status, December 19, 2026
+## 2025 design recovered from the original traffic project
 
-The December 2025 traffic review discussed travel-time bands of 15, 20, 25 and 30 minutes and pressure based on occupancy and the difference between arrival and departure rates. The original integral equations, windows and calibration from MSB Traffic Flow Analysis 2025 remain unverified. Preserve the original source and a worked example when recovered. Do not infer those settings from this year's dashboard.
+### What the two counters measure
+
+Greg designed the reset times to exclude predictable non-guest movements before doing any traffic math. The times below describe December 2025. Use the current HA settings and the offsets acknowledged by each device for any new replay. Never apply the old times as firmware constants.
+
+| 2025 local time | Operating decision | Reason |
+| --- | --- | --- |
+| 4:59 PM | Reset Car daily entries | Exclude setup traffic and capture the first admitted guests. |
+| 5:00 PM | Open admissions | Public start of the normal LOR show. |
+| 5:08 PM | Reset Gate daily exits | Let operations volunteers leave before guest exits are expected. Retain entries already recorded. |
+| 9:00 PM | Close admissions under the normal schedule | Switch to LOR ShowClosed with the sign closed. |
+| 9:10 PM | End the normal Car recording allowance | The entrance counter is several hundred feet beyond admission. Cars already in line can still reach it. |
+| 9:30 PM | Normal end of ShowClosed | Extending this sequence can keep the show running for guests already inside. In 2025 Greg described exit monitoring as open-ended. |
+
+Between resets, the previous Gate total can still be present. For replay, count fresh entries from the Car reset, exclude pre-reset exits and label the exit baseline pending until the Gate reset is verified. Never subtract yesterday's Gate total or erase the first eight minutes of entries. Distinguish a late counter crossing from a late admission. For example, the 9:04:11 PM entry count change on December 19, 2026 is compatible with an on-time gate closure.
+
+### Recovered measurements
+
+1. **Occupancy.** The 2025 analysis used cumulative entries minus cumulative exits on aligned baselines. A rising balance means the park is filling. A plateau can occur at either high or low throughput.
+2. **Trip duration.** Pair daily entrance ordinal k with daily exit ordinal k for the same show. Subtract the entrance timestamp from the exit timestamp. This estimates travel time under approximate first-in, first-out order. A missed event or unmatched volunteer can shift all subsequent pairs. Lane merges can reorder vehicles. Report unmatched records and implausible durations. The 13-minute reference at 5 mph was an operating assumption. Early December 6 pairs were reported around 10 to 13 minutes.
+3. **Headway.** Measure seconds between successive cars at each counter. The December 6 discussion reported entry gaps near 10 seconds before occupancy passed 150. Check for sustained short gaps and whether exits keep pace. Do not infer the highway queue length from a beam alone.
+4. **Net flow.** Entry rate minus exit rate in cars/minute measures change in occupancy. The recorded HA entity `sensor.msb_flow_smoothed` was named MSB Flow Smoothed 5 min Average. A 2025 state dump shows -0.52 cars/min, age coverage 0.83 and a valid source. The exact helper configuration and averaging method still need verification.
+5. **Opening period.** A delayed first exit is expected. The cold-start discussion proposed waiting for a meaningful exit sample before using the rate for congestion warnings. A couple of early exits cannot support a reliable full-route forecast.
+
+### Integral and replay
+
+The cumulative balance and ordinal matching are documented in the original conversations. The following equation restates that balance mathematically. The original integral code, numerical method and any additional calibration remain unverified.
+
+`N(b) = N(a) + integral from a to b of [entry_rate(t) - exit_rate(t)] dt`
+
+Use minutes with cars/minute. For event logs within one valid interval, the exact change is the number of entries minus exits. For example, from about 8:17 to 8:48 PM on December 19, 2026, entries rose from 990 to 1,100 and exits from 828 to 980. The resulting balance is 162 + 110 - 152 = 120. That verifies the arithmetic only. The forecast must estimate *future* rates separately.
+
+### Source index
+
+Original conversations in MSB Traffic Flow Analysis 2025, accessible to project members.
+
+- [Traffic reset analysis](https://chatgpt.com/c/69385b51-3ba0-8331-b465-9aac853b139e) covers staggered baselines, the distance to the counter, LOR and ShowClosed.
+- [Traffic flow analysis](https://chatgpt.com/c/69330cb5-3190-8331-9610-e70095cdf550) covers the cumulative balance, ordinal matching and headway.
+- [Intake lane efficiency comparison](https://chatgpt.com/c/693ee15e-cc5c-832a-bd4a-ae1a537a28c8) compares the two Saturdays.
+- [Sensor inventory request](https://chatgpt.com/c/693f3094-86f8-8329-917c-69841958d570) contains the historical smoothed-flow reading.
+- [Cold-start problem explanation](https://chatgpt.com/c/6940963b-f9f4-8330-95a0-6a448538ec81) discusses delayed exits and sample size.
+- [Operational observations](https://chatgpt.com/c/693df8e6-fa94-8332-9f7a-a40c996e2a48) relates exit bursts to traffic conditions.
 
 ### Historical comparison to reproduce
 
@@ -13,13 +53,13 @@ The December 14, 2025 discussion reported the following results. The original lo
 | Dec 6, 2025 | 2 | 1,133 | 137 | 173 | 259 | 33 min |
 | Dec 13, 2025 | 1 | 1,049 | 109 | 142 | 254 | 25 min |
 
-Two nights alone cannot establish the effect of opening Lane 2. Recover the reporting window, how trips were matched and how occupancy was averaged.
+The earlier December 6 analysis reported 1,131 entries and 1,118 exits with 1,118 ordinal pairs. The later comparison used 1,133 entries and Gate InParkCars for occupancy. Reconcile the two-entry difference against the original exports and time windows before calibration. Determine how the occupancy samples were weighted. Two nights alone cannot establish the effect of opening Lane 2.
 
 ## What runs today
 
 - [Home Assistant analytics](../ha/packages/traffic_analytics.yaml) derives five-minute rates from the live cumulative entry and exit counters. The raw rates are cars per second. Multiply by 60 for cars per minute.
-- The published per-minute sensors return zero outside admissions. The flow delta also depends on the Gate analytics window. `sensor.msb_flow_delta_smoothed_cars_min` copies the flow delta and adds no smoothing.
-- [Car Count Audit installer](../tools/Install-ParkClearing.ps1) uses the raw rates. Before cutoff it assumes today's current occupancy persists until cutoff. After cutoff it divides remaining occupancy by the recent exit rate. The target is fixed at 9:30 PM local time. The card does not operate the gate or control Light-O-Rama.
+- The published per-minute sensors return zero outside admissions. The flow delta also depends on the Gate analytics window. `sensor.msb_flow_delta_smoothed_cars_min` copies the flow delta and adds no smoothing. Flow Health and Lane 2 Advisory read the separate `sensor.msb_flow_smoothed`. Both use a zero fallback, which can mask a missing helper. Verify the live helper's source, window and availability before changing thresholds.
+- [Car Count Audit installer](../tools/Install-ParkClearing.ps1) uses the raw rates. Before cutoff it compares the current balance with a projection using recent net flow when both rates are usable. After cutoff it divides remaining occupancy by the recent exit rate. The target is fixed at 9:30 PM local time. The card does not operate the gate or control Light-O-Rama.
 - Keep live monitoring available after admissions close. Keep official counting windows, admissions and show shutdown independent. Confirm the last guest exit with the captain and cameras. A count reaching zero alone cannot establish clearance.
 
 ## Replay case for a future forecast
@@ -31,7 +71,7 @@ December 19 at 8:48:20 PM Central. The audit showed 1,100 entries, 980 exits, 12
 | Installed card, unchanged occupancy | 120 | 9:29 PM |
 | Proposed constant net flow until cutoff | about 92 | about 9:22 PM |
 
-The second scenario integrates a constant net rate over 11 minutes 40 seconds. The calculation is `120 + (1.77 - 4.19) * (11 + 40/60) = 91.77` cars. Both scenarios assume steady departures after cutoff. Neither time is an observed final exit. The constant net flow example is a proposed comparison only.
+The second scenario integrates a constant net rate over 11 minutes 40 seconds. The calculation is `120 + (1.77 - 4.19) * (11 + 40/60) = 91.77` cars. Both scenarios assume steady departures after cutoff. Neither time is an observed final exit. The trend comparison was added to the installer later that evening.
 
 For historical intervals with reliable counters, compute the actual change from entry increments minus exit increments. Split at resets and flag missing data or corrections. Avoid integrating overlapping smoothed rates to reconstruct counts when the cumulative counts are available.
 
