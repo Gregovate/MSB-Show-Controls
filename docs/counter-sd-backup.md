@@ -60,3 +60,14 @@ Do not combine overlapping raw and cleaned logs as independent events. Compare d
 and hourly totals, headway within each counter and counts by interval first. Assess
 offset, drift, duplicate times, timestamp precision, missing records and daily resets
 before comparing FIFO travel estimates across devices or seasons.
+
+### Follow-up for missing Car archives
+
+With both SD file managers closed and no concurrent backup, run
+`python .\tools\recover_counter_history.py` on the Show PC. This preserves
+direct files in the 2024/2025 CC and GC directories as separate ZIPs with
+SHA256SUMS under each season's Traffic/season-archive. Subfolders are
+reported and skipped. The undated-by-season CC261123.zip stays intact under
+2026/Traffic/historical-recovery/CarCounter pending review. The report shows
+date strings found in CSVs and lists nested ZIPs without extracting them.
+These dates may include non-event fields. No SD files are removed.

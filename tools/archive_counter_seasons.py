@@ -43,6 +43,7 @@ def save(counter, directory, name, size, dest, progress):
             tmp.rename(target)
         verify(target, expected)
         print(f'VERIFIED {remote} -> {target} | {size} bytes | SHA256 {expected[1]}', flush=True)
+        return target
     finally:
         tmp.unlink(missing_ok=True)
 
