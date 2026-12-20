@@ -1,7 +1,7 @@
 # Dashboard only. Run from the Show Controls checkout on the park network.
 # Reuse the audit installer for browser login, backup, concurrency check and readback.
 [CmdletBinding()]
-param()
+param([switch]$TabletsOnly)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $repo '.venv\Scripts\python.exe'
@@ -137,29 +137,134 @@ def patch(config):
                 conditions.append(rule.copy())
     return result
 
+# Generate both tablet displays from the audit formula so time zones, admission
+# extensions and stale-count handling cannot diverge between screens.
+PREFIX = CARD['content'].split('### Park clearing')[0]
+SUMMARY = PREFIX + """{%- if not (pre or closed) -%}
+Unavailable
+{%- elif n is none or n < 0 -%}
+Check counters
+{%- elif n == 0 -%}
+Verify park clear
+{%- elif not usable -%}
+Check exits
+{%- else -%}
+{{ finish }}
+{%- endif -%}"""
+TILE = dict(type='custom:mushroom-template-card', primary='Estimated last exit',
+            secondary=SUMMARY, icon='mdi:clock-end', color='teal',
+            tap_action={'action':'none'}, hold_action={'action':'none'},
+            double_tap_action={'action':'none'})
+
+def groups(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == 'cards' and isinstance(value, list):
+                yield value
+            yield from groups(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from groups(value)
+
+def tablet(config, role):
+    result = deepcopy(config)
+    view, = [v for v in result['views'] if v.get('path') == 'show-control']
+    lists = list(groups(view))
+    old = [(cards,i) for cards in lists for i,c in enumerate(cards)
+           if c.get('primary') == TILE['primary'] and c.get('type') == TILE['type']]
+    if len(old) > 1:
+        raise RuntimeError('Duplicate estimated exit tiles. Review ' + role)
+    tile = deepcopy(TILE)
+    if role == 'captain':
+        tile['grid_options'] = {'columns':'full'}
+    if old:
+        cards,i = old[0]
+        cards[i] = tile
+    elif role == 'captain':
+        (cards,i), = [(cards,i) for cards in lists for i,c in enumerate(cards)
+                   if c.get('type') == 'grid' and any(
+                     child.get('entity') == 'sensor.msb_in_park_cars_canonical'
+                     for child in c.get('cards', []))]
+        cards.insert(i+1,tile)
+    else:
+        cards, = [cards for cards in lists if any(
+            c.get('entity') == 'switch.lane_2_switch' for c in cards)
+            and any(c.get('entity') == 'sensor.msb_travel_time_estimate_min' for c in cards)]
+        if len(cards) != 3:
+            raise RuntimeError('Kiosk traffic layout changed. Check Lane 2 grid.')
+        cards.append(tile)
+    return result
+
+def targets(ws,token):
+    if json.loads(ws.recv())['type'] != 'auth_required':
+        raise RuntimeError('Unexpected HA greeting')
+    ws.send(json.dumps(dict(type='auth',access_token=token)))
+    if json.loads(ws.recv())['type'] != 'auth_ok':
+        raise RuntimeError('Login failed')
+    def read(seq,kind,**kw):
+        ws.send(json.dumps(dict(id=seq,type=kind,**kw)))
+        reply=json.loads(ws.recv())
+        if reply.get('id') != seq or not reply.get('success'):
+            raise RuntimeError('Unable to read ' + kind)
+        return reply['result']
+    found={}
+    for i,d in enumerate(read(1,'lovelace/dashboards/list'),2):
+        path=d.get('url_path')
+        label=(str(path)+' '+str(d.get('title'))).lower()
+        if not path or d.get('mode') != 'storage' or not any(
+                k in label for k in ('captain','kiosk','volunteer')):
+            continue
+        cfg=read(i,'lovelace/config',url_path=path)
+        for v in cfg.get('views',[]):
+            if v.get('path') != 'show-control':
+                continue
+            title=v.get('title','').lower().replace(' ','')
+            role=('captain' if title=='parkcaptain' or 'captain' in label else
+                  'kiosk' if title=='showdata' or path=='kiosk-dashboard' else None)
+            if not role:
+                continue
+            if role in found:
+                raise RuntimeError('Ambiguous dashboard for '+role)
+            # Validate both layouts before writing either dashboard.
+            tablet(cfg,role)
+            found[role]=path
+    if set(found) != {'captain','kiosk'}:
+        raise RuntimeError('Could not identify both show-control dashboards. Found '+str(found))
+    return found
+
+
 def run():
     import websocket
     auth = login()
     try:
         token = auth['access_token']
+        tablets = sys.argv[2] == 'tablets'
         # Ask HA to render the card before any dashboard write.
-        request = Request(HA + '/api/template', data=json.dumps({'template': CARD['content']}).encode(),
+        request = Request(HA + '/api/template', data=json.dumps({'template': SUMMARY if tablets else CARD['content']}).encode(),
                           headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
         with urlopen(request, timeout=20) as response:
             preview = response.read().decode()
-        if '### Park clearing' not in preview:
+        if not preview.strip() or (not tablets and '### Park clearing' not in preview):
             raise RuntimeError('Card preview failed. Dashboard unchanged.')
         print(preview.strip())
         with closing(websocket.create_connection(HA.replace('http:', 'ws:') + '/api/websocket',
                                                  timeout=30, suppress_origin=True)) as ws:
-            install(ws, token, patch)
+            if not tablets:
+                install(ws, token, patch)
+                return
+            paths = targets(ws,token)
+        for role,path in paths.items():
+            with closing(websocket.create_connection(HA.replace('http:', 'ws:') + '/api/websocket',
+                                                     timeout=30, suppress_origin=True)) as ws:
+                install(ws, token, lambda cfg: tablet(cfg,role), path)
     finally:
         post('/auth/token', dict(action='revoke', token=auth['refresh_token']))
 
 if __name__ == '__main__':
     run()
 '@
-$installer | & $python - $PSScriptRoot
+$mode = if ($TabletsOnly) { 'tablets' } else { 'audit' }
+$installer | & $python - $PSScriptRoot $mode
 if ($LASTEXITCODE -ne 0) { throw 'Park clearing update failed. Review the output above.' }
+if ($TabletsOnly) { Write-Host 'Refresh Park Captain and kiosk ShowData. No restart needed.'; return }
 Write-Host 'Refresh Overview > Car Count Audit. No restart or schedule change.'
-
