@@ -81,6 +81,17 @@ verification and removes only root CC261123.zip, GC2024.zip and GC2025.zip.
 Each must match its archived G: copy and independently verified cloud SHA-256.
 A failure can leave a partial cleanup. Inspect and preview again before retrying.
 
-Leave 2026-TEST in place. The journal uses it for records below the production
-floor. The firmware protects prior years. Preserve root logs, archive folders,
-settings, checkpoints, closed counts, system folders and active season data.
+### Test data boundary
+
+Exclude both 2026-TEST trees from all production counts, travel time analysis
+and production backups. They hold initial journal tests. Firmware 2026.12.18.6
+renames the test folder during cutover. Once production is active the transition
+routine returns immediately. Card validation reads the session marker from
+the active 2026/TrafficJournal folder. The Dec 20 inventory reported production
+floors of 15 for Car and 34 for Gate. The marker itself is not a vehicle.
+
+The archive worker can still look for retained pre-cutover sequences in -TEST.
+The inventory does not establish whether any remain in flash. Treat test
+folders as separate offline cleanup candidates after checking retained records.
+The web file manager protects these paths and prior years. Preserve root logs,
+archive folders, settings, checkpoints, closed counts and active season data.
