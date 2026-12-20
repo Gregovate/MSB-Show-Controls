@@ -45,10 +45,19 @@ content: |
   {%- set r = states('sensor.msb_exit_rate_cars_s') | float(0) * 60 -%}
   {%- set x = states.sensor.msb_gate_counter_exit_cars -%}
   {%- set age = (t - x.last_changed).total_seconds() if x is defined and x is not none and is_number(x.state) else 99999 -%}
+  {# Keep the two live streams independent of admissions and official windows. #}
+  {%- set e = states.sensor.msb_car_counter_enter_cars -%}
+  {%- set ea = (t - e.last_changed).total_seconds() if e is defined and e is not none and is_number(e.state) else 99999 -%}
+  {%- set ir = states('sensor.msb_enter_rate_cars_s') | float(-1) * 60 -%}
   {%- set base = as_local(close) if pre else t -%}
   {%- set left = (stop - base).total_seconds() / 60 -%}
   ### Park clearing | 9:30 PM target
   Admissions **{{ as_local(close).strftime('%I:%M %p').lstrip('0') if valid else 'Check schedule' }}** | HA **{{ {'on':'open','off':'closed'}.get(gate,'unknown') }}**
+
+  | Live counts | Cars | 5 min avg | Last change |
+  |:--|--:|--:|--:|
+  | In | {{ e.state if ea != 99999 else '--' }} | {{ ((ir | round(2)) ~ '/min') if 0 <= ea <= 120 and ir >= 0 else '--' }} | {{ as_local(e.last_changed).strftime('%H:%M:%S') if ea != 99999 else '--' }} |
+  | Out | {{ x.state if age != 99999 else '--' }} | {{ ((r | round(2)) ~ '/min') if 0 <= age <= 120 and r > 0 else '--' }} | {{ as_local(x.last_changed).strftime('%H:%M:%S') if age != 99999 else '--' }} |
 
   {% if not (pre or closed) %}
   **Check admission schedule and actual gate status.** Projection paused.
@@ -57,7 +66,7 @@ content: |
   {% elif n == 0 %}
   **Count is zero.** Confirm the last guest has exited with the captain.
   {% else %}
-  **{{ n }} cars** | {{ 'Assuming this count at cutoff' if pre else 'Reported remaining' }}
+  **{{ n }} cars** {{ 'assumed at cutoff' if pre else 'remaining now' }}
 
   {% if left > 0 %}
   Need **{{ (n / left) | round(2,'ceil') }}/min** to finish by 9:30.
@@ -70,13 +79,13 @@ content: |
   {%- set duration = n / r -%}
   {%- set margin = left - duration -%}
   {%- set eta = base + timedelta(minutes=duration) %}
-  Exits **{{ r | round(2) }}/min** | Drain **{{ duration | round(0,'ceil') | int }} min** | Finish **{{ (eta + timedelta(seconds=59, microseconds=999999)).strftime('%I:%M %p').lstrip('0') }}**
+  Drain **{{ duration | round(0,'ceil') | int }} min** | Finish **{{ (eta + timedelta(seconds=59, microseconds=999999)).strftime('%I:%M %p').lstrip('0') }}**
 
   **{{ 'Prepare show extension' if margin < 10 else 'Monitor final vehicles' }}** | {{ margin | round(0,'floor') | int }} min margin
   {% endif %}
   {% endif %}
 
-  Constant rate only. Confirm final guest exit before shutdown.
+  Assumes steady exits. Verify the final guest exit.
 """)
 
 def patch(config):
@@ -96,6 +105,22 @@ def patch(config):
         i, = [i for i,c in enumerate(cards) if c.get('type') == 'markdown'
               and 'Gate sample' in c.get('content','')]
         cards.insert(i+1, CARD)
+    # Hide only the legacy show-only rate row and explanation after closing.
+    # Preserve all existing visibility conditions and the operator's graph.
+    rule = dict(condition='state', entity='binary_sensor.msb_show_open', state='on')
+    for card in cards:
+        row = card.get('type') == 'glance' and {
+            'sensor.msb_enter_rate_cars_min', 'sensor.msb_exit_rate_cars_min',
+            'sensor.msb_travel_time_estimate_min'
+        } == {item.get('entity') if isinstance(item, dict) else item
+              for item in card.get('entities', [])}
+        explanation = (card.get('type') == 'markdown'
+                       and 'sensor.msb_exit_rate_cars_min' in card.get('content', '')
+                       and 'Park trip' in card['content'])
+        if row or explanation:
+            conditions = card.setdefault('visibility', [])
+            if rule not in conditions:
+                conditions.append(rule.copy())
     return result
 
 def run():
