@@ -24,6 +24,14 @@ Each run creates a separate traffic-YYYY-MM-DD-HHMMSS.csv in the user's MSB-Back
 
 The HA template request renders the tracked tablet formula alongside live inputs every minute. tablet_model is a calculation at issued time, not a screenshot. advisory_eta is the independent HA sensor if deployed. lights_target is the configured formula assumption of 21:30, independent of gate extensions and actual LOR timing. Keep unknown values. Raw HA derivatives are cars per second. Separate 1/5/15 minute rates use observed count differences divided by actual elapsed minutes, blank on missing minutes, invalid counts or observed decreases. Missed samples stay missing. No earlier forecast is backfilled. Verify final guest identity by radio separately.
 
+### December 20 closing audit, 21:13:41 CST
+
+Greg confirmed one unmatched outbound food truck. The dashboard showed 963 entries and 964 exits. Both counters were online with beams clear. From 20:28:48 onward, 46 more entries and 67 more exits brought the signed balance to 20 + 46 − 67 = −1. Accounting for the truck gives 963 − (964 − 1) = 0 unexplained net difference. Preserve the original totals. Apply this annotation only to this night's reconciliation. Do not assume the truck was the last crossing.
+
+Last displayed entry change 20:59:40, exit change 21:11:09. The 11 min 29 s interval is unpaired. The 20:28 forecast of 21:05 was 6 min 09 s earlier than the last exit change, which left 18 min 51 s before the 21:30 Lights Out Target. No extension indicated by these readings. Confirm the last guest independently before scoring forecast error or releasing volunteers.
+
+The clearing card showed Unknown despite a known signed difference. For the audit, show raw balance, confirmed operations adjustments and unexplained difference separately. Keep counter health and last guest confirmation separate. A reconciled balance alone cannot establish an empty park.
+
 ## Next task — compare the advisory sensors with live HA readings
 
 - [x] Verify the December 19 manual archive pair and replay December 18 and 19 from their season logs. Both dates have increasing daily ordinals from 1 without gaps or reversals. This does not establish perfect beam detection.
