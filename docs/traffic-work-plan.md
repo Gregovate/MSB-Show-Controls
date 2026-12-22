@@ -40,7 +40,13 @@ The audit displayed 868 entries and 871 exits, a signed difference of −3. Gate
 
 Entry changed at 21:21:16 and exit at 21:21:17. These are HA last_changed times for separate totals. Do not pair these events or infer guest clearance. The screenshot clock was 85 seconds past the entry change while the card said under a minute. Check render timing. At the checkpoint 7 min 19 s remained before the displayed 21:30 target. The unavailable ETA gives no basis to decide whether the last guest will clear in time.
 
-- [ ] Confirm the last guest by radio and identify any staff movements. If unresolved, request a drive-through. Review entrance and front gate footage from 21:20:30 to 21:22:00 alongside HA history. Check counter logs where recording windows allow. Check actual admissions cutoff and offsets before interpreting missing events.
+- [ ] Confirm the last guest by radio. If guest clearance remains uncertain, request a drive-through. Annotate known staff movements when available. Review entrance and front gate footage from 21:20:30 to 21:22:00 alongside HA history. Check counter logs where recording windows allow. Check actual admissions cutoff and offsets before interpreting missing events.
+
+### Operating decision, December 21 — unavoidable extra exits
+
+Staff and food trucks can enter before counting begins and leave during the counting window. Keep the signed balance visible in Car Count Audit. No required captain tally, fixed nightly correction or automatic reset to zero. Optional observations support later analysis. A negative balance alone establishes neither a counter fault nor an empty route.
+
+For the next advisory revision, prompt for last guest radio confirmation when the balance reaches or passes zero. Escalate if clearance remains uncertain, including later possible guest entries, contradictory reports or an unusual discrepancy. Avoid a drive-through solely for a small negative balance when guest clearance is confirmed and no concerns remain. Validate against December 18 and 21 before changing the provisional negative-count rule below. No numerical tolerance chosen.
 
 ## Next task — compare the advisory sensors with live HA readings
 
