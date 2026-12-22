@@ -36,7 +36,7 @@ The clearing card showed Unknown despite a known signed difference. For the audi
 
 Greg described this as a typical slow Monday. Use December 21 as a light-demand case when checking for false congestion alerts. Compare departures with the earlier arrivals expected to reach the exit and check for a waiting queue before classifying a slowdown. One night is insufficient to set a Monday baseline.
 
-The audit displayed 868 entries and 871 exits, a signed difference of −3. Gate sample 21:22:37. Both MQTT indicators were online and the beams and alarms were clear. No operations adjustment confirmed for this date. Preserve the difference pending review. Do not carry over the December 20 truck adjustment.
+The audit displayed 868 entries and 871 exits, a signed difference of −3. Gate sample 21:22:37. Both MQTT indicators were online and the beams and alarms were clear. Greg suspects one food truck and two volunteer vehicles. If each contributed one counted exit without a corresponding counted entry, the remaining difference would be 868 − (871 − 3) = 0. All three movements are unconfirmed. Keep the raw balance at −3 and apply no adjustment until verified. This hypothesis does not establish guest clearance.
 
 Entry changed at 21:21:16 and exit at 21:21:17. These are HA last_changed times for separate totals. Do not pair these events or infer guest clearance. The screenshot clock was 85 seconds past the entry change while the card said under a minute. Check render timing. At the checkpoint 7 min 19 s remained before the displayed 21:30 target. The unavailable ETA gives no basis to decide whether the last guest will clear in time.
 
