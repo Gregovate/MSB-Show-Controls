@@ -44,7 +44,13 @@ Entry changed at 21:21:16 and exit at 21:21:17. These are HA last_changed times 
 
 ### Operating decision, December 21 — unavoidable extra exits
 
-Staff and food trucks can enter before counting begins and leave during the counting window. Keep the signed balance visible in Car Count Audit. No required captain tally, fixed nightly correction or automatic reset to zero. Optional observations support later analysis. A negative balance alone establishes neither a counter fault nor an empty route.
+Staff and food trucks can enter before counting begins and leave during the counting window. Keep the signed balance visible in Car Count Audit. Log each observed extra exit when it occurs. Never infer a fixed nightly correction or reset the balance to zero. A negative balance alone establishes neither a counter fault nor an empty route.
+
+Proposed Park Captain workflow (pending implementation)
+
+- [ ] Offer Log extra exit with Food truck, Volunteer and Other. Record one observation per vehicle. Show the time immediately and allow undo with an audit trail. Default to the tap time. Preserve both observed and recorded times for delayed reports.
+- [ ] Match observations to individual Gate events by timestamp and event ID. Keep ambiguous or missing matches pending. Prevent duplicate credit. Only adjust the running balance for a confirmed counted exit with no corresponding counted entry. A vehicle type alone is insufficient.
+- [ ] In Car Count Audit retain the raw signed balance, time of each observation, match status and separate adjusted balance. Apply +1 from the matched exit onward. Preserve what was known when each forecast was issued. Exclude verified extra exits from guest departure rates and trip matching. Test an early truck departure while occupancy is still positive, a delayed report, duplicates and undo. December 21's three suspected departures remain unverified with no assigned times.
 
 For the next advisory revision, prompt for last guest radio confirmation when the balance reaches or passes zero. Escalate if clearance remains uncertain, including later possible guest entries, contradictory reports or an unusual discrepancy. Avoid a drive-through solely for a small negative balance when guest clearance is confirmed and no concerns remain. Validate against December 18 and 21 before changing the provisional negative-count rule below. No numerical tolerance chosen.
 
