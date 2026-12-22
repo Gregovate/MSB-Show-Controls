@@ -4,6 +4,12 @@ December 20, 2026 · MSB Show Controls · [Design, source evidence and operating
 
 **Priorities** — Review LOR extension independently of admissions, then support the Park Captain with Igloo staffing and straggler checks. Keep both decisions manual.
 
+## Next task — automatic crossing history throughout the show
+
+Prioritize exits while the balance is still positive. A truck that entered before counting began could leave when 100 guests remain, taking the displayed balance from 100 to 99. The balance could then reach zero with one guest still inside. The later −1 could be that guest leaving. A negative-only log would miss the event that introduced the discrepancy.
+
+- [ ] Verify the available event sources and coverage first. Replay entrances and exits in timestamp order with the signed balance before and after each crossing. Test the example above before tuning forecasts. Preserve ambiguous event order and unknown vehicle roles. No manual reporting required. See the automatic recording requirements below.
+
 ## Minute recording trial, December 20
 
 - [x] Manual ShowData checkpoint at 17:47 CST. Lane 2 open, 264 entered, 136 exited, balance 128, travel 28 min, tablet ETA 21:56. Both counters online, heartbeats receiving, beams clear. This is an early projection only.
@@ -54,7 +60,7 @@ Automatic recording requirements (pending implementation)
 
 For the next advisory revision, prompt for last guest radio confirmation when the balance reaches or passes zero. Escalate if clearance remains uncertain, including later possible guest entries, contradictory reports or an unusual discrepancy. Avoid a drive-through solely for a small negative balance when guest clearance is confirmed and no concerns remain. Validate against December 18 and 21 before changing the provisional negative-count rule below. No numerical tolerance chosen.
 
-## Next task — compare the advisory sensors with live HA readings
+## Compare the advisory sensors with live HA readings
 
 - [x] Verify the December 19 manual archive pair and replay December 18 and 19 from their season logs. Both dates have increasing daily ordinals from 1 without gaps or reversals. This does not establish perfect beam detection.
 - [x] Implement the offline CSV comparison, sensor templates and synthetic tests. Record reconstructed and displayed forecasts separately.
