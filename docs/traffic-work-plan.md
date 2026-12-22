@@ -10,6 +10,10 @@ Start automatically at the effective admission cutoff, including extensions. Onl
 
 Compare the duration of the quiet interval, time from closing to the first later exit and spacing of subsequent departures across nights. Where existing radio or camera evidence identifies the last guest, measure from that vehicle. Otherwise keep candidate gaps unlabeled. December 18 had gaps of 4 min 55 s (21:06:14–21:11:09) and 5 min 59 s (21:12:00–21:17:59). Neither proves a volunteer departure. Do not set a fixed threshold yet.
 
+### December 20 post-close Gate evidence
+
+The overnight Gate archive for December 20 contains 13 post-close exits (952–964), matching ShowSummary's increase from 951 to 964 with zero extension. Use ExitLog.csv timeBetweenCars_ms for gaps. After 21:05:14, a 129.600 s gap preceded 21:07:24, 21:07:28 and 21:07:40 (4.694 and 12.003 s apart). A second gap of 138.972 s preceded 21:09:59, 21:10:56 and 21:11:09 (57.112 and 12.596 s apart). Two groups of three on the same night show why timing alone cannot identify staff. The confirmed truck imbalance does not identify which event was the truck. December 21 was not yet available at review.
+
 ## Minute recording trial, December 20
 
 - [x] Manual ShowData checkpoint at 17:47 CST. Lane 2 open, 264 entered, 136 exited, balance 128, travel 28 min, tablet ETA 21:56. Both counters online, heartbeats receiving, beams clear. This is an early projection only.
