@@ -32,6 +32,14 @@ Last displayed entry change 20:59:40, exit change 21:11:09. The 11 min 29 s inte
 
 The clearing card showed Unknown despite a known signed difference. For the audit, show raw balance, confirmed operations adjustments and unexplained difference separately. Keep counter health and last guest confirmation separate. A reconciled balance alone cannot establish an empty park.
 
+### December 21 closing checkpoint, 21:22:41 CST
+
+The audit displayed 868 entries and 871 exits, a signed difference of −3. Gate sample 21:22:37. Both MQTT indicators were online and the beams and alarms were clear. No operations adjustment confirmed for this date. Preserve the difference pending review. Do not carry over the December 20 truck adjustment.
+
+Entry changed at 21:21:16 and exit at 21:21:17. These are HA last_changed times for separate totals. Do not pair these events or infer guest clearance. The screenshot clock was 85 seconds past the entry change while the card said under a minute. Check render timing. At the checkpoint 7 min 19 s remained before the displayed 21:30 target. The unavailable ETA gives no basis to decide whether the last guest will clear in time.
+
+- [ ] Confirm the last guest by radio and identify any staff movements. If unresolved, request a drive-through. Review entrance and front gate footage from 21:20:30 to 21:22:00 alongside HA history. Check counter logs where recording windows allow. Check actual admissions cutoff and offsets before interpreting missing events.
+
 ## Next task — compare the advisory sensors with live HA readings
 
 - [x] Verify the December 19 manual archive pair and replay December 18 and 19 from their season logs. Both dates have increasing daily ordinals from 1 without gaps or reversals. This does not establish perfect beam detection.
