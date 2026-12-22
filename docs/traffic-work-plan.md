@@ -4,11 +4,11 @@ December 20, 2026 · MSB Show Controls · [Design, source evidence and operating
 
 **Priorities** — Review LOR extension independently of admissions, then support the Park Captain with Igloo staffing and straggler checks. Keep both decisions manual.
 
-## Next task — automatic crossing history throughout the show
+## Next task — measure Gate exit gaps after admission closes
 
-Prioritize exits while the balance is still positive. A truck that entered before counting began could leave when 100 guests remain, taking the displayed balance from 100 to 99. The balance could then reach zero with one guest still inside. The later −1 could be that guest leaving. A negative-only log would miss the event that introduced the discrepancy.
+Start automatically at the effective admission cutoff, including extensions. Only the exit Gate is in scope for this study. Look for a quiet interval between the last guest and later volunteer traffic. No all-evening collector, entrance tracking, negative-balance trigger or captain data entry.
 
-- [ ] Verify the available event sources and coverage first. Replay entrances and exits in timestamp order with the signed balance before and after each crossing. Test the example above before tuning forecasts. Preserve ambiguous event order and unknown vehicle roles. No manual reporting required. See the automatic recording requirements below.
+Compare the duration of the quiet interval, time from closing to the first later exit and spacing of subsequent departures across nights. Where existing radio or camera evidence identifies the last guest, measure from that vehicle. Otherwise keep candidate gaps unlabeled. December 18 had gaps of 4 min 55 s (21:06:14–21:11:09) and 5 min 59 s (21:12:00–21:17:59). Neither proves a volunteer departure. Do not set a fixed threshold yet.
 
 ## Minute recording trial, December 20
 
@@ -50,13 +50,13 @@ Entry changed at 21:21:16 and exit at 21:21:17. These are HA last_changed times 
 
 ### Operating decision, December 21 — unavoidable extra exits
 
-Staff and food trucks can enter before counting begins and leave during the counting window. Keep the signed balance visible in Car Count Audit. The system records crossings automatically. No captain input, buttons or manual tally. Never infer a fixed correction or reset the balance to zero.
+Staff and food trucks can enter before counting begins and leave during the counting window. Keep the signed balance visible in Car Count Audit. No captain input, buttons or manual tally. Never infer a fixed correction or reset the balance to zero.
 
-Automatic recording requirements (pending implementation)
+Post-close Gate recording requirements (pending implementation)
 
-- [ ] Preserve every available entrance and exit event, including exits while the balance is positive. Retain original counter event time, source identifier, running totals and signed balance before and after. Keep HA receipt time separate. Verify the available live event feed and recording windows against the archived logs. Flag gaps, resets and duplicate deliveries. Never invent passage times from minute snapshots.
-- [ ] Flag each exit that deepens a negative balance with its own timestamp. Also preserve earlier events for review. The crossing that takes the balance below zero may be a guest leaving after an earlier operational exit. Do not automatically identify a vehicle or adjust the counts from the sign of the balance.
-- [ ] Show the event sequence in Car Count Audit. Test a truck leaving while occupancy is positive, a later guest taking the balance below zero, multiple extra exits, and a subsequent admission. December 21's suspected truck and two volunteers remain unverified. Radio confirmation of the last guest remains a separate operational check.
+- [ ] Record each Gate exit after admission closes, with its timestamp, previous exit timestamp and elapsed seconds. Seed the first gap from the last known Gate exit if available. Label a gap spanning cutoff. Keep time since closing separate. Save short gaps too so the pattern can be evaluated without a preset threshold.
+- [ ] Check whether live Gate events remain available beyond the official +25 minute window through volunteer departure. Keep observation end time and flag missing coverage, resets or merged updates. Never treat telemetry loss as a quiet road. Distinguish device times from HA receipt times. A final quiet period without a subsequent exit is only a lower bound.
+- [ ] Compare nightly sequences against confirmed guest and staff examples. Keep suspected vehicles unclassified and counts unchanged. Never use a gap alone to authorize volunteer release.
 
 For the next advisory revision, prompt for last guest radio confirmation when the balance reaches or passes zero. Escalate if clearance remains uncertain, including later possible guest entries, contradictory reports or an unusual discrepancy. Avoid a drive-through solely for a small negative balance when guest clearance is confirmed and no concerns remain. Validate against December 18 and 21 before changing the provisional negative-count rule below. No numerical tolerance chosen.
 
