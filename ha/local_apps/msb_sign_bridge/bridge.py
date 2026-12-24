@@ -1,4 +1,4 @@
-"""MSB Sign Bridge 0.3.3. HA owns messages, colors, timing and show settings."""
+"""MSB Sign Bridge 0.3.4. HA owns messages, colors, timing and show settings."""
 
 import base64
 import io
@@ -249,7 +249,7 @@ def main():
                 "gates_open": ctx["gates_open"] if ctx else False,
                 "closing_time": ctx["closing_time"] if ctx else "Unavailable",
                 "error": error,
-                "version": "0.3.3",
+                "version": "0.3.4",
                 "wait_status": ctx.get("wait_status", "Waiting for HA") if ctx else "Waiting for HA",
                 "schedule_status": ctx["schedule_status"] if ctx else "Waiting for settings",
             }

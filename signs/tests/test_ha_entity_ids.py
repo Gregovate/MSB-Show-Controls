@@ -13,6 +13,11 @@ class PackageIdentityTests(unittest.TestCase):
         seen = {}
         for path in paths:
             package = yaml.safe_load(path.read_text(encoding="utf-8"))
+            # Retired package placeholders are intentionally comment-only.
+            if package is None:
+                self.assertFalse(any(line.strip() and not line.lstrip().startswith("#")
+                                     for line in path.read_text(encoding="utf-8").splitlines()))
+                continue
             mqtt = package.get("mqtt", {})
             blocks = [package, *package.get("template", [])]
             blocks.extend(mqtt if isinstance(mqtt, list) else [mqtt])

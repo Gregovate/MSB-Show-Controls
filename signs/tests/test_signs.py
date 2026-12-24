@@ -196,7 +196,7 @@ class TestHAContract(unittest.TestCase):
 
  def test_scheduled_closure_and_season_end(self):
   self.assert_both_signs('2026-12-23T21:30:00', [['OPEN DEC 25','5 PM']])
-  self.assert_both_signs('2026-12-24T21:00:00', [])
+  self.assert_both_signs('2026-12-24T22:00:00', [])
   self.assert_both_signs('2026-12-31T21:30:00', [['THANK YOU','SEE YOU NEXT YEAR']])
   self.state['input_boolean.msb_signs_weather_closed']='on'
   self.assert_both_signs('2026-12-31T21:30:00', [['CLOSED','WEATHER']])

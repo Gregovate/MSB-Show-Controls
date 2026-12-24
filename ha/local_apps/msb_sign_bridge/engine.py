@@ -23,6 +23,13 @@ def playlist(config, sign, now):
     if ctx["weather_closed"]:
         return [{"id": 900, "lines": ["CLOSED", "WEATHER"], "background": (12, 0, 0),
                  "text_color": (100, 100, 100), "seconds": 7}], ctx
+    # HA resolves the scheduled-closure rotation and dates. The entrance
+    # shows only the essential closure/reopening notices; the highway gets all.
+    if ctx.get("scheduled_closure"):
+        return [dict(message, background=(12, 0, 0) if message["id"] == 910 else (0, 12, 0) if message["id"] == 911 else (0, 0, 12),
+                     text_color=(100, 100, 100), seconds=7)
+                for message in ctx["scheduled_closure"]
+                if sign == "HWY 42" or message["id"] in (910, 912)], ctx
     if ctx["admissions_closed"]:
         return [{"id": 901, "lines": ["ENTRY CLOSED", "THANK YOU"], "background": (12, 0, 0),
                  "text_color": (100, 100, 100), "seconds": 7}], ctx
@@ -78,6 +85,9 @@ def playlist(config, sign, now):
     if ctx["preshow"] and ctx["opening_day"]:
         result.insert(next((i+1 for i,m in enumerate(result) if m["id"] == 9), len(result)), {"id": 90, "lines": ["GATES OPEN", ctx["opening_time"]],
                        "background": (0, 0, 12), "text_color": (100, 100, 100), "seconds": 7})
+    if sign == "HWY 42" and ctx.get("season_countdown"):
+        result.append({"id": 916, "lines": ctx["season_countdown"],
+                       "background": (0, 0, 12), "text_color": (100, 100, 100), "seconds": 7})
     return result, ctx
 
 
@@ -98,6 +108,18 @@ def validate(config):
         assert isinstance(ctx[key], str), key
     assert len(ctx["opening_announcement"]) == 2
     assert all(isinstance(v, str) and len(v) <= 80 for v in ctx["opening_announcement"])
+    # Optional fields preserve compatibility with the preceding schema-3 HA
+    # publisher; reject malformed new snapshots before they reach the matrix.
+    def two_lines(lines):
+        return isinstance(lines, list) and len(lines) == 2 and all(
+            isinstance(line, str) and len(line) <= 80 for line in lines)
+    closure = ctx.get("scheduled_closure", [])
+    assert isinstance(closure, list) and len(closure) <= 6
+    assert all(type(m["id"]) is int and 910 <= m["id"] <= 915 and two_lines(m["lines"]) for m in closure)
+    assert len({m["id"] for m in closure}) == len(closure)
+    assert not closure or (ctx["admissions_closed"] and not ctx["gates_open"] and not ctx["clearing_queue"])
+    countdown = ctx.get("season_countdown")
+    assert countdown is None or two_lines(countdown)
     assert 1 <= config["screen_seconds"] <= 60
     assert set(config["lor_seconds"]) == {"HWY 42", "Front Entrance"}
     assert all(5 <= value <= 900 for value in config["lor_seconds"].values())

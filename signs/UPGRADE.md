@@ -1,3 +1,68 @@
+# Sign Bridge 0.3.4 scheduled closure and final-week countdown
+
+Uses existing show calendar, shared closing-time sensor and verified all-source
+food sensor; no new helpers, no slot reset, no traffic or counter changes.
+
+- On the configured down date inside the season, run a dedicated continuous
+  rotation from the configured normal show start time until 10:00 PM Central.
+  Do not run ordinary advertising before or after that window on the closed day.
+  Christmas Eve adds MERRY / CHRISTMAS!; all other scheduled closure dates
+  omit that greeting. The Highway sign rotates closure, holiday greeting,
+  explicit next opening date/time, thanks, food goal (if valid) and remaining
+  nights (if in the last seven operating nights). Front Entrance shows only
+  closure and reopening information. The 2026 closure is Dec 24.
+- Countdown is inclusive of the current open night and the configured last
+  night, excluding the configured down date. From Dec 24 through Dec 31
+  the values are 7, 7, 6, 5, 4, 3, 2, FINAL NIGHT. The Highway receives
+  the countdown alongside normal pre-show/public messages on open dates.
+  It is suppressed during queue clearing and existing post-close messages.
+- Food uses the existing sensor.msb_season_food_total goal_percent attribute
+  from the reconciled Season History all-source total (park plus non-park),
+  not park pounds alone. The existing 3:30 PM reporting-day guard is
+  unchanged. If a reading is missing, stale or wrong-season, omit only
+  that slide; never substitute a zero or an older number.
+- Master disable, weather override, force-stop and stale MQTT controls retain
+  their existing priority. A special event or clearing-queue flag cannot
+  reopen the calendar down date in the sign scheduler. A previous night's
+  legitimate overnight extension is not interrupted by the date change.
+
+**Approval required before park deployment.** Apply the reviewed source patch
+to the existing main checkout; no branch. Before applying to park HA, compare
+its active signs package and installed bridge with the repository and back up
+both outside active directories. Confirm the existing down date, season end,
+show time, food sensor, host time zone, and configured advertising windows.
+No helper initialization or operation-message loading is required.
+
+**Windows installer:** from an up-to-date main checkout, run:
+```powershell
+git pull --ff-only origin main
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-Signs.ps1 -Preview
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-Signs.ps1 -Apply
+```
+The installer checks the exact reviewed file hashes, locates the existing app
+share (or accepts `-AppRoot`), requires operator confirmation, verifies local
+backup and each replacement, and restores the original files if the operator
+does not confirm HA configuration validation. It leaves the restart/app rebuild
+and re-enabling overlays to the operator. The backup path and restore command
+are printed. No source or runtime credentials are stored in the installer.
+
+Use a non-show maintenance period: disable overlays; back up/replace only
+config/packages/signs.yaml and the existing local bridge app's engine.py,
+bridge.py and config.yaml (preserve app options and credentials); run HA
+Check configuration; reload/restart as needed. Rescan the local app store,
+update/rebuild the existing app and confirm version 0.3.4. Enable overlays
+only when ready. Verify Connected, Controls Fresh and scheduled state; use
+the HA template preview and physical signs to verify the complete sequence,
+then confirm Dec 25 normal gate messages and countdown. Do not change the
+real calendar to simulate dates in production.
+
+Rollback: disable overlays, restore the backed-up package and bridge files,
+check configuration and reload/rebuild the prior app, then re-enable only
+after checking its status. Legacy schema-3 snapshots remain valid with 0.3.4;
+however both package and app are needed for the holiday rotation. Existing
+production schedule, LOR, counters, source spreadsheet and goal-cart alerts
+are independent and not changed by this patch.
+
 # Sign Bridge 0.3.3 automatic closing update
 
 For an installed 0.3.2 system, back up the active signs and traffic analytics packages
