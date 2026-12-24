@@ -2,6 +2,8 @@
 
 Owner: MSB Show Controls. Corrected 2026-11-24, Central Time. Source release 0.3.1.
 
+> **December 23, 2026 update:** This document preserves the earlier operating contract and measured geometry. The current 0.3.4 release and Christmas Eve correction are described in [UPGRADE.md](../signs/UPGRADE.md). The [sign engineering design and checkpoint](../design/sign-system.md) records the verified source baseline, deployment uncertainty and proposed scalable redesign. Its future requirements do not describe installed behavior.
+
 ## Ownership
 
 Car firmware counts entry events; Gate firmware counts exits and publishes occupancy.

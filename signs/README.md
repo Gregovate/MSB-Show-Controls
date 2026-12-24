@@ -7,6 +7,7 @@ Prepared source is not a claim that park HA or the physical signs have been upda
 - [Food totals and Goal Grocery Cart](../docs/season-food.md)
 - [Install and upgrade](UPGRADE.md)
 - [Source contract, operating rules and experimental wait model](../docs/signs.md)
+- [Engineering design and pre-redesign checkpoint](../design/sign-system.md)
 - [HA context template](tools/ha_context.jinja2)
 - [Installable HA package](../ha/packages/signs.yaml)
 - [Dashboard](../ha/dashboard/signs-dashboard.yaml)
