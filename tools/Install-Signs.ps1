@@ -226,7 +226,12 @@ try {
 Write-Host ''
 Write-Host 'Files installed and verified; HA configuration check confirmed by operator.' -ForegroundColor Green
 Write-Host '1. Restart HA in this maintenance window, or reload its affected configuration.'
-Write-Host '2. Settings > Apps > Install app > menu > Check for updates. Update/rebuild the EXISTING MSB Sign Bridge to 0.3.4 and start it.'
+Write-Host '2. Open Settings > Apps > Install app (the App Store). In the STORE menu choose Check for updates; refresh the page.'
+Write-Host '   Return to the EXISTING MSB Sign Bridge and select Update to 0.3.4. Rebuild alone does not update its version. Do not uninstall.'
+Write-Host '   If the version is not discovered, open HA Terminal & SSH and run: ha store reload'
+Write-Host "   Verify: ha apps info local_msb_sign_bridge | grep -E '^(version|version_latest|update_available|state):'"
+Write-Host '   When version_latest is 0.3.4 and update_available is true, update in the UI or run: ha apps update local_msb_sign_bridge'
+Write-Host '   No further Core restart is required for the app update. Start the app if stopped.'
 Write-Host '3. Confirm sensor.msb_signs_version = 0.3.4, Connected, Controls Fresh, and no bridge errors.'
 Write-Host '4. Confirm closure Dec 24, final day Dec 31, normal start 5 PM and the existing verified food sensor.'
 Write-Host '5. Turn Sign Overlays Enabled back ON only when ready. Verify the physical displays during their normal scheduled window.'

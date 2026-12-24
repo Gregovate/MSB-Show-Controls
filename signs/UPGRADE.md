@@ -26,8 +26,8 @@ food sensor; no new helpers, no slot reset, no traffic or counter changes.
   reopen the calendar down date in the sign scheduler. A previous night's
   legitimate overnight extension is not interrupted by the date change.
 
-**Approval required before park deployment.** Apply the reviewed source patch
-to the existing main checkout; no branch. Before applying to park HA, compare
+**Approval required before park deployment.** Pull the reviewed release into
+the existing main checkout; no branch. Before applying to park HA, compare
 its active signs package and installed bridge with the repository and back up
 both outside active directories. Confirm the existing down date, season end,
 show time, food sensor, host time zone, and configured advertising windows.
@@ -36,25 +36,65 @@ No helper initialization or operation-message loading is required.
 **Windows installer:** from an up-to-date main checkout, run:
 ```powershell
 git pull --ff-only origin main
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-Signs.ps1 -Preview
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-Signs.ps1 -Apply
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-Signs.ps1 -Preview -AppRoot "\\192.168.3.20\local_apps\msb_sign_bridge"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Install-Signs.ps1 -Apply -AppRoot "\\192.168.3.20\local_apps\msb_sign_bridge"
 ```
-The installer checks the exact reviewed file hashes, locates the existing app
-share (or accepts `-AppRoot`), requires operator confirmation, verifies local
+The confirmed park app share is `\\192.168.3.20\local_apps\msb_sign_bridge`.
+Specify it explicitly to avoid ambiguous SMB aliases. The installer checks the
+exact reviewed file hashes, requires operator confirmation, verifies local
 backup and each replacement, and restores the original files if the operator
-does not confirm HA configuration validation. It leaves the restart/app rebuild
-and re-enabling overlays to the operator. The backup path and restore command
+does not confirm HA configuration validation. It leaves the HA configuration reload, Supervisor app update and
+re-enabling overlays to the operator. The backup path and restore command
 are printed. No source or runtime credentials are stored in the installer.
 
 Use a non-show maintenance period: disable overlays; back up/replace only
 config/packages/signs.yaml and the existing local bridge app's engine.py,
 bridge.py and config.yaml (preserve app options and credentials); run HA
-Check configuration; reload/restart as needed. Rescan the local app store,
-update/rebuild the existing app and confirm version 0.3.4. Enable overlays
-only when ready. Verify Connected, Controls Fresh and scheduled state; use
-the HA template preview and physical signs to verify the complete sequence,
-then confirm Dec 25 normal gate messages and countdown. Do not change the
-real calendar to simulate dates in production.
+Check configuration; reload/restart Core as needed to load the new package.
+A Core restart does NOT refresh the Supervisor app store.
+
+### Update the existing local app (verified Dec 23, 2026)
+
+1. Go to **Settings > Apps > Install app**. This is the App Store, not the
+   installed app's Info/Controls screen.
+2. In the App Store's top-right menu select **Check for updates**; refresh the
+   page if necessary. Return to the existing MSB Sign Bridge app and select
+   **Update** once the new version is offered. Wait for completion and start
+   the app if stopped.
+3. Do not use **Rebuild** as a substitute for **Update** when the version has
+   changed. Rebuild alone left Supervisor reporting 0.3.3 despite the installed
+   source being 0.3.4. Do not uninstall the app or reset its options.
+4. If the App Store cannot discover the update, the confirmed fallback is to
+   use the park HA Terminal & SSH app (not Windows PowerShell):
+   ```bash
+   ha store reload
+   ha apps info local_msb_sign_bridge | grep -E '^(version|version_latest|update_available|state):'
+   ```
+   Wait until `version_latest: 0.3.4` and `update_available: true`, then return
+   to the UI and update, or run `ha apps update local_msb_sign_bridge`.
+   The filtered info output avoids exposing MQTT credentials. No additional
+   Core restart is needed for this app update.
+5. Verify installed/latest version 0.3.4 and the Signs dashboard's
+   `sensor.msb_signs_version` independently reports 0.3.4, Connected,
+   Controls Fresh on and no bridge error. Leave Automatic admission, weather
+   closure off, force-close off and Sign Overlays Enabled on when ready.
+
+### Christmas Eve acceptance
+
+The park dashboard confirmed version 0.3.4, both health indicators, no error,
+Automatic mode and correct calendar dates on Dec 23 after updating. Physical
+holiday message rotation remained pending the Dec 24 scheduled window.
+Confirm `sensor.msb_season_food_total` reports numeric pounds and its
+`goal_percent` and `reporting_day` attributes are valid. The old Food pounds
+entity helper is not used by the holiday logic. Do not edit the show end time
+to 10 PM: the dedicated closure rotation has its own 10 PM cutoff.
+The normal editable grid is retained. Its old slot 11 static CLOSED /
+CHRISTMAS EVE advertisement may be disabled if no longer needed; the
+automatic holiday rotation does not depend on it.
+
+Before 5 PM Dec 24, both signs should be released to LOR. Verify the physical
+Christmas Eve rotation from 5 PM to 10 PM, then the normal Dec 25 messages
+and countdown. Do not change the real calendar to simulate dates in production.
 
 Rollback: disable overlays, restore the backed-up package and bridge files,
 check configuration and reload/rebuild the prior app, then re-enable only

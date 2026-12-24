@@ -20,6 +20,8 @@ Pull the main branch on each computer before copying files. Run `git branch --sh
 | `www/msb-sign-message-grid.js` | `/config/www/msb-sign-message-grid.js` |
 | `local_apps/msb_sign_bridge/` | Existing `/local_apps/msb_sign_bridge/` directory |
 
+**Current sign release 0.3.4:** follow the [verified local app update procedure](../signs/UPGRADE.md#update-the-existing-local-app-verified-dec-23-2026). Use the App Store menu to discover a new version before selecting Update; Rebuild alone does not advance the installed version. The park SMB local app folder is `\\192.168.3.20\local_apps\msb_sign_bridge`.
+
 **Already running bridge 0.3.1?** Follow the [warm-up update](../docs/warmup-extension.md) for the three files that changed. **Upgrading an older bridge?** Follow the [bridge and HA upgrade](../signs/UPGRADE.md).
 
 For the November 25 occupancy change, copy `packages/traffic_analytics.yaml` to `/config/packages/traffic_analytics.yaml`, check the configuration and reload template entities or restart HA. Verify a numeric Gate reading and an unavailable input in the captain dashboard.
