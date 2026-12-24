@@ -10,6 +10,23 @@ Start automatically at the effective admission cutoff, including extensions. Onl
 
 Compare the duration of the quiet interval, time from closing to the first later exit and spacing of subsequent departures across nights. Where existing radio or camera evidence identifies the last guest, measure from that vehicle. Otherwise keep candidate gaps unlabeled. December 18 had gaps of 4 min 55 s (21:06:14–21:11:09) and 5 min 59 s (21:12:00–21:17:59). Neither proves a volunteer departure. Do not set a fixed threshold yet.
 
+### December 23 review of post-close departures
+
+Verified file sizes and SHA-256 against the manifests for the December 21 and 22 Gate ZIPs and December 22 Car ZIP. December 21 Gate rows agree across both archives. Gate daily ordinals run continuously from 1 for the five nights below. ShowSummary reports no admission extensions. Filter ExitLog.csv to local timestamps at or after 21:00. For the longest gap use timeBetweenCars_ms only where both endpoints are after closing. This excludes intervals spanning 21:00. These are recorded crossings, with no guest or volunteer labels.
+
+| December | Post-close exits | Longest gap in seconds | Gap ended | Last Gate record |
+|---|---:|---:|---|---|
+| 18 | 20 | 358.900 | 21:17:59 | 21:17:59 |
+| 19 | 77 | 44.183 | 21:17:44 | 21:17:44 |
+| 20 | 13 | 153.271 | 21:02:46 | 21:11:09 |
+| 21 | 21 | 359.626 | 21:16:21 | 21:21:17 |
+| 22 | 14 | 717.875 | 21:21:56 | 21:21:56 |
+
+- December 21 after 21:10:21, exits 866–869 occurred at 21:16:21, 21:16:26, 21:16:30 and 21:16:40. Another 244.737 s gap preceded exits 870 and 871 at 21:20:45 and 21:21:17. The Gate balance stayed at −3 across those last two exits. The dashboard entry change at 21:21:16 is consistent with that, but the official Car log ends at 867 at 21:00:37 versus 868 live. Keep the sources separate.
+- December 22 after 21:09:58, one final recorded exit at 21:21:56 took 14.372 s to pass. Official summaries show 929 entries and 931 exits. A late isolated crossing and a late cluster both occur. Neither pattern alone identifies staff or authorizes release.
+- Review D3 on December 21 at 21:10:00–21:10:40, 21:16:00–21:17:00 and 21:20:20–21:21:40. On December 22 check 21:09:25–21:10:15 and 21:21:20–21:22:20. Check later footage for departures beyond the official window.
+- December 23 at 21:45:21 the audit showed 982 in, 985 out, balance −3. Last HA changes 21:00:59 and 21:23:27. Gate passage 15.385 s with both beams blocked 13.890 s. Check D3 at 21:22:50–21:24:00. The overnight ZIP was pending. Greg reported poor weather. The graph fell from roughly 95 vehicles near 20:00 to about a dozen at 21:00. Weather impact and final guest time are unresolved. No deployed collector or threshold change.
+
 ### December 20 post-close Gate evidence
 
 The overnight Gate archive for December 20 contains 13 post-close exits (952–964), matching ShowSummary's increase from 951 to 964 with zero extension. Use ExitLog.csv timeBetweenCars_ms for gaps. After 21:05:14, a 129.600 s gap preceded 21:07:24, 21:07:28 and 21:07:40 (4.694 and 12.003 s apart). A second gap of 138.972 s preceded 21:09:59, 21:10:56 and 21:11:09 (57.112 and 12.596 s apart). Two groups of three on the same night show why timing alone cannot identify staff. The confirmed truck imbalance does not identify which event was the truck. December 21 was not yet available at review.
