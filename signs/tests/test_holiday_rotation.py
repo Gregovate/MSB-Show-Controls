@@ -39,6 +39,10 @@ class HolidayRotation(unittest.TestCase):
 
     def test_reporting_day_rollover_and_invalid_food_only_hide_one_screen(self):
         for when, reporting_day, valid in [
+            ("2026-12-24T05:00:00", "2026-12-23", True),
+            ("2026-12-24T15:29:59", "2026-12-23", True),
+            ("2026-12-24T15:30:00", "2026-12-23", False),
+            ("2026-12-24T15:30:00", "2026-12-24", True),
             ("2026-12-24T18:00:00", "2026-12-23", False),
             ("2026-12-24T18:00:00", "2026-12-24", True),
         ]:
@@ -73,9 +77,10 @@ class HolidayRotation(unittest.TestCase):
 
     def test_windows_and_reopening(self):
         for when, active in [
-            ("2026-12-24T04:59:59", False), ("2026-12-24T05:00:00", False),
-            ("2026-12-24T08:00:00", False), ("2026-12-24T16:00:00", False),
-            ("2026-12-24T16:59:59", False), ("2026-12-24T17:00:00", True),
+            ("2026-12-24T04:59:59", False), ("2026-12-24T05:00:00", True),
+            ("2026-12-24T08:00:00", True), ("2026-12-24T12:00:00", True),
+            ("2026-12-24T16:00:00", True),
+            ("2026-12-24T16:59:59", True), ("2026-12-24T17:00:00", True),
             ("2026-12-24T21:59:59", True), ("2026-12-24T22:00:00", False),
             ("2026-12-25T00:00:00", False), ("2026-12-25T16:45:00", False),
         ]:
@@ -85,7 +90,8 @@ class HolidayRotation(unittest.TestCase):
                     self.assertEqual(self.items(when), [])
         self.assertTrue(self.config("2026-12-25T17:00:00")["ha"]["gates_open"])
         self.state["input_datetime.msb_show_start_time"] = "18:30:00"
-        self.assertEqual(self.items("2026-12-24T18:29:59"), [])
+        self.assertEqual(self.items("2026-12-24T04:59:59"), [])
+        self.assertIn(["OPEN DEC 25", "6:30 PM"], [m["lines"] for m in self.items("2026-12-24T05:00:00")])
         self.assertIn(["OPEN DEC 25", "6:30 PM"], [m["lines"] for m in self.items("2026-12-24T18:30:00")])
         self.state.update({"input_number.show_end_extension_min": "90",
                            "input_text.msb_traffic_extension_date": "20261224"})

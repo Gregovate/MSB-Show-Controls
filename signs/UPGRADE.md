@@ -4,7 +4,8 @@ Uses existing show calendar, shared closing-time sensor and verified all-source
 food sensor; no new helpers, no slot reset, no traffic or counter changes.
 
 - On the configured down date inside the season, run a dedicated continuous
-  rotation from the configured normal show start time until 10:00 PM Central.
+  rotation continuously from 5:00 AM until 10:00 PM Central, replacing both
+  morning and pre-show advertising, including the midday gap.
   Do not run ordinary advertising before or after that window on the closed day.
   Christmas Eve adds MERRY / CHRISTMAS!; all other scheduled closure dates
   omit that greeting. The Highway sign rotates closure, holiday greeting,
@@ -79,6 +80,18 @@ A Core restart does NOT refresh the Supervisor app store.
    Controls Fresh on and no bridge error. Leave Automatic admission, weather
    closure off, force-close off and Sign Overlays Enabled on when ready.
 
+### December 23 follow-up: extended holiday sign hours (HA package only)
+
+The operator requested the holiday rotation replace morning advertising too:
+5 AM to 10 PM Central continuously. The previously installed 0.3.4 bridge is
+unchanged. Pull main and rerun the installer with the established app path;
+it recognizes both the original 0.3.4 package and the new package. If only
+`signs.yaml` needs replacement, disable overlays, verify the backup and HA
+configuration, then reload Automations in Developer Tools > YAML. The running
+0.3.4 bridge does not require an app update, rebuild or Core restart. Confirm
+controls are fresh and re-enable overlays. No clock, calendar, public show
+hours, firmware, or food configuration change is needed.
+
 ### Christmas Eve acceptance
 
 The park dashboard confirmed version 0.3.4, both health indicators, no error,
@@ -86,14 +99,14 @@ Automatic mode and correct calendar dates on Dec 23 after updating. Physical
 holiday message rotation remained pending the Dec 24 scheduled window.
 Confirm `sensor.msb_season_food_total` reports numeric pounds and its
 `goal_percent` and `reporting_day` attributes are valid. The old Food pounds
-entity helper is not used by the holiday logic. Do not edit the show end time
-to 10 PM: the dedicated closure rotation has its own 10 PM cutoff.
+entity helper is not used by the holiday logic. Do not edit normal show hours: the dedicated closure rotation has its own
+5 AM start and 10 PM cutoff.
 The normal editable grid is retained. Its old slot 11 static CLOSED /
 CHRISTMAS EVE advertisement may be disabled if no longer needed; the
 automatic holiday rotation does not depend on it.
 
-Before 5 PM Dec 24, both signs should be released to LOR. Verify the physical
-Christmas Eve rotation from 5 PM to 10 PM, then the normal Dec 25 messages
+Before 5 AM Dec 24, both signs should be released to LOR. Verify the physical
+Christmas Eve rotation continuously from 5 AM to 10 PM, then the normal Dec 25 messages
 and countdown. Do not change the real calendar to simulate dates in production.
 
 Rollback: disable overlays, restore the backed-up package and bridge files,

@@ -42,11 +42,11 @@
 {% set next_day = ns.start.date() + timedelta(days=1) %}
 {% if valid and next_day.isoformat() < opening %}{% set next_day = as_datetime(opening).date() %}{% endif %}
 {% if next_day.isoformat() == down %}{% set next_day = next_day + timedelta(days=1) %}{% endif %}
-{# The scheduled closure runs from normal show start until 10 PM local,
+{# The scheduled closure replaces morning and evening advertising, running 5 AM to 10 PM local,
    independent of advertising windows or stale extension settings.
    Do not interrupt a legitimate previous-night extension across midnight. #}
 {% set scheduled_day = valid and operating_day == day == down and opening <= day <= season_end %}
-{% set scheduled_closed = scheduled_day and ns.start <= stamp < today_at('22:00:00') %}
+{% set scheduled_closed = scheduled_day and today_at('05:00:00') <= stamp < today_at('22:00:00') %}
 {% set admitting = (gates or clearing) and not closed and not weather %}
 {% set radio_on = states('input_datetime.production_radio_on') %}
 {% set warmup = valid and (season or special) and operating_day == day
