@@ -10,6 +10,20 @@ Start automatically at the effective admission cutoff, including extensions. Onl
 
 Compare the duration of the quiet interval, time from closing to the first later exit and spacing of subsequent departures across nights. Where existing radio or camera evidence identifies the last guest, measure from that vehicle. Otherwise keep candidate gaps unlabeled. December 18 had gaps of 4 min 55 s (21:06:14–21:11:09) and 5 min 59 s (21:12:00–21:17:59). Neither proves a volunteer departure. Do not set a fixed threshold yet.
 
+### December 25 checkpoint and December 23 archive follow-up
+
+At 21:13:54 CST Christmas Night the dashboard showed 964 in, 960 out, +4 and 1.06 exits/min. Last HA changes were 20:59:28 in and 21:12:42 out. Adding 4 / 1.06 minutes to the last exit gives approximately 21:16:28, rounded up to the displayed 21:17. This left a projected 13 minutes to the 21:30 Lights Out Target. No extension indicated at that checkpoint. The count and ETA cannot confirm guest clearance. Verify by radio. If the exit count remains unchanged past 21:14:42 the estimate exceeds the 120-second freshness limit. Compare with the final guest when confirmed and separately with Gate records when available.
+
+December 23 Gate ZIP passed all 50 manifest size and SHA-256 checks. Daily exit ordinals 1–985 were continuous. No extension. 969 exits by 21:00 and 16 more afterward. The longest fully post-close gap was 453.869 s from 21:05:22 to 21:12:56, ending with balance +1. Gate balance reached zero at 21:14:50. The three subsequent records were:
+
+| Gate time | Gap (s) | Passage (s) | Signed balance |
+|---|---:|---:|---:|
+| 21:15:11 | 21.342 | 21.670 | −1 |
+| 21:17:21 | 130.056 | 23.665 | −2 |
+| 21:23:27 | 365.331 | 15.385 | −3 |
+
+The final three passages were the three longest of the 16. Check D3 at 21:14:25–21:17:45 and 21:22:50–21:24:00. The first passage exceeds its logged gap by 0.328 s. Verify timing semantics before subtracting passage from gap. The longest gap occurred before zero. Neither the gap nor beam duration identifies staff. Keep counts unchanged.
+
 ### December 23 review of post-close departures
 
 Verified file sizes and SHA-256 against the manifests for the December 21 and 22 Gate ZIPs and December 22 Car ZIP. December 21 Gate rows agree across both archives. Gate daily ordinals run continuously from 1 for the five nights below. ShowSummary reports no admission extensions. Filter ExitLog.csv to local timestamps at or after 21:00. For the longest gap use timeBetweenCars_ms only where both endpoints are after closing. This excludes intervals spanning 21:00. These are recorded crossings, with no guest or volunteer labels.
