@@ -22,6 +22,12 @@ At unchanged occupancy, 102 / 4.57 = 22.32 minutes after cutoff, displayed as 21
 
 The identical 21:10 ETAs have different bases. The earlier forecast projected 42 at cutoff. Now 45 − (4.71 − 1.77) × 1003 / 60 ≈ −4.15 triggers the current-count fallback. Adding 45 / 4.71 minutes to 21:00 yields 21:09:33, rounded up to 21:10. This repeats the December 20 fallback. The low-load trip model assumes 15 minutes below 80 cars. A guest admitted at 21:00 under this assumption would leave around 21:15, allowing 15 minutes before Lights Out. This is a planning scenario, not a measured trip. No immediate extension indicated. Recheck the actual last admission and confirm the last guest by radio.
 
+### December 26 audit at 20:51:17 CST
+
+1,029 entries and 1,005 exits leave 24. In eight minutes 13 entered and 34 exited, a net decline of 2.625 cars/min. The five-minute projection gives 24 − (3.91 − 1.06) × 523 / 60 ≈ −0.84. The card again assumes the current balance at 21:00, adding 24 / 3.91 minutes to give 21:06:08, rounded up to 21:07.
+
+The 20:50:43 entry change plus the assumed 15-minute trip gives 21:05:43. Under that assumption an admission after 20:52 would push its expected exit past 21:07. A 21:00 admission gives 21:15 with 15 minutes before Lights Out. No immediate player extension indicated. Compare the forecast with the last confirmed guest once known.
+
 ## Next task — measure Gate exit gaps after admission closes
 
 Start automatically at the effective admission cutoff, including extensions. Only the exit Gate is in scope for this study. Look for a quiet interval between the last guest and later volunteer traffic. No all-evening collector, entrance tracking, negative-balance trigger or captain data entry.
