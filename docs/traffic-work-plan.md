@@ -4,6 +4,12 @@ December 20, 2026 · MSB Show Controls · [Design, source evidence and operating
 
 **Priorities** — Review LOR extension independently of admissions, then support the Park Captain with Igloo staffing and straggler checks. Keep both decisions manual.
 
+### December 26 audit at 20:03 CST
+
+910 entries − 773 exits = 137. The displayed five-minute rates give 137 + 57 × (5.18 − 5.09) = 142.13 at the assumed 21:00 cutoff. At 5.09 exits/min this projects 21:27:55, displayed as 21:28. The 27 min trip model uses the current balance (137 / 5.09). The resulting two whole minutes before 21:30 Lights Out match Prepare to extend.
+
+If intake stays at 5.18/min until cutoff, the break-even exit average from 20:03 through 21:30 is (137 + 57 × 5.18) / 87 ≈ 4.97/min. At 4.90/min throughout, the ETA moves to about 21:31:13. If 142 remain at cutoff, only the final 30 minutes matter and the required rate is 4.73 repeating. These scenarios exclude late admissions and assume steady throughput. Reassess near cutoff and compare against the last guest separately from later Gate movements.
+
 ## Next task — measure Gate exit gaps after admission closes
 
 Start automatically at the effective admission cutoff, including extensions. Only the exit Gate is in scope for this study. Look for a quiet interval between the last guest and later volunteer traffic. No all-evening collector, entrance tracking, negative-balance trigger or captain data entry.
