@@ -16,6 +16,12 @@ If intake stays at 5.18/min until cutoff, the break-even exit average from 20:03
 
 At unchanged occupancy, 102 / 4.57 = 22.32 minutes after cutoff, displayed as 21:23. The advisory uses the later scenario, leaving seven whole minutes before 21:30. This is below the ten-minute preparation threshold. No immediate player extension indicated by either scenario.
 
+### December 26 audit at 20:43:17 CST
+
+1,016 entries and 971 exits leave 45. Since 20:24:51, 32 entered and 89 exited over 18 min 26 s. Net decline accelerated to 3.09 cars/min. Five-minute intake fell from 2.88 to 1.77/min while exits rose from 4.57 to 4.71/min.
+
+The identical 21:10 ETAs have different bases. The earlier forecast projected 42 at cutoff. Now 45 − (4.71 − 1.77) × 1003 / 60 ≈ −4.15 triggers the current-count fallback. Adding 45 / 4.71 minutes to 21:00 yields 21:09:33, rounded up to 21:10. This repeats the December 20 fallback. The low-load trip model assumes 15 minutes below 80 cars. A guest admitted at 21:00 under this assumption would leave around 21:15, allowing 15 minutes before Lights Out. This is a planning scenario, not a measured trip. No immediate extension indicated. Recheck the actual last admission and confirm the last guest by radio.
+
 ## Next task — measure Gate exit gaps after admission closes
 
 Start automatically at the effective admission cutoff, including extensions. Only the exit Gate is in scope for this study. Look for a quiet interval between the last guest and later volunteer traffic. No all-evening collector, entrance tracking, negative-balance trigger or captain data entry.
