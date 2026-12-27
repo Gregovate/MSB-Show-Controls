@@ -10,6 +10,12 @@ December 20, 2026 · MSB Show Controls · [Design, source evidence and operating
 
 If intake stays at 5.18/min until cutoff, the break-even exit average from 20:03 through 21:30 is (137 + 57 × 5.18) / 87 ≈ 4.97/min. At 4.90/min throughout, the ETA moves to about 21:31:13. If 142 remain at cutoff, only the final 30 minutes matter and the required rate is 4.73 repeating. These scenarios exclude late admissions and assume steady throughput. Reassess near cutoff and compare against the last guest separately from later Gate movements.
 
+### December 26 audit at 20:24:51 CST
+
+984 in and 882 out leave 102. Since 20:03, 74 entered and 109 exited in 21 min 51 s. The balance fell by 1.60 cars/min, close to the latest five-minute decrease of 4.57 − 2.88 = 1.69/min. Intake slowed more than exits. The observed longer trend projects about 46 cars at 21:00. The card showed 42 (about 43 using rounded rates and the screenshot clock). Its 21:10 ETA assumes steady exit throughput through clearance. Check the last admission separately because it could take longer than ten minutes to traverse the park.
+
+At unchanged occupancy, 102 / 4.57 = 22.32 minutes after cutoff, displayed as 21:23. The advisory uses the later scenario, leaving seven whole minutes before 21:30. This is below the ten-minute preparation threshold. No immediate player extension indicated by either scenario.
+
 ## Next task — measure Gate exit gaps after admission closes
 
 Start automatically at the effective admission cutoff, including extensions. Only the exit Gate is in scope for this study. Look for a quiet interval between the last guest and later volunteer traffic. No all-evening collector, entrance tracking, negative-balance trigger or captain data entry.
