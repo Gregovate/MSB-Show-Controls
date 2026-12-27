@@ -52,6 +52,14 @@ At 20:59:12 the rate of 0.59/min implies roughly 102 s per entry on average. The
 
 The model still allows only 6 min 10 s from the last entrance change to 21:05. Keep 21:13:50 as the alternative under the 15-minute trip assumption, leaving 16 min 10 s before 21:30. No extension indicated at this checkpoint. Keep the food truck unadjusted pending verification. Compare each estimate with independent confirmation of the last guest, separately from later staff departures.
 
+### December 26 guest clearance confirmed by 21:09:27 CST
+
+Greg identified the last guest leaving in the 21:08:41 view and confirmed the food truck had departed and only volunteers remained by 21:09:27. Use approximately 21:09 for guest clearance, with at least 20 min 33 s to the 21:30 Lights Out target. No player extension was needed for guests.
+
+At 21:08:41 the dashboard showed 1,033 in, 1,032 out (+1), both Gate beams detected and a revised ETA of 21:12. At 21:09:27 it showed 1,033 in, 1,035 out (−2), last exit count change 21:08:55. The exit count rose by three in at most 14 seconds after the first image. Guest and operational departures can overlap without a long gap. Use 21:08:55 as a reference for subsequent Gate gaps, not as a verified guest timestamp. Do not infer two truck crossings from the two reports or adjust the raw totals.
+
+Against approximate 21:09 guest clearance, the 21:10 forecast at 20:43 was about one minute late, 21:05 at 21:02 was about four minutes early and the 15-minute trip scenario of 21:13:50 was about five minutes late. The last entry change at 20:58:50 was about ten minutes before clearance. This is not an individual match. Compare archived exits 1,033–1,035 with D3 footage at 21:08:25–21:09:10. Treat later volunteer activity separately when evaluating forecast error.
+
 ### December 26 volunteer trailer parking observation
 
 Greg identified this lot as a source of vehicles that arrived before show counting began. He reported one food truck had already driven out by the time of the parking image. Its Gate event and exact departure time are unverified. The image has no visible timestamp. Vehicles still parked are potential later exits and do not change the current count.
