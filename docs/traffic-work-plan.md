@@ -34,6 +34,12 @@ The identical 21:10 ETAs have different bases. The earlier forecast projected 42
 
 The 20:50:43 entry change plus the assumed 15-minute trip gives 21:05:43. Under that assumption an admission after 20:52 would push its expected exit past 21:07. A 21:00 admission gives 21:15 with 15 minutes before Lights Out. No immediate player extension indicated. Compare the forecast with the last confirmed guest once known.
 
+### December 26 volunteer trailer parking observation
+
+Greg identified this lot as a source of vehicles that arrived before show counting began. He reported one food truck had already driven out by the time of the parking image. Its Gate event and exact departure time are unverified. The image has no visible timestamp. Vehicles still parked are potential later exits and do not change the current count.
+
+Use existing parking footage as an independent check on the post-close Gate study. Compare the pre-opening view with closing footage. For each visible departure, check D3 for a matching vehicle after a plausible route delay. Record confirmed pairs and elapsed times, retaining uncertainty for blocked views, other routes and events outside the recording window. Keep the earlier truck separate. A verified exit without a counted entrance reduces the raw balance by one and can mask a remaining guest. Do not automatically adjust totals or infer clearance from lot occupancy. No additional live collector or captain input required.
+
 ## Next task — measure Gate exit gaps after admission closes
 
 Start automatically at the effective admission cutoff, including extensions. Only the exit Gate is in scope for this study. Look for a quiet interval between the last guest and later volunteer traffic. No all-evening collector, entrance tracking, negative-balance trigger or captain data entry.
