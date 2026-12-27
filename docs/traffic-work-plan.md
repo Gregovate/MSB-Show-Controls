@@ -34,6 +34,12 @@ The identical 21:10 ETAs have different bases. The earlier forecast projected 42
 
 The 20:50:43 entry change plus the assumed 15-minute trip gives 21:05:43. Under that assumption an admission after 20:52 would push its expected exit past 21:07. A 21:00 admission gives 21:15 with 15 minutes before Lights Out. No immediate player extension indicated. Compare the forecast with the last confirmed guest once known.
 
+### December 26 audit at 20:59:12 CST
+
+1,033 entries and 1,022 exits leave 11. Since 20:51:17, four entered and 17 exited. The displayed five-minute rates give 11 + (0.59 − 2.32) × 0.8 = 9.616 at 21:00. Dividing by 2.32 exits/min gives 21:04:09, rounded up to 21:05. The unchanged 11-car scenario also rounds up to 21:05.
+
+The displayed ETA allows only 6 min 10 s after the 20:58:50 entry change. If that was the last guest, the 15-minute low-load assumption suggests 21:13:50 with 16 min 10 s before the 21:30 Lights Out target. Neither time confirms clearance. Test using the later of the flow estimate and the last guest's expected exit, updating for later admissions. Verify the last guest by radio. No food truck adjustment applied.
+
 ### December 26 volunteer trailer parking observation
 
 Greg identified this lot as a source of vehicles that arrived before show counting began. He reported one food truck had already driven out by the time of the parking image. Its Gate event and exact departure time are unverified. The image has no visible timestamp. Vehicles still parked are potential later exits and do not change the current count.
