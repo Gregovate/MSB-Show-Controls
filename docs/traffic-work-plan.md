@@ -46,6 +46,12 @@ Greg added entrance Time Between Cars (TBC) to capture changing demand alongside
 
 At 20:59:12 the rate of 0.59/min implies roughly 102 s per entry on average. The last entry update was only 22 s ago, with 48 s left to cutoff. Neither value is the measured interval between the last two cars. Test recent completed gaps alongside elapsed time since the last entry to estimate additional demand through cutoff. An ongoing gap keeps growing until the next entry. Do not count the rate and spacing as independent evidence, equate a stale sensor with zero demand or shorten a recent entrant's trip because demand fell. Compare against the existing fallback using only information available at each forecast. Keep the post-close Gate gap study separate.
 
+### December 26 audit at 21:02:49 CST
+
+1,033 entries and 1,029 exits leave a raw balance of four. Since 20:59:12, seven exits and no new entries were displayed in 217 seconds (1.94 exits/min across the snapshots). The dashboard's separate five-minute rate was 2.63/min. Anchoring four remaining exits at that rate to 21:02:43 gives 21:04:14, rounded up to 21:05. The entrance count had been unchanged for 239 seconds since 20:58:50. That is the age of the last change, not a completed TBC.
+
+The model still allows only 6 min 10 s from the last entrance change to 21:05. Keep 21:13:50 as the alternative under the 15-minute trip assumption, leaving 16 min 10 s before 21:30. No extension indicated at this checkpoint. Keep the food truck unadjusted pending verification. Compare each estimate with independent confirmation of the last guest, separately from later staff departures.
+
 ### December 26 volunteer trailer parking observation
 
 Greg identified this lot as a source of vehicles that arrived before show counting began. He reported one food truck had already driven out by the time of the parking image. Its Gate event and exact departure time are unverified. The image has no visible timestamp. Vehicles still parked are potential later exits and do not change the current count.
