@@ -40,6 +40,12 @@ The 20:50:43 entry change plus the assumed 15-minute trip gives 21:05:43. Under 
 
 The displayed ETA allows only 6 min 10 s after the 20:58:50 entry change. If that was the last guest, the 15-minute low-load assumption suggests 21:13:50 with 16 min 10 s before the 21:30 Lights Out target. Neither time confirms clearance. Test using the later of the flow estimate and the last guest's expected exit, updating for later admissions. Verify the last guest by radio. No food truck adjustment applied.
 
+### December 26 entrance spacing and late demand
+
+Greg added entrance Time Between Cars (TBC) to capture changing demand alongside the entry rate. The tracked Lane 2 logic uses raw TBC. The clearing card and advisory use a five-minute derivative and entry recency without directly using TBC. Check the live entity mapping before testing. In traffic_analytics.yaml the valid TBC template appears to read its own expected entity ID. Verify against raw sensor.msb_car_counter_time_between_cars_ms and actual passages.
+
+At 20:59:12 the rate of 0.59/min implies roughly 102 s per entry on average. The last entry update was only 22 s ago, with 48 s left to cutoff. Neither value is the measured interval between the last two cars. Test recent completed gaps alongside elapsed time since the last entry to estimate additional demand through cutoff. An ongoing gap keeps growing until the next entry. Do not count the rate and spacing as independent evidence, equate a stale sensor with zero demand or shorten a recent entrant's trip because demand fell. Compare against the existing fallback using only information available at each forecast. Keep the post-close Gate gap study separate.
+
 ### December 26 volunteer trailer parking observation
 
 Greg identified this lot as a source of vehicles that arrived before show counting began. He reported one food truck had already driven out by the time of the parking image. Its Gate event and exact departure time are unverified. The image has no visible timestamp. Vehicles still parked are potential later exits and do not change the current count.
