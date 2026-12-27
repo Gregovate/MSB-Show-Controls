@@ -4,6 +4,12 @@ December 20, 2026 · MSB Show Controls · [Design, source evidence and operating
 
 **Priorities** — Review LOR extension independently of admissions, then support the Park Captain with Igloo staffing and straggler checks. Keep both decisions manual.
 
+### December 26 highway queue and arrival demand
+
+Greg observed no highway queue from about 18:30 CST onward and confirmed declining demand. This approximate field observation does not establish an exact change in arrival rate or Lane 2 status. At 20:03 the five-minute intake was still 5.18/min with 137 inside. By 20:51:17 intake was 1.06/min with 24 inside. Over those 48 min 17 s, 119 entered and 232 exited. Admission continued well after the line cleared.
+
+- [ ] Replay this interval as a test of declining demand. Compare actual Gate departures with the expected arrival of earlier entrants at the exit, allowing for a range of in-park trip times. Test whether a sustained shortfall coincides with vehicles waiting upstream of the Gate. Do not use highway queue absence alone to suppress an internal slowdown alert. Keep the last admission's remaining travel time in the clearance estimate.
+
 ### December 26 audit at 20:03 CST
 
 910 entries − 773 exits = 137. The displayed five-minute rates give 137 + 57 × (5.18 − 5.09) = 142.13 at the assumed 21:00 cutoff. At 5.09 exits/min this projects 21:27:55, displayed as 21:28. The 27 min trip model uses the current balance (137 / 5.09). The resulting two whole minutes before 21:30 Lights Out match Prepare to extend.
