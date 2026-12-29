@@ -4,6 +4,12 @@ December 20, 2026 · MSB Show Controls · [Design, source evidence and operating
 
 **Priorities** — Review LOR extension independently of admissions, then support the Park Captain with Igloo staffing and straggler checks. Keep both decisions manual.
 
+### December 28 checkpoint at 21:02:31 CST
+
+The dashboard showed 687 entries and 680 exits, a signed balance of +7. Gate sample 21:02:03, both MQTT indicators online, both beam alarms clear, Lane 2 off. The last exit change at 20:56:57 was 5 min 34 s earlier. The last entry change at 20:59:58 was only 2 min 33 s earlier. Separate the 2 min 31 s since scheduled closing from the full gap spanning cutoff.
+
+The card correctly paused its flow ETA. The exit change exceeded 120 s and preceded both the last entry and cutoff. A fresh Gate sample does not imply fresh departures. For comparison only, a 15-minute trip from the latest entry change gives 21:14:58 with 15 min 02 s to the 21:30 target. This assumes a guest and no later admissions. It cannot establish clearance or a blockage. Check the next Gate crossing and last guest radio confirmation separately. Preserve this as a low-volume test case for the paused ETA.
+
 ### December 26 highway queue and arrival demand
 
 Greg observed no highway queue from about 18:30 CST onward and confirmed declining demand. This approximate field observation does not establish an exact change in arrival rate or Lane 2 status. At 20:03 the five-minute intake was still 5.18/min with 137 inside. By 20:51:17 intake was 1.06/min with 24 inside. Over those 48 min 17 s, 119 entered and 232 exited. Admission continued well after the line cleared.
